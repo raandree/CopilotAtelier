@@ -52,6 +52,8 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { createCopilotClient, isSdk2 } from './CopilotSdkClient.mjs';
+
 const [packageRoot, copilotHome, workspace, runtimeOverride] = process.argv.slice(2);
 if (!packageRoot || !copilotHome || !workspace) {
     console.error('usage: node Invoke-CopilotSdkConversation.mjs <sdk package root> <copilot home> <workspace> [runtime path]');
@@ -173,19 +175,29 @@ const server = createServer((request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}/v1`;
 
-const { CopilotClient, RuntimeConnection, approveAll } = await import(
-    pathToFileURL(join(packageRoot, 'copilot-sdk', 'index.js')).href
-);
+const sdk = await import(pathToFileURL(join(packageRoot, 'copilot-sdk', 'index.js')).href);
+const { approveAll } = sdk;
 const runtimeName = process.platform === 'win32' ? 'copilot-runtime.exe' : 'copilot-runtime';
-const client = new CopilotClient({
-    connection: RuntimeConnection.forStdio({
-        path: runtimeOverride || join(packageRoot, 'prebuilds', `${process.platform}-${process.arch}`, runtimeName),
-    }),
-    baseDirectory: copilotHome,
-    useLoggedInUser: false,
-    logLevel: 'error',
-    workingDirectory: workspace,
+const client = createCopilotClient(sdk, {
+    runtimePath: runtimeOverride || join(packageRoot, 'prebuilds', `${process.platform}-${process.arch}`, runtimeName),
+    copilotHome,
+    workspace,
 });
+
+// The fake model. SDK 2.0 refuses `provider` and takes a named provider plus a
+// model that references it, selected by its provider-qualified id.
+const fakeModel = isSdk2(sdk.RuntimeConnection)
+    ? {
+          model: 'probe/gpt-4.1',
+          inference: {
+              providers: [{ name: 'probe', type: 'openai', wireApi: 'completions', baseUrl, apiKey: 'probe' }],
+              models: [{ id: 'gpt-4.1', provider: 'probe', modelId: 'gpt-4.1', wireModel: 'probe-model' }],
+          },
+      }
+    : {
+          model: 'gpt-4.1',
+          provider: { type: 'openai', wireApi: 'completions', baseUrl, apiKey: 'probe', modelId: 'gpt-4.1', wireModel: 'probe-model' },
+      };
 
 function agentSummary(agent) {
     return agent
@@ -249,12 +261,12 @@ try {
                     },
                     // The runtime reads <copilot home>/hooks and skills only when a session asks:
                     // SDK 1.0.30-preview.0 defaults enableConfigDiscovery to false. VS Code's agent
-                    // host passes these three flags for a local workspace, and so does this probe.
+                    // host passes these three flags for a local workspace, and so does this probe;
+                    // SDK 2.0 maps the last two onto skills.enabled and hooks.enableRepositoryHooks.
                     enableConfigDiscovery: true,
                     enableFileHooks: true,
                     enableSkills: true,
-                    model: 'gpt-4.1',
-                    provider: { type: 'openai', wireApi: 'completions', baseUrl, apiKey: 'probe', modelId: 'gpt-4.1', wireModel: 'probe-model' },
+                    ...fakeModel,
                     tools: [probeTool],
                     availableTools: step.allTools ? undefined : step.availableTools ?? ['probe_tool'],
                     toolSearch: { enabled: false },

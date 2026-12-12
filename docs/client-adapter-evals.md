@@ -101,7 +101,7 @@ consumes them and needs explicit approval first.
 | ID | Case | Expected |
 |---|---|---|
 | C1 | Start the runtime against the scratch `COPILOT_HOME` and list its agents through the SDK's `agent.list` | `software-engineer` is listed as a user agent, loaded from the scratch directory, with no load error and no warning |
-| C2 | Inspect the loaded profile's effective tools | Composed variant: exactly `ask_user`, `edit`, `execute`, `glob`, `grep`, `read`, `todo`, `web_fetch`; no delegation tool; nothing offered beyond the runtime names those enable and the runtime's own `skill` and `sql`; no VS Code identifier retained; neither the `web` nor the `search` alias, which enable no tool (github/copilot-cli#4594). Source profile: its tool list kept as written; no delegation tool (`task` and the background-agent tools), because nothing the run records shows that one stays inside the `agents:` allow-list, so C2 fails while one is offered, whatever the runtime warns; and nothing offered beyond the runtime names its entries enable and the runtime's own `sql`. Both: once selected, the profile filters the session's tools, and the model is offered `view`, `edit`, `create`, `powershell`, `grep`, `glob`, `web_fetch`, and `ask_user` |
+| C2 | Inspect the loaded profile's effective tools | Composed variant: exactly `ask_user`, `edit`, `execute`, `glob`, `grep`, `read`, `todo`, `web_fetch`; no delegation tool; nothing offered beyond the runtime names those enable and the runtime's own `skill` and `sql`; no VS Code identifier retained; neither the `web` nor the `search` alias, which enable no tool (github/copilot-cli#4594). Source profile: its tool list kept as written; no delegation tool (`task` and the background-agent tools), because nothing the run records shows that one stays inside the `agents:` allow-list, so C2 fails while one is offered, whatever the runtime warns; and nothing offered beyond the runtime names its entries enable, the runtime's own `sql`, and `lexical_code_search`. Both: once selected, the profile filters the session's tools, and the model is offered `view`, `edit`, `create`, `powershell`, `grep`, `glob`, `web_fetch`, and `ask_user` |
 | C3 | Read the composed file itself | A client-limitation section precedes the shared body, between the begin and end markers, naming `review: on` and `cycle: full` as unavailable; the SHA-256 in the end marker matches the body that follows it |
 | C4 | Start the CLI interactively against the scratch `COPILOT_HOME` and list agents with `/agent` | `software-engineer` is listed, loaded from the scratch directory, with no warning. Not run yet: it needs an interactive terminal |
 
@@ -161,7 +161,9 @@ failed only while that warning named `agents`, and a runtime that withheld
 delegation, the safe behaviour, failed the suite instead (RR04-01 and R04-01 of
 the re-review of 2026-11-13). The agent-host runtime now also has an
 allow-list, as the CLI has: every other tool it offers must be one the
-profile's entries enable there or its own `sql`. And the suite accepts no load
+profile's entries enable there or its own `sql`, and, since a review on
+2026-12-12, `lexical_code_search`, a read-only code search of the workspace
+that runtime 1.0.122 offers. And the suite accepts no load
 warning but the one it expects of the client, matched in full: on the VS Code
 client, the runtime's notice that it ignores exactly the fields only local VS
 Code chat reads, and on the CLI, none. Since then, too, a receipt raises the
@@ -174,6 +176,16 @@ its markers and names `review: on` and `cycle: full` as unavailable, and the
 SHA-256 in the end marker,
 `cf0938378fa4146672a04284fd5c4f1307c4d63870c4edda871a2f94477ca656`, is that of
 the shared body after it.
+
+**Run again on 2026-12-12, not recorded as receipts.** The cases ran on the
+same two files in the runtime that VS Code 1.150.0 bundles (runtime 1.0.122,
+SDK 2.0.10, now under `@microsoft/copilot-sdk-win32-x64`) and in Copilot CLI
+1.0.125. The outcomes held: C1 and C2 failed on the agent-host runtime, with
+the same warning and the same delegation, and passed on the CLI, with no
+warning. Runtime 1.0.122 also offered `lexical_code_search` to the source
+profile, which the allow-list now names. The receipts still name 1.0.108-0
+and 1.0.96, so each re-check of a receipt skips on these versions. The SDK 2.0
+client cannot drive Copilot CLI 1.0.96, which speaks SDK protocol 3.
 
 ## What stays unverified
 

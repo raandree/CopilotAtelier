@@ -66,13 +66,15 @@ function Get-ClientAdapterCaseVerdict
         Everything the file's entries can enable on the client's runtime apart
         from delegation, plus the tools that runtime offers by itself: skill and
         sql on Copilot CLI 1.0.96, sql alone on the agent-host runtime 1.0.108-0.
-        Matched exactly, so a tool outside the list fails C2 and the suite until
-        a review adds it.
+        The agent-host runtime 1.0.122 of VS Code 1.150.0 also offers
+        lexical_code_search, a read-only code search added on review. Matched
+        exactly, so a tool outside the list fails C2 and the suite until a review
+        adds it.
     #>
     $executionTool = @('powershell', 'read_powershell', 'write_powershell', 'list_powershell', 'stop_powershell')
     $allowedTool = @{
         'copilot-cli' = @('ask_user', 'view', 'edit', 'create', 'grep', 'glob', 'web_fetch', 'update_todo', 'skill', 'sql') + $executionTool
-        'vscode'      = @('ask_user', 'view', 'edit', 'create', 'grep', 'glob', 'web_fetch', 'update_todo', 'sql') + $executionTool
+        'vscode'      = @('ask_user', 'view', 'edit', 'create', 'grep', 'glob', 'lexical_code_search', 'web_fetch', 'update_todo', 'sql') + $executionTool
     }
 
     # The fields the source profile carries for local VS Code chat only; the agent-host runtime warns that it ignores them.
