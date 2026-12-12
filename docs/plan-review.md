@@ -216,6 +216,14 @@ package layout and the trust-boundary invariants, and it executes the
 dependency-free half of the Node suite when `node` is on `PATH`, skipping it
 cleanly when it is not. It never runs `npm install`.
 
+The *Plan Review Package* job of CI installs this package from its lockfile on
+`ubuntu-latest` with Node.js 26, runs `npm test`, and fails on a high or
+critical advisory in the runtime dependencies:
+`npm audit --omit=dev --audit-level=high`. It gets a read-only token and no
+secret, runs no install script, and neither the module build nor the release
+waits for it. The browser suite needs an installed Edge, so it stays a local
+check.
+
 ### Re-check of 2026-12-12
 
 Run on Windows with Node.js 25.6.0, npm 11.8.0, and Edge 158.0.4370.61;

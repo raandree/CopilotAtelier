@@ -152,6 +152,95 @@ Describe 'GitHub Actions workflows' -Tag 'Unit' {
         $guardIndex | Should -BeLessThan $publishIndex
     }
 
+    Context 'The optional plan-review package' {
+        <#
+            tools/plan-review is opt-in and never ships in the module, so its npm
+            install, its Node suite, and its dependency audit run in a job of their
+            own. The module jobs stay free of npm, and the release never waits for
+            the package or for the npm registry.
+        #>
+        BeforeAll {
+            $script:projectPath = Convert-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..')
+            $script:ciWorkflow = ConvertFrom-Yaml -Yaml (
+                Get-Content -LiteralPath (Join-Path -Path $script:workflowPath -ChildPath 'ci.yml') -Raw
+            )
+            $script:planReviewJob = $script:ciWorkflow.jobs['plan-review']
+            $script:planReviewStep = @($script:planReviewJob.steps)
+            $script:planReviewRun = @(
+                $script:planReviewStep |
+                    Where-Object -FilterScript { $_.run } |
+                    ForEach-Object -Process { $_.run.Trim() }
+            )
+        }
+
+        It 'Should run the package in a job of its own on Linux, gated like the module build' {
+            $script:planReviewJob | Should -Not -BeNullOrEmpty -Because 'the package needs a job that installs its dependencies'
+            $script:planReviewJob['runs-on'] | Should -BeExactly 'ubuntu-latest'
+            $script:planReviewJob.needs | Should -Contain 'select'
+            $script:planReviewJob.if | Should -BeExactly "needs.select.outputs.run_ci == 'true'"
+            $script:planReviewJob['timeout-minutes'] | Should -BeGreaterThan 0
+        }
+
+        It 'Should install the lockfile before it runs the Node suite and audits the runtime dependencies' {
+            <#
+                The audit fails the job on a high or critical advisory only: the two
+                low ones, KaTeX and the Mermaid that depends on it, need a major
+                upgrade of Mermaid, and docs/plan-review.md records the ruling.
+            #>
+            $script:planReviewJob.defaults.run.'working-directory' | Should -BeExactly 'tools/plan-review'
+
+            $installIndex = [array]::IndexOf($script:planReviewRun, 'npm ci --ignore-scripts')
+            $testIndex = [array]::IndexOf($script:planReviewRun, 'npm test')
+            $auditIndex = [array]::IndexOf($script:planReviewRun, 'npm audit --omit=dev --audit-level=high')
+
+            $installIndex | Should -BeGreaterOrEqual 0 -Because 'npm ci installs exactly the committed lockfile'
+            $testIndex | Should -BeGreaterThan $installIndex
+            $auditIndex | Should -BeGreaterThan $installIndex
+        }
+
+        It 'Should test on a Node.js major the package declares support for' {
+            $manifest = Get-Content -LiteralPath (Join-Path -Path $script:projectPath -ChildPath 'tools/plan-review/package.json') -Raw |
+                ConvertFrom-Json
+            $floor = [int][regex]::Match($manifest.engines.node, '\d+').Value
+
+            $setupNode = @($script:planReviewStep | Where-Object -FilterScript { $_.uses -like 'actions/setup-node@*' })
+
+            $setupNode | Should -HaveCount 1
+            "$($setupNode[0].with['node-version'])" | Should -Match '^\d+$' -Because 'a pinned major cannot move under the job when a new LTS line ships'
+            [int]"$($setupNode[0].with['node-version'])" | Should -BeGreaterOrEqual $floor
+        }
+
+        It 'Should hold no secret and only read the repository' {
+            $jobText = $script:planReviewJob | ConvertTo-Json -Depth 20
+
+            $jobText | Should -Not -Match 'secrets\.' -Because 'the job runs third-party code from the npm registry'
+            $jobText | Should -Not -Match 'github\.token'
+            @($script:planReviewJob.permissions.Keys) | Should -Be @('contents')
+            $script:planReviewJob.permissions.contents | Should -BeExactly 'read'
+
+            $checkout = @($script:planReviewStep | Where-Object -FilterScript { $_.uses -like 'actions/checkout@*' })
+
+            $checkout | Should -HaveCount 1
+            $checkout[0].with['persist-credentials'] | Should -BeFalse
+        }
+
+        It 'Should keep npm out of the module jobs and the release independent of the package' {
+            $npmStep = foreach ($jobName in @($script:ciWorkflow.jobs.Keys | Where-Object -FilterScript { $_ -ne 'plan-review' }))
+            {
+                foreach ($step in @($script:ciWorkflow.jobs[$jobName].steps))
+                {
+                    if ("$($step.run)" -match '\b(npm|npx)\b' -or "$($step.uses)" -like 'actions/setup-node@*')
+                    {
+                        '{0} -> {1}' -f $jobName, $step.name
+                    }
+                }
+            }
+
+            $npmStep | Should -BeNullOrEmpty -Because 'the module build, its tests, and its release stay free of npm'
+            $script:ciWorkflow.jobs.deploy.needs | Should -Not -Contain 'plan-review'
+        }
+    }
+
     Context 'Dependency resolution from the PowerShell Gallery' {
         <#
             A transient refusal of the PowerShell Gallery failed the Package Module

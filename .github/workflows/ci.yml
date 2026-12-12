@@ -4,6 +4,10 @@
 #              module, then publish the output/ folder as a build artifact.
 #   * Test   - on Linux, macOS and Windows, reuse the build artifact and run the
 #              Sampler test workflow on PowerShell 7.
+#   * Plan review - on Linux, install the optional tools/plan-review package
+#              from its lockfile, run its Node suite, and audit its runtime
+#              dependencies. It holds no secret, and nothing waits for it: the
+#              package never ships in the module.
 #   * Deploy - on the upstream repository, for pushes to main or v* tags,
 #              publish the release to GitHub and the PowerShell Gallery and
 #              raise the changelog pull request.
@@ -313,6 +317,45 @@ jobs:
           name: CodeCoverage-${{ matrix.artifact }}
           path: output/testResults/
           if-no-files-found: warn
+
+  plan-review:
+    name: Plan Review Package
+    needs: select
+    if: needs.select.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The job runs third-party packages from the npm registry, so it gets a
+    # read-only token, keeps no credential in the checkout, and runs no install
+    # script. The Edge browser suite needs an installed Edge and stays local
+    # (docs/plan-review.md).
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: tools/plan-review
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # A pinned major cannot move under the job when a new LTS line ships.
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
+      - name: Install Dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run Node Tests
+        run: npm test
+
+      # Fails on a high or critical advisory. The two low ones, KaTeX and the
+      # Mermaid that depends on it, need a major upgrade of Mermaid;
+      # docs/plan-review.md records the ruling.
+      - name: Audit Runtime Dependencies
+        run: npm audit --omit=dev --audit-level=high
 
   deploy:
     name: Deploy Module ${{ needs.build.outputs.fullSemVer }}
