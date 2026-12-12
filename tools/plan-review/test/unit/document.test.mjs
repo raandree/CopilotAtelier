@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it } from 'node:test'
+import { after, describe, it } from 'node:test'
 
 import {
   DocumentRejection,
@@ -17,6 +17,18 @@ import {
 // A read supplies its verifier or is refused, so a test about something else
 // has to opt out of heading agreement in the open.
 const unverifiedHeadings = () => {}
+
+const temporaryRoots = []
+
+after(() => {
+  for (const path of temporaryRoots) rmSync(path, { recursive: true, force: true, maxRetries: 5 })
+})
+
+function makeRoot () {
+  const path = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-doc-')))
+  temporaryRoots.push(path)
+  return path
+}
 
 const sample = [
   'Intro paragraph before any heading.',
@@ -250,7 +262,7 @@ describe('documentIdFor', () => {
 
 describe('loadDocument', () => {
   it('reports a revision hash, size and section list', async () => {
-    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-doc-')))
+    const root = makeRoot()
     const file = join(root, 'concept.md')
     writeFileSync(file, sample, 'utf8')
 
@@ -264,7 +276,7 @@ describe('loadDocument', () => {
   })
 
   it('refuses a document larger than the byte bound', async () => {
-    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-doc-')))
+    const root = makeRoot()
     const file = join(root, 'big.md')
     writeFileSync(file, 'x'.repeat(4096), 'utf8')
 
@@ -275,7 +287,7 @@ describe('loadDocument', () => {
   })
 
   it('refuses a document that is not Markdown', async () => {
-    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-doc-')))
+    const root = makeRoot()
     const file = join(root, 'concept.exe')
     writeFileSync(file, 'MZ', 'utf8')
 
@@ -286,7 +298,7 @@ describe('loadDocument', () => {
   })
 
   it('re-reads the file so a mutation between loads changes the revision', async () => {
-    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-doc-')))
+    const root = makeRoot()
     const file = join(root, 'concept.md')
     writeFileSync(file, sample, 'utf8')
 
@@ -306,7 +318,7 @@ describe('loadDocument', () => {
 */
 describe('heading verification contract', () => {
   function fixture () {
-    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-doc-')))
+    const root = makeRoot()
     const file = join(root, 'concept.md')
     writeFileSync(file, sample, 'utf8')
 

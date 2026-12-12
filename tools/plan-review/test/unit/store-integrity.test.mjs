@@ -1,15 +1,22 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it } from 'node:test'
+import { after, describe, it } from 'node:test'
 
 import { MAX_STORE_BYTES, STORE_SCHEMA, StoreRejection, createStore } from '../../src/store.mjs'
 
 const documentId = 'a1b2c3d4e5f60718'
 
+const temporaryRoots = []
+
+after(() => {
+  for (const path of temporaryRoots) rmSync(path, { recursive: true, force: true, maxRetries: 5 })
+})
+
 function makeStore (options = {}) {
   const stateRoot = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-integrity-')))
+  temporaryRoots.push(stateRoot)
   mkdirSync(stateRoot, { recursive: true })
 
   return { stateRoot, store: createStore({ stateRoot, ...options }) }

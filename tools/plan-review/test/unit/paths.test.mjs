@@ -1,13 +1,23 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, realpathSync, writeFileSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it } from 'node:test'
+import { after, describe, it } from 'node:test'
 
 import { PathRejection, isContained, resolveContainedPath } from '../../src/paths.mjs'
 
+const temporaryRoots = []
+
+// A root can hold a link into another root; recursive removal deletes the link,
+// not what it points to.
+after(() => {
+  for (const path of temporaryRoots) rmSync(path, { recursive: true, force: true, maxRetries: 5 })
+})
+
 function makeRoot () {
-  return realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-paths-')))
+  const path = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-paths-')))
+  temporaryRoots.push(path)
+  return path
 }
 
 describe('resolveContainedPath', () => {
@@ -36,6 +46,7 @@ describe('resolveContainedPath', () => {
   it('rejects an absolute path that merely shares a name prefix with the root', () => {
     const root = makeRoot()
     const sibling = `${root}-sibling`
+    temporaryRoots.push(sibling)
     mkdirSync(sibling, { recursive: true })
     const file = join(sibling, 'concept.md')
     writeFileSync(file, '# Concept\n')

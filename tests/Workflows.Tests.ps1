@@ -183,15 +183,14 @@ Describe 'GitHub Actions workflows' -Tag 'Unit' {
 
         It 'Should install the lockfile before it runs the Node suite and audits the runtime dependencies' {
             <#
-                The audit fails the job on a high or critical advisory only: the two
-                low ones, KaTeX and the Mermaid that depends on it, need a major
-                upgrade of Mermaid, and docs/plan-review.md records the ruling.
+                The audit fails the job on any advisory in a runtime dependency,
+                whatever its severity.
             #>
             $script:planReviewJob.defaults.run.'working-directory' | Should -BeExactly 'tools/plan-review'
 
             $installIndex = [array]::IndexOf($script:planReviewRun, 'npm ci --ignore-scripts')
             $testIndex = [array]::IndexOf($script:planReviewRun, 'npm test')
-            $auditIndex = [array]::IndexOf($script:planReviewRun, 'npm audit --omit=dev --audit-level=high')
+            $auditIndex = [array]::IndexOf($script:planReviewRun, 'npm audit --omit=dev')
 
             $installIndex | Should -BeGreaterOrEqual 0 -Because 'npm ci installs exactly the committed lockfile'
             $testIndex | Should -BeGreaterThan $installIndex

@@ -191,6 +191,27 @@ Describe 'Plan review trust boundaries' -Tag 'Unit' {
         $script:renderText | Should -Match 'ALLOWED_URI_REGEXP'
         $script:renderText | Should -Match "FORBID_TAGS"
     }
+
+    It 'Should keep a diagram from changing how Mermaid renders and sanitizes it' {
+        <#
+            A diagram can carry its own Mermaid configuration in an init
+            directive or in frontmatter, and Mermaid drops only the keys of its
+            secure list. Without htmlLabels there, a document switched HTML
+            labels back on and the page's sanitizer then removed every label.
+            The behavioural proof is a browser check, which needs Edge and does
+            not run in this gate.
+        #>
+        $app = Get-Content -LiteralPath (Join-Path $script:assetRoot 'app.mjs') -Raw
+        $secure = [regex]::Match($app, 'secure:\s*\[([^\]]*)\]')
+
+        $app | Should -Match "securityLevel: 'strict'"
+        $secure.Success | Should -BeTrue -Because 'the page names the Mermaid settings a diagram may not change'
+
+        foreach ($key in 'securityLevel', 'htmlLabels', 'dompurifyConfig')
+        {
+            $secure.Groups[1].Value | Should -Match "'$key'" -Because "a diagram must not change $key"
+        }
+    }
 }
 
 Describe 'Plan review approval authority' -Tag 'Unit' {

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it } from 'node:test'
+import { after, describe, it } from 'node:test'
 
 import { splitSections } from '../../src/document.mjs'
 import {
@@ -18,8 +18,20 @@ const documentId = 'a1b2c3d4e5f60718'
 // test has to have that shape too.
 const revisionHash = 'd'.repeat(64)
 
+const temporaryRoots = []
+
+after(() => {
+  for (const path of temporaryRoots) rmSync(path, { recursive: true, force: true, maxRetries: 5 })
+})
+
+function temporaryRoot (prefix) {
+  const path = realpathSync.native(mkdtempSync(join(tmpdir(), prefix)))
+  temporaryRoots.push(path)
+  return path
+}
+
 function makeStore () {
-  const stateRoot = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-store-')))
+  const stateRoot = temporaryRoot('plan-review-store-')
   return { stateRoot, store: createStore({ stateRoot }) }
 }
 
@@ -41,7 +53,7 @@ describe('createStore', () => {
   })
 
   it('refuses a state root inside the Decision record folder', () => {
-    const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-state-')))
+    const base = temporaryRoot('plan-review-state-')
     const stateRoot = join(base, '.memory-bank', 'decisions', 'plan-review')
 
     assert.throws(

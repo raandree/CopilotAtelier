@@ -351,11 +351,9 @@ jobs:
       - name: Run Node Tests
         run: npm test
 
-      # Fails on a high or critical advisory. The two low ones, KaTeX and the
-      # Mermaid that depends on it, need a major upgrade of Mermaid;
-      # docs/plan-review.md records the ruling.
+      # Fails on any advisory in a runtime dependency, whatever its severity.
       - name: Audit Runtime Dependencies
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev
 
   deploy:
     name: Deploy Module ${{ needs.build.outputs.fullSemVer }}

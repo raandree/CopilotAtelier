@@ -24,7 +24,7 @@ Decision record.
 
 ## Setup
 
-Requires Node.js 20.11 or newer. Install the dependencies once, explicitly, in
+Requires Node.js 22.12 or newer. Install the dependencies once, explicitly, in
 the package folder:
 
 ```powershell
@@ -122,6 +122,9 @@ The full analysis is in
   applies a tag, attribute, and URI allow-list. Images are not fetched — the
   alternative text is rendered instead. Mermaid runs client-side with
   `securityLevel: 'strict'` and its SVG is sanitized again before insertion.
+  A diagram cannot change Mermaid's security level, turn on HTML labels, or
+  change Mermaid's sanitizer settings through an `%%{init}%%` directive or
+  frontmatter.
   The response carries `Content-Security-Policy: default-src 'none'` with
   `script-src 'self'`.
 - **Sessions do not survive a restart.** The session secret is generated per
@@ -217,50 +220,55 @@ dependency-free half of the Node suite when `node` is on `PATH`, skipping it
 cleanly when it is not. It never runs `npm install`.
 
 The *Plan Review Package* job of CI installs this package from its lockfile on
-`ubuntu-latest` with Node.js 26, runs `npm test`, and fails on a high or
-critical advisory in the runtime dependencies:
-`npm audit --omit=dev --audit-level=high`. It gets a read-only token and no
-secret, runs no install script, and neither the module build nor the release
-waits for it. The browser suite needs an installed Edge, so it stays a local
-check.
+`ubuntu-latest` with Node.js 26, runs `npm test`, and fails on any advisory in
+the runtime dependencies: `npm audit --omit=dev`. It gets a read-only token and
+no secret, runs no install script, and neither the module build nor the
+release waits for it. The browser suite needs an installed Edge, so it stays a
+local check.
 
 ### Re-check of 2026-12-12
 
 Run on Windows with Node.js 25.6.0, npm 11.8.0, and Edge 158.0.4370.61;
-`npm test` also passed on Node.js 26.15.0.
+`npm test` also passed on Node.js 26.15.0 and on 22.12.0, the new floor.
 
-| Dependency | Path | Advisories before | Outcome |
+| Dependency | Path | Advisories found | Outcome |
 |---|---|---|---|
-| `dompurify` 3.4.15 | direct, and through `mermaid` | 7, the highest high ([GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j)) | 3.5.1 in the lockfile |
-| `markdown-it` 14.3.1 | direct | 3, two high ([GHSA-r7fv-28h4-cvq7](https://github.com/advisories/GHSA-r7fv-28h4-cvq7), [GHSA-gfr2-rv44-r23c](https://github.com/advisories/GHSA-gfr2-rv44-r23c)) | 14.3.3 in the lockfile |
-| `ws` 8.21.3 | through `jsdom` | 1 high ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)) | 8.23.2 in the lockfile |
-| `katex` 0.16.47 | through `mermaid` 11.17.2 | 1 low ([GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7)) | Open, see below |
+| `dompurify` 3.4.15 | direct, and through `mermaid` | 7, the highest high ([GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j)) | 3.5.1 |
+| `markdown-it` 14.3.1 | direct | 3, two high ([GHSA-r7fv-28h4-cvq7](https://github.com/advisories/GHSA-r7fv-28h4-cvq7), [GHSA-gfr2-rv44-r23c](https://github.com/advisories/GHSA-gfr2-rv44-r23c)) | 14.3.3 |
+| `ws` 8.21.3 | through `jsdom` | 1 high ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)) | 8.23.2 |
+| `katex` 0.16.47 | through `mermaid` 11.17.2 | 1 low ([GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7)) | 0.18.10, through `mermaid` 12.4.1 |
 
-All three updates stay inside the ranges `package.json` declares, which is
-unchanged. `npm audit` and `npm audit --omit=dev` then report two low
-advisories, KaTeX and the `mermaid` that depends on it, and no moderate, high,
-or critical one.
+`npm audit` and `npm audit --omit=dev` now report no advisory. The first three
+updates stay inside the declared ranges. The KaTeX fix needed Mermaid 12, a
+major version, so `package.json` now declares `mermaid` `^12.4.1` and Node.js
+22.12 or later, which Mermaid 12 requires.
 
-- **KaTeX stays open.** Its fix needs `mermaid` 12, a major version outside the
-  declared range; 12.4.1 also raises its Node.js floor to 22.12. The advisory
-  needs an existing prototype pollution in the page to bypass KaTeX's trust
-  setting.
-- **Mermaid's bundle carries its own sanitizer.** `mermaid.min.js` 11.17.2 holds
-  DOMPurify 3.4.12, which `npm audit` cannot see, and 12.4.1 holds 3.4.17. Each
-  of the seven DOMPurify advisories needs `IN_PLACE`, `SAFE_FOR_TEMPLATES`, or
-  an XHTML parser media type, and neither this package nor Mermaid's own calls
-  use one. The page sanitizes Mermaid's SVG again with the served DOMPurify
-  3.5.1, and the policy refuses inline script.
-- **Edge 158 reports a refused inline handler earlier.** It raises a
-  `script-src-attr` violation whenever markup with an inline event handler is
-  parsed in the page, even into an inert document that never runs it. Mermaid
-  parses the hostile label of the browser fixture that way, which failed 30 of
-  the 42 browser checks on their console assertion. The checks now accept that
-  report only from `/vendor/mermaid.min.js` and still assert that the handler
-  never runs.
+- **Mermaid's bundle carries its own sanitizer.** `mermaid.min.js` 12.4.1 holds
+  DOMPurify 3.4.17, which `npm audit` cannot see. Two of the seven DOMPurify
+  advisories reach 3.4.17,
+  [GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q) and
+  [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
+  Both need `SAFE_FOR_TEMPLATES`, which Mermaid's own calls do not set and a
+  diagram cannot set. The page sanitizes Mermaid's SVG again with the served
+  DOMPurify 3.5.1, and the policy refuses inline script.
+- **A diagram could turn HTML labels back on.** Mermaid ignores a setting from
+  a diagram's `%%{init}%%` directive or frontmatter only when the setting is on
+  its `secure` list, and `htmlLabels` was not. A diagram that asked for HTML
+  labels got them: Mermaid put each label into a `foreignObject`, the page's
+  sanitizer removed it, and the labels vanished. The page now puts
+  `htmlLabels` and `dompurifyConfig` on that list. A `dompurifyConfig` from a
+  diagram had no effect on Mermaid 11.17.2 or 12.4.1; the list keeps it so.
+- **Edge 158 and Mermaid 11.** With Mermaid 11, Edge 158 raised a
+  `script-src-attr` violation when Mermaid's bundled DOMPurify parsed the
+  hostile label of the browser fixture into an inert document, which never ran
+  the handler. That failed 30 of the 42 browser checks on their console
+  assertion. Mermaid 12 does not raise it, so the checks keep their strict
+  console assertion.
+- **Temporary folders.** The browser and Node suites now remove the folders
+  they create in the temporary folder; before, every run left them behind.
 
-`npm test` passed 256 of 256 before and after the update; the browser suite
-passed 42 of 42 after it.
+On the final lockfile `npm test` passed 256 of 256 and the browser suite 46 of
+46.
 
 ## Unsupported
 

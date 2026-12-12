@@ -5,13 +5,19 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { describe, it } from 'node:test'
+import { after as afterAll, describe, it } from 'node:test'
 
 import { SESSION_COOKIE_PREFIX } from '../../src/security.mjs'
 import { createReviewServer } from '../../src/server.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const shippedAssets = join(here, '..', '..', 'assets')
+
+const temporaryRoots = []
+
+afterAll(() => {
+  for (const path of temporaryRoots) rmSync(path, { recursive: true, force: true, maxRetries: 5 })
+})
 
 const documentBody = [
   '# Sample concept',
@@ -26,6 +32,7 @@ const documentBody = [
 
 function makeWorkspace () {
   const root = mkdtempSync(join(tmpdir(), 'plan-review-boundary-'))
+  temporaryRoots.push(root)
   const documentPath = join(root, 'concept.md')
   writeFileSync(documentPath, documentBody, 'utf8')
   const stateRoot = join(root, '.state')
@@ -144,6 +151,7 @@ describe('loopback authority', () => {
 describe('application asset isolation', () => {
   function makeAssetRoot ({ omit = [] } = {}) {
     const assetRoot = mkdtempSync(join(tmpdir(), 'plan-review-assets-'))
+    temporaryRoots.push(assetRoot)
 
     for (const name of ['app.html', 'app.css', 'app.mjs']) {
       if (!omit.includes(name)) {

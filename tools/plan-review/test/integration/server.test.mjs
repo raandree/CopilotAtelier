@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -51,8 +51,16 @@ const documentBody = [
   ''
 ].join('\n')
 
+const temporaryRoots = []
+
+// A file-level hook, so it runs after each suite's own hook has closed its server.
+after(() => {
+  for (const path of temporaryRoots) rmSync(path, { recursive: true, force: true, maxRetries: 5 })
+})
+
 function makeWorkspace () {
   const root = mkdtempSync(join(tmpdir(), 'plan-review-server-'))
+  temporaryRoots.push(root)
   const documentPath = join(root, 'concept.md')
   writeFileSync(documentPath, documentBody, 'utf8')
   const stateRoot = join(root, '.state')

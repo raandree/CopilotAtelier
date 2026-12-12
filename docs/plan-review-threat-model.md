@@ -64,7 +64,10 @@ Untrusted input: comment bodies, verdict notes, and every request header.
   attribute allow-list and a URI regexp that permits only `http`, `https`, and
   `mailto`. `javascript:`, `data:`, and `vbscript:` URIs are dropped.
 - Mermaid runs client-side with `securityLevel: 'strict'` and `htmlLabels: false`,
-  and the produced SVG is passed through DOMPurify again before insertion.
+  and the produced SVG is passed through DOMPurify again before insertion. A
+  diagram cannot change either setting, or Mermaid's sanitizer settings,
+  through an `%%{init}%%` directive or frontmatter: the page puts them on
+  Mermaid's `secure` list.
 - The response carries `Content-Security-Policy: default-src 'none'` with
   `script-src 'self'` and `connect-src 'self'`. There is no `unsafe-eval` and no
   remote origin. `style-src` allows `'unsafe-inline'` because Mermaid injects a
