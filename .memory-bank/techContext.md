@@ -26,9 +26,9 @@ source: build.yaml and source/
 
 `uv` is the module's only non-PowerShell dependency and is test-only: without it
 the conformance gate skips locally and throws in CI, which installs it.
-`tools/plan-review` is opt-in: its `npm install` is run by hand, its
-dependency-free half runs in the gate through `tests/PlanReview.Tests.ps1`, and
-its Playwright checks drive installed Microsoft Edge (`msedge` channel).
+`tools/plan-review` is opt-in: its `npm install` is run by hand, its dependency-free half runs in the gate through `tests/PlanReview.Tests.ps1`,
+CI's `Plan Review Package` job runs `npm ci --ignore-scripts`, `npm test`, and `npm audit --omit=dev --audit-level=high` on Ubuntu with Node 26,
+and its Playwright checks drive installed Microsoft Edge (`msedge` channel), on a developer machine only.
 
 ## Module layout
 

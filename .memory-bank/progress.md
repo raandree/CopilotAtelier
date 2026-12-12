@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-11-16
+last-verified: 2026-12-12
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -19,6 +19,10 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
 
 ## Recent milestones
 
+- **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), on `ai/plan-review-recheck`, not pushed: `npm audit` 3 high, 2 low;
+  the lockfile alone fixes the high ones (DOMPurify 3.5.1, markdown-it 14.3.3, `ws` 8.23.2); KaTeX through Mermaid stays low (Mermaid 12). Edge
+  158's CSP report for an inert-parsed inline handler failed 30 of 42 browser checks; two mutants still fail the narrowed check. New CI job
+  `Plan Review Package` on the owner's yes. `npm test` 256 of 256 (Node 25.6, 26.15), Edge 42 of 42; gate 6,153 passed, 0 failed, 91.61 %.
 - **2026-11-16**: Brief 19, the publish step (`software-engineer`, three chats, every remote step the owner's): #59 to #65 merged as `10fd024`,
   `a71f63f`, `f3f41ec`, `deca98d`, `ce189c5`, `5edc716` and `bd28133`, each squash tree equal to its rebased tip and each CI green on three
   systems. #62's first CI failed one relay row off Windows (a fixture gap); a test-only fix, on the owner's ruling, rode in its squash; an
@@ -47,13 +51,6 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
   not pushed. Option 1 under the owner's delegation: `quarantined-reader` is user-invocable and hidden from the subagent list, the agent only
   runs `reddit-read` and declines to run the reader, and the user reads its summary in a chat of its own; `reddit-read` refuses without
   `headless: false`. Red first; seven SHA-256 pins; every reviewer mutant caught. Request changes, then Approve; gate 5,878 passed, 0 failed.
-- **2026-11-13**: Re-review of the review fixes nobody had reviewed (`software-engineer`, the owner's ruling): brief 13 Approve; #54
-  Approve with four Nits (handoff backlog); #57 Approve with changes, so brief 17 (C2 fails closed); #53 Request changes, two Majors in
-  the Reddit quarantine, so brief 16. #58 and #56 left out as low risk; no GitHub review existed on #53 to #58.
-- **2026-11-13**: Brief 13, S-19 (`software-engineer`), pushed on `ai/s19-replayed-acknowledgement`: the ledger client counts the sink's
-  records before it sends and believes only a later sequence (`sequence > n`, the owner's ruling), so a replayed identical record is refused,
-  and a sink it cannot count stops the send. Red first (the replay exited 0 on `aea224e`); 14 mutants caught. Review: Approve with changes,
-  then Approve on re-review; R13-01 to R13-09 fixed. New appender digest `f55e163b…0572`.
 
 ## Stable capabilities
 
@@ -86,6 +83,8 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
+- Move `tools/plan-review` to Mermaid 12 once a release bundles DOMPurify 3.5.0 or later: the low KaTeX advisory needs it, it changes a declared
+  range (test-first, `review: on` for the vendor route), and 12.4.1 still bundles 3.4.17 and needs Node.js 22.12 (`docs/plan-review.md`).
 - Probe VS Code Local's hook input for the Skill and file tools (tool names, payload, `matcher`) before
   any collector is reconsidered; brief 05 verified only the SDK host and Copilot CLI, offline.
 - Push `ai/travel-photo-diary-skill` from the other machine (`C:\Git\CopilotAtelier`, worktree
