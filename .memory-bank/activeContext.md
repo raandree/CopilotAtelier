@@ -9,11 +9,11 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 06, the plan-review re-check (2026-12-12), is done with concerns** on `ai/plan-review-recheck` (`e16ca1c`, `1e99bbf`), not pushed:
-`npm audit` found 3 high and 2 low advisories; DOMPurify 3.5.1, markdown-it 14.3.3 and `ws` 8.23.2 fix the high ones inside the declared ranges,
-and KaTeX through Mermaid stays low and open (Mermaid 12). Edge 158 reports a CSP violation for an inline handler parsed into an inert document,
-which failed 30 of 42 browser checks; they now accept that report from `/vendor/mermaid.min.js` only. On the owner's yes, CI's new `Plan Review
-Package` job runs `npm ci --ignore-scripts`, `npm test` and `npm audit --omit=dev --audit-level=high` on Node 26. Records: the handoff `LEDGER.md`.
+**Brief 06, the plan-review re-check (2026-12-12), is done with concerns** on `ai/plan-review-recheck` (`e16ca1c`, `1e99bbf`, `b5cc411`), not pushed:
+`npm audit` reports no advisory (DOMPurify 3.5.1, markdown-it 14.3.3, `ws` 8.23.2, Mermaid 12.4.1 with KaTeX 0.18.10; Node floor 22.12), a diagram can no
+longer turn on Mermaid's HTML labels (`secure` list), and CI's `Plan Review Package` job runs `npm test` and `npm audit --omit=dev` on Node 26. VS Code
+1.150 ships Copilot SDK 2.0 (runtime 1.0.122): `ai/sdk2-runtime-fixtures` (worktree `D:\Git\_ca-work\sdk2-runtime-fixtures`, not pushed) ports the fixtures;
+of the 84 runtime cases 82 pass with CLI 1.0.125 and 2 receipt re-checks skip; the guard denied a live inert push. Records: the handoff `LEDGER.md`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -84,8 +84,8 @@ Earlier route-selection and trigger-query sets remain unmeasured. ShellPilot's
 
 ## Open findings
 
-- **Medium (2026-12-12, brief 06):** VS Code 1.150.0 no longer has `@github\copilot-sdk-win32-x64` under `node_modules.asar.unpacked`, so on this
-  machine the runtime suites (client adapter, hook input and context, remote grant, contributor levels, SDK guard: 84 cases) skip; no receipt is re-checked.
+- **Medium (2026-12-12, brief 06):** VS Code 1.150.0's agent host hands the user-level hooks it collects to SDK 2.0 as host-side handlers (`hooks.enableHostHooks`),
+  which the runtime suites do not stage; a live inert push in its chat was denied. Until `ai/sdk2-runtime-fixtures` merges, the 84 runtime cases skip on `main` here.
 - **Residual (2026-11-14, brief 18, #65):** `HookContract` reads a pinned line only up to the pin and for a later
   `PSModulePath`, so six hand edits after it pass (R18-09; keep the `-Command` text as shipped); VS Code's outer 5.1 finds `powershell` through
   a module when `PATH` lacks it; the host's environment, a writable `$PSHOME`, bare `powershell` and `pwsh` stay open; CI green on all three systems.

@@ -19,10 +19,10 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
 
 ## Recent milestones
 
-- **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), on `ai/plan-review-recheck`, not pushed: `npm audit` 3 high, 2 low;
-  the lockfile alone fixes the high ones (DOMPurify 3.5.1, markdown-it 14.3.3, `ws` 8.23.2); KaTeX through Mermaid stays low (Mermaid 12). Edge
-  158's CSP report for an inert-parsed inline handler failed 30 of 42 browser checks; two mutants still fail the narrowed check. New CI job
-  `Plan Review Package` on the owner's yes. `npm test` 256 of 256 (Node 25.6, 26.15), Edge 42 of 42; gate 6,153 passed, 0 failed, 91.61 %.
+- **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), on `ai/plan-review-recheck`, not pushed: `npm audit` found 3 high, 2 low; the
+  lockfile fixed the high ones and Mermaid 12.4.1 (owner's yes; Node floor 22.12) the low KaTeX one, so none remains. A diagram's `%%{init}%%` or frontmatter
+  could turn on HTML labels, which the page then stripped: Mermaid's `secure` list now holds `htmlLabels`. New CI job `Plan Review Package` (owner's yes).
+  `npm test` 256 of 256 (Node 22.12, 25.6, 26.15), Edge 46 of 46; gate 6,154 passed, 0 failed, 91.61 %. SDK 2.0 port on `ai/sdk2-runtime-fixtures`.
 - **2026-11-16**: Brief 19, the publish step (`software-engineer`, three chats, every remote step the owner's): #59 to #65 merged as `10fd024`,
   `a71f63f`, `f3f41ec`, `deca98d`, `ce189c5`, `5edc716` and `bd28133`, each squash tree equal to its rebased tip and each CI green on three
   systems. #62's first CI failed one relay row off Windows (a fixture gap); a test-only fix, on the owner's ruling, rode in its squash; an
@@ -83,8 +83,8 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- Move `tools/plan-review` to Mermaid 12 once a release bundles DOMPurify 3.5.0 or later: the low KaTeX advisory needs it, it changes a declared
-  range (test-first, `review: on` for the vendor route), and 12.4.1 still bundles 3.4.17 and needs Node.js 22.12 (`docs/plan-review.md`).
+- Push and merge `ai/sdk2-runtime-fixtures` (the SDK 2.0 port of the runtime fixtures, VS Code 1.150); optionally record both runtime receipts again on
+  runtime 1.0.122 and CLI 1.0.125, whose outcomes match the committed ones (`docs/client-adapter-evals.md`), and remove its worktree after the merge.
 - Probe VS Code Local's hook input for the Skill and file tools (tool names, payload, `matcher`) before
   any collector is reconsidered; brief 05 verified only the SDK host and Copilot CLI, offline.
 - Push `ai/travel-photo-diary-skill` from the other machine (`C:\Git\CopilotAtelier`, worktree

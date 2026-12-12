@@ -22,12 +22,12 @@ source: build.yaml and source/
 | Version control | Git | Repository history and collaboration |
 | Tests | Pester 5 | Setup, module, and Customization regression checks |
 | Skill conformance | `uv` fetching upstream `skills-ref` (pinned) | Validates `Skills/*` against the open specification |
-| Optional plan review | Node 20.11+ with `markdown-it`, DOMPurify, `jsdom`, Mermaid, Lucide, Playwright | `tools/plan-review` only; never installed for module consumers |
+| Optional plan review | Node 22.12+ with `markdown-it`, DOMPurify, `jsdom`, Mermaid 12, Lucide, Playwright | `tools/plan-review` only; never installed for module consumers |
 
 `uv` is the module's only non-PowerShell dependency and is test-only: without it
 the conformance gate skips locally and throws in CI, which installs it.
 `tools/plan-review` is opt-in: its `npm install` is run by hand, its dependency-free half runs in the gate through `tests/PlanReview.Tests.ps1`,
-CI's `Plan Review Package` job runs `npm ci --ignore-scripts`, `npm test`, and `npm audit --omit=dev --audit-level=high` on Ubuntu with Node 26,
+CI's `Plan Review Package` job runs `npm ci --ignore-scripts`, `npm test`, and `npm audit --omit=dev` on Ubuntu with Node 26,
 and its Playwright checks drive installed Microsoft Edge (`msedge` channel), on a developer machine only.
 
 ## Module layout
@@ -155,7 +155,7 @@ loses a terminating error to standard error, so wrap an entry point such as
   labels to avoid `Export-Clixml` stalls. `Initialize_TestResultSerialization`
   restores caller type data through build-exit cleanup, including failures.
 - The hook harness's SDK sessions pass `enableConfigDiscovery`, `enableFileHooks`,
-  and `enableSkills`; without them SDK 1.0.30-preview.0 loads no user hooks. `tests/ClientAdapterRuntime.Tests.ps1` reuses that fixture to list and select agents.
+  and `enableSkills`; without them SDK 1.0.30-preview.0 loads no user hooks. `tests/ClientAdapterRuntime.Tests.ps1` reuses that fixture to list and select agents. VS Code 1.150.0 bundles SDK 2.0 (`@microsoft/copilot-sdk-win32-x64`, runtime 1.0.122, protocol 4): it needs a client `mode`, `RuntimeConnection.forSpawnedStdio`, and `inference.providers` in place of `provider`, and cannot drive a Copilot CLI that speaks protocol 3, such as 1.0.96; `ai/sdk2-runtime-fixtures` ports the fixtures and keeps SDK 1.x on its proven options.
 
 ## Releases
 
