@@ -34,11 +34,22 @@ test.afterEach(async () => {
   await server.close()
 })
 
+// Edge 158 reports a script-src-attr violation whenever markup with an inline
+// event handler is parsed in the page, even into an inert document that never
+// runs it. Mermaid's bundled DOMPurify parses the fixture's hostile diagram
+// label that way, so that report is the policy refusing the handler, not an
+// error of the page; 'renders unsafe Markdown inertly' asserts that the
+// handler never runs. A report from anywhere else still fails the test.
+function isRefusedDiagramHandler (message) {
+  return message.text().startsWith('Executing inline event handler violates the following Content Security Policy directive') &&
+    message.location().url.endsWith('/vendor/mermaid.min.js')
+}
+
 async function openReview (page) {
   const problems = []
 
   page.on('console', (message) => {
-    if (message.type() === 'error') {
+    if (message.type() === 'error' && !isRefusedDiagramHandler(message)) {
       problems.push(`console: ${message.text()}`)
     }
   })

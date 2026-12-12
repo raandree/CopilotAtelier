@@ -216,6 +216,44 @@ package layout and the trust-boundary invariants, and it executes the
 dependency-free half of the Node suite when `node` is on `PATH`, skipping it
 cleanly when it is not. It never runs `npm install`.
 
+### Re-check of 2026-12-12
+
+Run on Windows with Node.js 25.6.0, npm 11.8.0, and Edge 158.0.4370.61;
+`npm test` also passed on Node.js 26.15.0.
+
+| Dependency | Path | Advisories before | Outcome |
+|---|---|---|---|
+| `dompurify` 3.4.15 | direct, and through `mermaid` | 7, the highest high ([GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j)) | 3.5.1 in the lockfile |
+| `markdown-it` 14.3.1 | direct | 3, two high ([GHSA-r7fv-28h4-cvq7](https://github.com/advisories/GHSA-r7fv-28h4-cvq7), [GHSA-gfr2-rv44-r23c](https://github.com/advisories/GHSA-gfr2-rv44-r23c)) | 14.3.3 in the lockfile |
+| `ws` 8.21.3 | through `jsdom` | 1 high ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)) | 8.23.2 in the lockfile |
+| `katex` 0.16.47 | through `mermaid` 11.17.2 | 1 low ([GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7)) | Open, see below |
+
+All three updates stay inside the ranges `package.json` declares, which is
+unchanged. `npm audit` and `npm audit --omit=dev` then report two low
+advisories, KaTeX and the `mermaid` that depends on it, and no moderate, high,
+or critical one.
+
+- **KaTeX stays open.** Its fix needs `mermaid` 12, a major version outside the
+  declared range; 12.4.1 also raises its Node.js floor to 22.12. The advisory
+  needs an existing prototype pollution in the page to bypass KaTeX's trust
+  setting.
+- **Mermaid's bundle carries its own sanitizer.** `mermaid.min.js` 11.17.2 holds
+  DOMPurify 3.4.12, which `npm audit` cannot see, and 12.4.1 holds 3.4.17. Each
+  of the seven DOMPurify advisories needs `IN_PLACE`, `SAFE_FOR_TEMPLATES`, or
+  an XHTML parser media type, and neither this package nor Mermaid's own calls
+  use one. The page sanitizes Mermaid's SVG again with the served DOMPurify
+  3.5.1, and the policy refuses inline script.
+- **Edge 158 reports a refused inline handler earlier.** It raises a
+  `script-src-attr` violation whenever markup with an inline event handler is
+  parsed in the page, even into an inert document that never runs it. Mermaid
+  parses the hostile label of the browser fixture that way, which failed 30 of
+  the 42 browser checks on their console assertion. The checks now accept that
+  report only from `/vendor/mermaid.min.js` and still assert that the handler
+  never runs.
+
+`npm test` passed 256 of 256 before and after the update; the browser suite
+passed 42 of 42 after it.
+
 ## Unsupported
 
 - Headings the section splitter cannot anchor: a heading inside a blockquote or

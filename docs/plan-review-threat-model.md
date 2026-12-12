@@ -199,6 +199,9 @@ replacement for the Memory Bank.
 2. `style-src 'unsafe-inline'` is required by Mermaid's generated SVG.
 3. Dependency supply chain: `markdown-it`, `dompurify`, `jsdom`, `mermaid`, and
    `lucide` are third-party. They are confined to the optional package and are
-   never installed for ordinary module consumers.
+   never installed for ordinary module consumers. `mermaid.min.js` bundles its
+   own DOMPurify and KaTeX, which `npm audit` cannot see; the re-check of
+   2026-12-12 in [plan-review.md](plan-review.md#re-check-of-2026-12-12) records
+   what they are and why the page's own DOMPurify still runs over Mermaid's SVG.
 4. Independent review of the HTTP and approval boundaries is recommended and was
    not performed; this run was executed with `review: off`.
