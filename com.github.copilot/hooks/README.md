@@ -1304,7 +1304,11 @@ runtimes' own tools, in the Copilot SDK runtime that VS Code bundles (runtime
 1.0.108-0, SDK 1.0.30-preview.0) and in Copilot CLI 1.0.96. Both delivered the
 same input to PascalCase hooks in `~/.copilot/hooks/*.json`, and
 `tests/HookSdkRuntime.Tests.ps1` pins it. VS Code Local chats, other versions,
-other clients, and camelCase events were not probed.
+other clients, and camelCase events were not probed. On 2026-12-12 the pinning
+cases passed again in the runtime that VS Code 1.150.0 bundles (runtime
+1.0.122, SDK 2.0.10) and in Copilot CLI 1.0.125. That VS Code also hands the
+hooks it collects itself to the runtime as host-side handlers, a path these
+cases do not stage.
 
 | The model calls | `tool_name` | Names the Skill or file | A failed call |
 |---|---|---|---|

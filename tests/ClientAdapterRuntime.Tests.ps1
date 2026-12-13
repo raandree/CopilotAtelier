@@ -24,8 +24,9 @@
     from this suite covers neither.
 
     It needs Windows, node, and a VS Code installation that bundles
-    @github/copilot-sdk-win32-x64; the Copilot CLI run also needs an installed
-    CLI. Each run skips without what it needs, for example on a CI runner.
+    copilot-sdk-win32-x64 (the @microsoft scope since VS Code 1.150.0, @github
+    before); the Copilot CLI run also needs an installed CLI. Each run skips
+    without what it needs, for example on a CI runner.
 #>
 
 BeforeDiscovery {
@@ -37,7 +38,8 @@ BeforeDiscovery {
     if ($script:isWindowsPlatform)
     {
         # The same lookup as tests/HookSdkRuntime.Tests.ps1: current VS Code builds install
-        # under <install root>\<commit>\resources\app, older ones under <install root>\resources\app.
+        # under <install root>\<commit>\resources\app, older ones under <install root>\resources\app,
+        # and VS Code 1.150.0 ships the package under the @microsoft scope, 1.146.0 under @github.
         $installRoots = @(
             $env:ProgramFiles
             ${env:ProgramFiles(x86)}
@@ -50,7 +52,10 @@ BeforeDiscovery {
             {
                 foreach ($layout in '*\resources\app', 'resources\app')
                 {
-                    Join-Path -Path $installRoot -ChildPath "$product\$layout\node_modules.asar.unpacked\@github\copilot-sdk-win32-x64"
+                    foreach ($scope in '@microsoft', '@github')
+                    {
+                        Join-Path -Path $installRoot -ChildPath "$product\$layout\node_modules.asar.unpacked\$scope\copilot-sdk-win32-x64"
+                    }
                 }
             }
         }
@@ -183,6 +188,17 @@ Describe 'Rule of the model-free cases' -Tag 'Unit' {
         $verdict.Outcome.C2 | Should -BeExactly 'Failed' -Because 'the profile declares nothing that enables web_search'
         @($verdict.Check | Where-Object -FilterScript { $_.Case -eq 'C2' -and -not $_.Holds }).Name | Should -Be @('AllowList')
         @($verdict.Violation | Where-Object -Property Name -EQ -Value 'AllowList').Detail | Should -Match 'web_search'
+    }
+
+    It 'allows lexical_code_search, which the agent-host runtime 1.0.122 offers the VS Code client' {
+        $offered = @($script:offeredByAgentHost | Where-Object -FilterScript { $_ -notin $script:delegationTool }) + 'lexical_code_search'
+        $observation = script:New-AgentHostObservation -OfferedWithAgent $offered
+
+        $verdict = Get-ClientAdapterCaseVerdict -Client 'vscode' -DeclaredTool $script:sourceTool -Observation $observation
+
+        @($verdict.Check | Where-Object -Property Name -EQ -Value 'AllowList').Holds |
+            Should -BeTrue -Because 'a read-only code search of the workspace, reviewed on 2026-12-12, sits beside grep and glob'
+        $verdict.Outcome.C2 | Should -BeExactly 'Passed'
     }
 
     It 'fails the suite on a load warning it does not expect' {

@@ -11,8 +11,13 @@
     an unknown tool instead of running.
 
     It needs Windows, node, and a VS Code installation that bundles
-    @github/copilot-sdk-win32-x64, and skips without them, for example on a CI
-    runner without VS Code.
+    copilot-sdk-win32-x64 (the @microsoft scope since VS Code 1.150.0, @github
+    before), and skips without them, for example on a CI runner without VS Code.
+
+    The cases exercise the runtime's own loading of the hook files they stage.
+    VS Code 1.150.0, whose agent host runs SDK 2.0, also passes hooks it
+    collected itself to the runtime as host-side handlers
+    (hooks.enableHostHooks), which these cases do not stage.
 #>
 
 BeforeDiscovery {
@@ -22,7 +27,8 @@ BeforeDiscovery {
 
     if ($script:isWindowsPlatform) {
         # Current VS Code builds install under <install root>\<commit>\resources\app,
-        # older ones directly under <install root>\resources\app.
+        # older ones directly under <install root>\resources\app. VS Code 1.150.0 ships
+        # the package under the @microsoft scope, 1.146.0 shipped it under @github.
         $installRoots = @(
             $env:ProgramFiles
             ${env:ProgramFiles(x86)}
@@ -32,7 +38,9 @@ BeforeDiscovery {
         $packagePattern = foreach ($installRoot in $installRoots) {
             foreach ($product in 'Microsoft VS Code', 'Microsoft VS Code Insiders') {
                 foreach ($layout in '*\resources\app', 'resources\app') {
-                    Join-Path -Path $installRoot -ChildPath "$product\$layout\node_modules.asar.unpacked\@github\copilot-sdk-win32-x64"
+                    foreach ($scope in '@microsoft', '@github') {
+                        Join-Path -Path $installRoot -ChildPath "$product\$layout\node_modules.asar.unpacked\$scope\copilot-sdk-win32-x64"
+                    }
                 }
             }
         }

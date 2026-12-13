@@ -12,6 +12,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { createCopilotClient } from './CopilotSdkClient.mjs';
+
 const [packageRoot, copilotHome, workspace] = process.argv.slice(2);
 if (!packageRoot || !copilotHome || !workspace) {
     console.error('usage: node Invoke-CopilotSdkTool.mjs <sdk package root> <copilot home> <workspace>');
@@ -24,18 +26,13 @@ const watchdog = setTimeout(() => {
     process.exit(3);
 }, 120000);
 
-const { CopilotClient, RuntimeConnection, approveAll } = await import(
-    pathToFileURL(join(packageRoot, 'copilot-sdk', 'index.js')).href
-);
+const sdk = await import(pathToFileURL(join(packageRoot, 'copilot-sdk', 'index.js')).href);
+const { approveAll } = sdk;
 const runtimeName = process.platform === 'win32' ? 'copilot-runtime.exe' : 'copilot-runtime';
-const client = new CopilotClient({
-    connection: RuntimeConnection.forStdio({
-        path: join(packageRoot, 'prebuilds', `${process.platform}-${process.arch}`, runtimeName),
-    }),
-    baseDirectory: copilotHome,
-    useLoggedInUser: false,
-    logLevel: 'error',
-    workingDirectory: workspace,
+const client = createCopilotClient(sdk, {
+    runtimePath: join(packageRoot, 'prebuilds', `${process.platform}-${process.arch}`, runtimeName),
+    copilotHome,
+    workspace,
 });
 
 let exitCode = 0;
