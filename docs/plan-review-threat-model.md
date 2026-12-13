@@ -64,7 +64,10 @@ Untrusted input: comment bodies, verdict notes, and every request header.
   attribute allow-list and a URI regexp that permits only `http`, `https`, and
   `mailto`. `javascript:`, `data:`, and `vbscript:` URIs are dropped.
 - Mermaid runs client-side with `securityLevel: 'strict'` and `htmlLabels: false`,
-  and the produced SVG is passed through DOMPurify again before insertion.
+  and the produced SVG is passed through DOMPurify again before insertion. A
+  diagram cannot change either setting, or Mermaid's sanitizer settings,
+  through an `%%{init}%%` directive or frontmatter: the page puts them on
+  Mermaid's `secure` list.
 - The response carries `Content-Security-Policy: default-src 'none'` with
   `script-src 'self'` and `connect-src 'self'`. There is no `unsafe-eval` and no
   remote origin. `style-src` allows `'unsafe-inline'` because Mermaid injects a
@@ -199,6 +202,9 @@ replacement for the Memory Bank.
 2. `style-src 'unsafe-inline'` is required by Mermaid's generated SVG.
 3. Dependency supply chain: `markdown-it`, `dompurify`, `jsdom`, `mermaid`, and
    `lucide` are third-party. They are confined to the optional package and are
-   never installed for ordinary module consumers.
+   never installed for ordinary module consumers. `mermaid.min.js` bundles its
+   own DOMPurify and KaTeX, which `npm audit` cannot see; the re-check of
+   2026-12-12 in [plan-review.md](plan-review.md#re-check-of-2026-12-12) records
+   what they are and why the page's own DOMPurify still runs over Mermaid's SVG.
 4. Independent review of the HTTP and approval boundaries is recommended and was
    not performed; this run was executed with `review: off`.

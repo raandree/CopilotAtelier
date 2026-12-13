@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-11-16
+last-verified: 2026-12-12
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,11 +9,11 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 19, the publish step (2026-11-14 to 2026-11-16), is done:** the stack is merged as #59 (`10fd024`), #60 (`a71f63f`), #61
-(`f3f41ec`), #62 (`deca98d`), #63 (`ce189c5`), #64 (`5edc716`) and #65 (`bd28133`), each green on Ubuntu, macOS and Windows; `main`'s CI published each as
-a preview. #62's first run failed one relay row off Windows, a fixture that never mapped the folder holding a file (not a verifier defect); a
-test-only fix rode in its squash, and that row now runs on both platform branches everywhere. `~/.copilot` is redeployed from `bd28133`
-(`hooks.json` `ed05f232…cb14`, 277 files equal). Records: the handoff folder's `LEDGER.md` and `reports/19-publish-stack.report.md`.
+**Brief 06, the plan-review re-check (2026-12-12), is done with concerns** on `ai/plan-review-recheck` (`e16ca1c`, `1e99bbf`, `b5cc411`), not pushed:
+`npm audit` reports no advisory (DOMPurify 3.5.1, markdown-it 14.3.3, `ws` 8.23.2, Mermaid 12.4.1 with KaTeX 0.18.10; Node floor 22.12), a diagram can no
+longer turn on Mermaid's HTML labels (`secure` list), and CI's `Plan Review Package` job runs `npm test` and `npm audit --omit=dev` on Node 26. VS Code
+1.150 ships Copilot SDK 2.0 (runtime 1.0.122): `ai/sdk2-runtime-fixtures` (worktree `D:\Git\_ca-work\sdk2-runtime-fixtures`, not pushed) ports the fixtures;
+of the 84 runtime cases 82 pass with CLI 1.0.125 and 2 receipt re-checks skip; the guard denied a live inert push. Records: the handoff `LEDGER.md`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -43,6 +43,8 @@ characters, so one test in `tests/ContributorProfileHooks.Tests.ps1` squeezes at
 
 ## Previous focuses
 
+- **Brief 19, the publish step (2026-11-14 to 2026-11-16).** #59 to #65 merged (`10fd024` to `bd28133`), each green on three systems; #62's
+  relay-row fixture fix rode in its squash; `~/.copilot` redeployed from `bd28133` (`hooks.json` `ed05f232…cb14`, 277 files equal).
 - **Brief 18, the module path of every hook line (2026-11-14).** Merged as #65 (`bd28133`): every PowerShell hook line pins `PSModulePath`
   to its interpreter's `Modules` folder before any command; `HookContract` requires the pin; the eight planted-module controls passed on CI.
 - **Brief 15, a CI retry for the Gallery bootstrap (2026-11-14).** Merged as #64 (`5edc716`): the
@@ -55,8 +57,6 @@ characters, so one test in `tests/ContributorProfileHooks.Tests.ps1` squeezes at
   tool is offered to the VS Code client, and `RuntimeVerified` needs every case of a bound receipt to pass, read exactly.
 - **Brief 16, the Reddit quarantine (2026-11-14).** Merged as #60 (`a71f63f`): `quarantined-reader` is
   user-invocable and hidden from the subagent list, the agent only runs `reddit-read`, and SHA-256 pins hold seven reviewed places.
-- **Brief 13, S-19 (2026-11-13).** Merged as #59 (`10fd024`):
-  the ledger client counts the sink before it sends and believes only a later sequence; appender digest `f55e163b…0572`.
 
 ## Environment hazard — scripted bulk writes corrupt file content
 
@@ -84,6 +84,8 @@ Earlier route-selection and trigger-query sets remain unmeasured. ShellPilot's
 
 ## Open findings
 
+- **Medium (2026-12-12, brief 06):** VS Code 1.150.0's agent host hands the user-level hooks it collects to SDK 2.0 as host-side handlers (`hooks.enableHostHooks`),
+  which the runtime suites do not stage; a live inert push in its chat was denied. Until `ai/sdk2-runtime-fixtures` merges, the 84 runtime cases skip on `main` here.
 - **Residual (2026-11-14, brief 18, #65):** `HookContract` reads a pinned line only up to the pin and for a later
   `PSModulePath`, so six hand edits after it pass (R18-09; keep the `-Command` text as shipped); VS Code's outer 5.1 finds `powershell` through
   a module when `PATH` lacks it; the host's environment, a writable `$PSHOME`, bare `powershell` and `pwsh` stay open; CI green on all three systems.

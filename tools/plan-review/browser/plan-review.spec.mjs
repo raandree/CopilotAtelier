@@ -32,6 +32,7 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   await server.close()
+  rmSync(workspace, { recursive: true, force: true, maxRetries: 5 })
 })
 
 async function openReview (page) {
@@ -81,6 +82,36 @@ test('renders unsafe Markdown inertly', async ({ page }) => {
   expect(await page.evaluate(() => window.__planReviewInjected)).toBeUndefined()
   expect(problems).toEqual([])
 })
+
+// A diagram can carry Mermaid configuration in an init directive or in
+// frontmatter. HTML labels would put each label into a foreignObject, which the
+// page's sanitizer removes, so the labels would vanish.
+for (const [form, configuration] of [
+  ['an init directive', ['%%{init: {"htmlLabels": true, "flowchart": {"htmlLabels": true}}}%%']],
+  ['frontmatter', ['---', 'config:', '  htmlLabels: true', '  flowchart:', '    htmlLabels: true', '---']]
+]) {
+  test(`keeps the diagram labels when ${form} asks for HTML labels`, async ({ page }) => {
+    const fence = '```'
+    writeFileSync(documentPath, [
+      '# Renderer fixture — plan review browser checks',
+      '',
+      '## Diagram',
+      '',
+      `${fence}mermaid`,
+      ...configuration,
+      'flowchart TD',
+      '  A[Opened] --> B[Labelled]',
+      fence,
+      ''
+    ].join('\n'), 'utf8')
+    const problems = await openReview(page)
+
+    const diagram = page.locator('#section-diagram .pr-diagram').first()
+    await expect(diagram).toHaveAttribute('data-rendered', 'true')
+    await expect(diagram.locator('svg text', { hasText: 'Labelled' }).first()).toBeVisible()
+    expect(problems).toEqual([])
+  })
+}
 
 test('adds a comment anchored to its section', async ({ page }, testInfo) => {
   const problems = await openReview(page)
@@ -356,6 +387,7 @@ test('keeps two review servers usable in one browser', async ({ page }) => {
     expect(problems).toEqual([])
   } finally {
     await second.close()
+    rmSync(otherWorkspace, { recursive: true, force: true, maxRetries: 5 })
   }
 })
 

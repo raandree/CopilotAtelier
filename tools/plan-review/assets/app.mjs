@@ -675,12 +675,15 @@ async function start () {
   await loadSprite()
 
   if (window.mermaid) {
+    // A diagram can carry Mermaid configuration in an init directive or in
+    // frontmatter; Mermaid drops only the keys listed in `secure`.
     window.mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
       htmlLabels: false,
       theme: 'neutral',
-      flowchart: { htmlLabels: false }
+      flowchart: { htmlLabels: false },
+      secure: ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'suppressErrorRendering', 'maxEdges', 'htmlLabels', 'dompurifyConfig']
     })
   }
 

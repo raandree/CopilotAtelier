@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it } from 'node:test'
+import { after, describe, it } from 'node:test'
 
 import {
   MAX_STORE_BYTES,
@@ -19,8 +19,15 @@ const documentHash = 'c'.repeat(64)
 // bound, so a legal comment can be three times the size the bound suggests.
 const wideBody = '\u6f22'.repeat(STORE_LIMITS.maxCommentLength)
 
+const temporaryRoots = []
+
+after(() => {
+  for (const path of temporaryRoots) rmSync(path, { recursive: true, force: true, maxRetries: 5 })
+})
+
 function makeStore () {
   const stateRoot = realpathSync.native(mkdtempSync(join(tmpdir(), 'plan-review-capacity-')))
+  temporaryRoots.push(stateRoot)
   return { stateRoot, store: createStore({ stateRoot }) }
 }
 

@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-11-16
+last-verified: 2026-12-12
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -19,6 +19,10 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
 
 ## Recent milestones
 
+- **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), on `ai/plan-review-recheck`, not pushed: `npm audit` found 3 high, 2 low; the
+  lockfile fixed the high ones and Mermaid 12.4.1 (owner's yes; Node floor 22.12) the low KaTeX one, so none remains. A diagram's `%%{init}%%` or frontmatter
+  could turn on HTML labels, which the page then stripped: Mermaid's `secure` list now holds `htmlLabels`. New CI job `Plan Review Package` (owner's yes).
+  `npm test` 256 of 256 (Node 22.12, 25.6, 26.15), Edge 46 of 46; gate 6,154 passed, 0 failed, 91.61 %. SDK 2.0 port on `ai/sdk2-runtime-fixtures`.
 - **2026-11-16**: Brief 19, the publish step (`software-engineer`, three chats, every remote step the owner's): #59 to #65 merged as `10fd024`,
   `a71f63f`, `f3f41ec`, `deca98d`, `ce189c5`, `5edc716` and `bd28133`, each squash tree equal to its rebased tip and each CI green on three
   systems. #62's first CI failed one relay row off Windows (a fixture gap); a test-only fix, on the owner's ruling, rode in its squash; an
@@ -47,13 +51,6 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
   not pushed. Option 1 under the owner's delegation: `quarantined-reader` is user-invocable and hidden from the subagent list, the agent only
   runs `reddit-read` and declines to run the reader, and the user reads its summary in a chat of its own; `reddit-read` refuses without
   `headless: false`. Red first; seven SHA-256 pins; every reviewer mutant caught. Request changes, then Approve; gate 5,878 passed, 0 failed.
-- **2026-11-13**: Re-review of the review fixes nobody had reviewed (`software-engineer`, the owner's ruling): brief 13 Approve; #54
-  Approve with four Nits (handoff backlog); #57 Approve with changes, so brief 17 (C2 fails closed); #53 Request changes, two Majors in
-  the Reddit quarantine, so brief 16. #58 and #56 left out as low risk; no GitHub review existed on #53 to #58.
-- **2026-11-13**: Brief 13, S-19 (`software-engineer`), pushed on `ai/s19-replayed-acknowledgement`: the ledger client counts the sink's
-  records before it sends and believes only a later sequence (`sequence > n`, the owner's ruling), so a replayed identical record is refused,
-  and a sink it cannot count stops the send. Red first (the replay exited 0 on `aea224e`); 14 mutants caught. Review: Approve with changes,
-  then Approve on re-review; R13-01 to R13-09 fixed. New appender digest `f55e163b…0572`.
 
 ## Stable capabilities
 
@@ -86,6 +83,8 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
+- Push and merge `ai/sdk2-runtime-fixtures` (the SDK 2.0 port of the runtime fixtures, VS Code 1.150); optionally record both runtime receipts again on
+  runtime 1.0.122 and CLI 1.0.125, whose outcomes match the committed ones (`docs/client-adapter-evals.md`), and remove its worktree after the merge.
 - Probe VS Code Local's hook input for the Skill and file tools (tool names, payload, `matcher`) before
   any collector is reconsidered; brief 05 verified only the SDK host and Copilot CLI, offline.
 - Push `ai/travel-photo-diary-skill` from the other machine (`C:\Git\CopilotAtelier`, worktree
