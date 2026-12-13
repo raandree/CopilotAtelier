@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-12
+last-verified: 2026-12-13
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -14,15 +14,18 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0008`, which CI published from #64 (`5edc716`, run 43939582551) on 2026-11-16
-at 20:17 UTC; #65's merge run (43949992903) was still running at this record. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `6.2.0-preview0010`, which CI published from #66 (`db1e779`, run 43962311087) on 2026-11-16
+at 22:23 UTC; the merge runs of #67 (49081302165) and #68 (49083072842) had not finished at this record. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
-- **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), on `ai/plan-review-recheck`, not pushed: `npm audit` found 3 high, 2 low; the
+- **2026-12-13**: Branch cleanup on the owner's rulings: the agent opened #67 and #68 under a Remote grant and squash-merged each only after its CI
+  passed on three systems, each squash tree checked; `ai/brief-19-records` deleted here and on GitHub; the never-pushed research of 2026-11-11 moved
+  unchanged onto `ai/obsolescence-research`, without its stale `activeContext.md` and `progress.md` edits; the SDK worktree and merged branches removed.
+- **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), merged as #67 (`5f9f62d`): `npm audit` found 3 high, 2 low; the
   lockfile fixed the high ones and Mermaid 12.4.1 (owner's yes; Node floor 22.12) the low KaTeX one, so none remains. A diagram's `%%{init}%%` or frontmatter
   could turn on HTML labels, which the page then stripped: Mermaid's `secure` list now holds `htmlLabels`. New CI job `Plan Review Package` (owner's yes).
-  `npm test` 256 of 256 (Node 22.12, 25.6, 26.15), Edge 46 of 46; gate 6,154 passed, 0 failed, 91.61 %. SDK 2.0 port on `ai/sdk2-runtime-fixtures`.
+  `npm test` 256 of 256 (Node 22.12, 25.6, 26.15), Edge 46 of 46; gate 6,154 passed, 0 failed, 91.61 %. The SDK 2.0 port merged as #68 (`45f3f85`).
 - **2026-11-16**: Brief 19, the publish step (`software-engineer`, three chats, every remote step the owner's): #59 to #65 merged as `10fd024`,
   `a71f63f`, `f3f41ec`, `deca98d`, `ce189c5`, `5edc716` and `bd28133`, each squash tree equal to its rebased tip and each CI green on three
   systems. #62's first CI failed one relay row off Windows (a fixture gap); a test-only fix, on the owner's ruling, rode in its squash; an
@@ -47,10 +50,7 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
   pushed. Option 1 under the owner's delegation: C2 fails while any delegation tool is offered to the VS Code client; one helper decides C1
   and C2 for each run and, on every CI leg, for each receipt's recorded `Observation`; `RuntimeVerified` needs every case to pass, read
   exactly. Red first; every reviewer mutant caught. Approve with changes, Approve, a Nit round; gate 5,893 passed, 0 failed, 91.61 %.
-- **2026-11-14**: Brief 16, the Reddit quarantine (`software-engineer`, a controller run), on `ai/reddit-quarantine`, stacked on brief 13,
-  not pushed. Option 1 under the owner's delegation: `quarantined-reader` is user-invocable and hidden from the subagent list, the agent only
-  runs `reddit-read` and declines to run the reader, and the user reads its summary in a chat of its own; `reddit-read` refuses without
-  `headless: false`. Red first; seven SHA-256 pins; every reviewer mutant caught. Request changes, then Approve; gate 5,878 passed, 0 failed.
+- **2026-11-14**: Brief 16, the Reddit quarantine (`quarantined-reader` hidden, `reddit-read` only with `headless: false`), published in brief 19's stack.
 
 ## Stable capabilities
 
@@ -83,8 +83,9 @@ at 20:17 UTC; #65's merge run (43949992903) was still running at this record. In
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- Push and merge `ai/sdk2-runtime-fixtures` (the SDK 2.0 port of the runtime fixtures, VS Code 1.150); optionally record both runtime receipts again on
-  runtime 1.0.122 and CLI 1.0.125, whose outcomes match the committed ones (`docs/client-adapter-evals.md`), and remove its worktree after the merge.
+- Optionally record both runtime receipts again on runtime 1.0.122 and CLI 1.0.125; their outcomes match the committed ones (`docs/client-adapter-evals.md`).
+- Rule on the nine-step plan of the research dossier of 2026-11-11 (`investigation-customization-obsolescence-risk.md`); its step 1, the hook backstop, holds
+  since #68 and the guard's denial of a live push on 2026-12-12.
 - Probe VS Code Local's hook input for the Skill and file tools (tool names, payload, `matcher`) before
   any collector is reconsidered; brief 05 verified only the SDK host and Copilot CLI, offline.
 - Push `ai/travel-photo-diary-skill` from the other machine (`C:\Git\CopilotAtelier`, worktree

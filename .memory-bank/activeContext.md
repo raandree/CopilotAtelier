@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-12
+last-verified: 2026-12-13
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,11 +9,11 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 06, the plan-review re-check (2026-12-12), is done with concerns** on `ai/plan-review-recheck` (`e16ca1c`, `1e99bbf`, `b5cc411`), not pushed:
+**Brief 06, the plan-review re-check, is merged** (2026-12-13; each squash only after its pull request's CI passed on three systems). #67 (`5f9f62d`):
 `npm audit` reports no advisory (DOMPurify 3.5.1, markdown-it 14.3.3, `ws` 8.23.2, Mermaid 12.4.1 with KaTeX 0.18.10; Node floor 22.12), a diagram can no
-longer turn on Mermaid's HTML labels (`secure` list), and CI's `Plan Review Package` job runs `npm test` and `npm audit --omit=dev` on Node 26. VS Code
-1.150 ships Copilot SDK 2.0 (runtime 1.0.122): `ai/sdk2-runtime-fixtures` (worktree `D:\Git\_ca-work\sdk2-runtime-fixtures`, not pushed) ports the fixtures;
-of the 84 runtime cases 82 pass with CLI 1.0.125 and 2 receipt re-checks skip; the guard denied a live inert push. Records: the handoff `LEDGER.md`.
+longer turn on Mermaid's HTML labels (`secure` list), and CI's `Plan Review Package` job runs `npm test` and `npm audit --omit=dev` on Node 26. #68
+(`45f3f85`) ports the runtime fixtures to Copilot SDK 2.0, which VS Code 1.150 ships (runtime 1.0.122). This record comes with the research dossier of
+2026-11-11 on whether Customizations are becoming obsolete; its nine-step plan awaits the owner's ruling. Records: the handoff `LEDGER.md`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -85,7 +85,7 @@ Earlier route-selection and trigger-query sets remain unmeasured. ShellPilot's
 ## Open findings
 
 - **Medium (2026-12-12, brief 06):** VS Code 1.150.0's agent host hands the user-level hooks it collects to SDK 2.0 as host-side handlers (`hooks.enableHostHooks`),
-  which the runtime suites do not stage; a live inert push in its chat was denied. Until `ai/sdk2-runtime-fixtures` merges, the 84 runtime cases skip on `main` here.
+  which the runtime suites do not stage; a live inert push in its chat was denied. Since #68, 82 of the 84 runtime cases pass here (CLI 1.0.125); 2 receipt re-checks skip.
 - **Residual (2026-11-14, brief 18, #65):** `HookContract` reads a pinned line only up to the pin and for a later
   `PSModulePath`, so six hand edits after it pass (R18-09; keep the `-Command` text as shipped); VS Code's outer 5.1 finds `powershell` through
   a module when `PATH` lacks it; the host's environment, a writable `$PSHOME`, bare `powershell` and `pwsh` stay open; CI green on all three systems.
@@ -161,7 +161,7 @@ unproven — train reached 100 % while validation fell.
 3. The owner's queue is `C:\Users\install\Desktop\CopilotAtelier-handoffs` (start with `00-README.md`). Brief 19 published the stack
    (#59 to #65). Left to the owner: re-pin any containment profile on another machine (verifier `32558cf0…2842`, appender `f55e163b…0572`,
    `hooks.json` `ed05f232…cb14`, asset `e553312e…1eec`; `schemaVersion` 2, a new `runId` each run), the live checks in a new chat, Prox1's
-   machine `PSModulePath` and `PATH`, and deleting the merged `ai/*` branches and `ai/stack-preview` on GitHub. From briefs 03 and 16: delete
+   machine `PSModulePath` and `PATH`. From briefs 03 and 16: delete
    any leftover `extracted\all-cookies.json`, copy the changed Reddit files into `CareerAuthBrowser`, delete `auth-extract.prompt.md` or keep
    `reddit-read` out of it, and check `reddit-read` and the reader's own chat live. Then close #49 and route R11-01 and the other P5
    follow-ups (`docs/SECURITY-REVIEW.md`). `ai/travel-photo-diary-skill` exists only on the other machine.
