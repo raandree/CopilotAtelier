@@ -1,0 +1,17 @@
+{
+    "schemaVersion": 1,
+    "skillName": "reviewed-learning-inbox",
+    "skillSha256": "d4b65dc726a0d22e91f40ecdedbe6011c8125cbbf8fed8bc5cdd00599b41f7f4",
+    "runId": "brief-08-iteration-1-benchmark",
+    "completedUtc": "2026-12-13T19:05:14Z",
+    "executed": true,
+    "evidenceClass": "executed",
+    "arms": [
+        "with_skill",
+        "without_skill"
+    ],
+    "model": "claude-opus-5.5",
+    "runs": 30,
+    "runner": "ShellPilot 0.4.0-preview0016, Invoke-Shp, one process per run",
+    "transcripts": "Kept outside the repository"
+}

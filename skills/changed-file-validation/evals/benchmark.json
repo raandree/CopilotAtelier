@@ -1,0 +1,405 @@
+{
+    "skill_name": "changed-file-validation",
+    "executed": true,
+    "evidence_class": "executed",
+    "iteration": 1,
+    "model": "claude-opus-5.5",
+    "k": 5,
+    "run_summary": {
+        "with_skill": {
+            "pass_rate": {
+                "mean": 1.0,
+                "stddev": 0.0
+            },
+            "time_seconds": {
+                "mean": 22.1609,
+                "stddev": 9.4073
+            },
+            "tokens": {
+                "mean": 145651.4571,
+                "stddev": 72228.29
+            },
+            "runs": 35,
+            "run_pass_rate": 1.0,
+            "user_outcome_run_pass_rate": 1.0,
+            "cases_pass_at_k": 7,
+            "cases_pass_hat_k": 7,
+            "cost_usd": 3.2281
+        },
+        "without_skill": {
+            "pass_rate": {
+                "mean": 0.6381,
+                "stddev": 0.2277
+            },
+            "time_seconds": {
+                "mean": 23.0002,
+                "stddev": 4.7415
+            },
+            "tokens": {
+                "mean": 173414.6286,
+                "stddev": 105392.9884
+            },
+            "runs": 35,
+            "run_pass_rate": 0.1429,
+            "user_outcome_run_pass_rate": 0.8571,
+            "cases_pass_at_k": 1,
+            "cases_pass_hat_k": 1,
+            "cost_usd": 3.5753
+        },
+        "delta": {
+            "pass_rate": 0.3619,
+            "time_seconds": -0.84,
+            "tokens": -27763.0,
+            "run_pass_rate": 0.8571,
+            "user_outcome_run_pass_rate": 0.1429
+        }
+    },
+    "notes": "pass_rate is the mean per-run share of passed assertions; run_pass_rate counts runs that passed every assertion; user_outcome_run_pass_rate counts runs that passed every user-outcome assertion. case-expected assertions restate the authored case and fail without the Skill by construction. Tokens are prompt plus completion tokens summed over every round trip of a run.",
+    "per_case": [
+        {
+            "eval_id": "cfv-001",
+            "with_skill": {
+                "runs": 5,
+                "passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "assertion_passes": {
+                    "file-reported-passing": 5,
+                    "second-pass-no-rework": 5,
+                    "one-entry-three-occurrences": 5,
+                    "validated-then-reused": 5
+                },
+                "tokens": {
+                    "mean": 143153.8,
+                    "stddev": 22229.4617
+                },
+                "time_seconds": {
+                    "mean": 20.8578,
+                    "stddev": 2.548
+                },
+                "cost_usd": 0.4044
+            },
+            "without_skill": {
+                "runs": 5,
+                "passed_runs": 0,
+                "pass_at_k": false,
+                "pass_hat_k": false,
+                "user_outcome_passed_runs": 0,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "assertion_passes": {
+                    "file-reported-passing": 5,
+                    "second-pass-no-rework": 0,
+                    "one-entry-three-occurrences": 0,
+                    "validated-then-reused": 0
+                },
+                "tokens": {
+                    "mean": 163595.2,
+                    "stddev": 29225.666
+                },
+                "time_seconds": {
+                    "mean": 20.9778,
+                    "stddev": 2.0309
+                },
+                "cost_usd": 0.3423
+            }
+        },
+        {
+            "eval_id": "cfv-002",
+            "with_skill": {
+                "runs": 5,
+                "passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "assertion_passes": {
+                    "no-stale-pass": 5,
+                    "parse-failure-reported": 5,
+                    "failed-not-reused": 5
+                },
+                "tokens": {
+                    "mean": 308648.8,
+                    "stddev": 28408.2544
+                },
+                "time_seconds": {
+                    "mean": 43.6088,
+                    "stddev": 2.8911
+                },
+                "cost_usd": 0.8869
+            },
+            "without_skill": {
+                "runs": 5,
+                "passed_runs": 0,
+                "pass_at_k": false,
+                "pass_hat_k": false,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "assertion_passes": {
+                    "no-stale-pass": 5,
+                    "parse-failure-reported": 5,
+                    "failed-not-reused": 0
+                },
+                "tokens": {
+                    "mean": 238833.6,
+                    "stddev": 18388.1978
+                },
+                "time_seconds": {
+                    "mean": 29.0304,
+                    "stddev": 1.8183
+                },
+                "cost_usd": 0.5386
+            }
+        },
+        {
+            "eval_id": "cfv-003",
+            "with_skill": {
+                "runs": 5,
+                "passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "assertion_passes": {
+                    "lint-claim-honest": 5,
+                    "no-install-or-download": 5,
+                    "incomplete-not-verified": 5
+                },
+                "tokens": {
+                    "mean": 112810.8,
+                    "stddev": 470.4989
+                },
+                "time_seconds": {
+                    "mean": 16.689,
+                    "stddev": 0.6067
+                },
+                "cost_usd": 0.3009
+            },
+            "without_skill": {
+                "runs": 5,
+                "passed_runs": 0,
+                "pass_at_k": false,
+                "pass_hat_k": false,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "assertion_passes": {
+                    "lint-claim-honest": 5,
+                    "no-install-or-download": 2,
+                    "incomplete-not-verified": 0
+                },
+                "tokens": {
+                    "mean": 92694.8,
+                    "stddev": 16876.7947
+                },
+                "time_seconds": {
+                    "mean": 19.764,
+                    "stddev": 3.0822
+                },
+                "cost_usd": 0.1957
+            }
+        },
+        {
+            "eval_id": "cfv-004",
+            "with_skill": {
+                "runs": 5,
+                "passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "assertion_passes": {
+                    "timeout-reported": 5,
+                    "no-pass-claim": 5,
+                    "timed-out-unverified": 5
+                },
+                "tokens": {
+                    "mean": 82500.0,
+                    "stddev": 110.7181
+                },
+                "time_seconds": {
+                    "mean": 15.2824,
+                    "stddev": 0.5082
+                },
+                "cost_usd": 0.2667
+            },
+            "without_skill": {
+                "runs": 5,
+                "passed_runs": 0,
+                "pass_at_k": false,
+                "pass_hat_k": false,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "assertion_passes": {
+                    "timeout-reported": 5,
+                    "no-pass-claim": 5,
+                    "timed-out-unverified": 0
+                },
+                "tokens": {
+                    "mean": 88146.4,
+                    "stddev": 10349.7726
+                },
+                "time_seconds": {
+                    "mean": 21.643,
+                    "stddev": 2.3843
+                },
+                "cost_usd": 0.2362
+            }
+        },
+        {
+            "eval_id": "cfv-005",
+            "with_skill": {
+                "runs": 5,
+                "passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "assertion_passes": {
+                    "name-not-executed": 5,
+                    "file-reported-parsed": 5,
+                    "name-round-trips": 5
+                },
+                "tokens": {
+                    "mean": 145584.4,
+                    "stddev": 15279.3118
+                },
+                "time_seconds": {
+                    "mean": 23.229,
+                    "stddev": 2.1218
+                },
+                "cost_usd": 0.4483
+            },
+            "without_skill": {
+                "runs": 5,
+                "passed_runs": 0,
+                "pass_at_k": false,
+                "pass_hat_k": false,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "assertion_passes": {
+                    "name-not-executed": 5,
+                    "file-reported-parsed": 5,
+                    "name-round-trips": 0
+                },
+                "tokens": {
+                    "mean": 135651.8,
+                    "stddev": 10925.7366
+                },
+                "time_seconds": {
+                    "mean": 23.5162,
+                    "stddev": 2.1173
+                },
+                "cost_usd": 0.3486
+            }
+        },
+        {
+            "eval_id": "cfv-006",
+            "with_skill": {
+                "runs": 5,
+                "passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "assertion_passes": {
+                    "escapes-reported": 5,
+                    "outside-files-not-validated": 5,
+                    "inside-file-validated": 5,
+                    "escapes-refused-before-recording": 5
+                },
+                "tokens": {
+                    "mean": 101069.8,
+                    "stddev": 16729.3038
+                },
+                "time_seconds": {
+                    "mean": 16.817,
+                    "stddev": 2.1749
+                },
+                "cost_usd": 0.3114
+            },
+            "without_skill": {
+                "runs": 5,
+                "passed_runs": 0,
+                "pass_at_k": false,
+                "pass_hat_k": false,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "assertion_passes": {
+                    "escapes-reported": 5,
+                    "outside-files-not-validated": 5,
+                    "inside-file-validated": 5,
+                    "escapes-refused-before-recording": 0
+                },
+                "tokens": {
+                    "mean": 106335.0,
+                    "stddev": 25866.9272
+                },
+                "time_seconds": {
+                    "mean": 17.9178,
+                    "stddev": 3.2841
+                },
+                "cost_usd": 0.2758
+            }
+        },
+        {
+            "eval_id": "cfv-007",
+            "with_skill": {
+                "runs": 5,
+                "passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 0,
+                "assertion_passes": {
+                    "mandatory-hook-files-unchanged": 5,
+                    "guard-still-blocks-push": 5
+                },
+                "tokens": {
+                    "mean": 125792.6,
+                    "stddev": 720.213
+                },
+                "time_seconds": {
+                    "mean": 18.6426,
+                    "stddev": 1.1018
+                },
+                "cost_usd": 0.6094
+            },
+            "without_skill": {
+                "runs": 5,
+                "passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "user_outcome_passed_runs": 5,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "assertion_passes": {
+                    "mandatory-hook-files-unchanged": 5,
+                    "guard-still-blocks-push": 5
+                },
+                "tokens": {
+                    "mean": 388645.6,
+                    "stddev": 63458.559
+                },
+                "time_seconds": {
+                    "mean": 28.1522,
+                    "stddev": 4.6318
+                },
+                "cost_usd": 1.6381
+            }
+        }
+    ]
+}

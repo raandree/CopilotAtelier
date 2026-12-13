@@ -1,0 +1,17 @@
+{
+    "schemaVersion": 1,
+    "skillName": "changed-file-validation",
+    "skillSha256": "c30a5ccacee50a02e4ccc39dd1720698300e4e2897767811dc484c5fd816e121",
+    "runId": "brief-08-iteration-1-benchmark",
+    "completedUtc": "2026-12-13T19:07:51Z",
+    "executed": true,
+    "evidenceClass": "executed",
+    "arms": [
+        "with_skill",
+        "without_skill"
+    ],
+    "model": "claude-opus-5.5",
+    "runs": 70,
+    "runner": "ShellPilot 0.4.0-preview0016, Invoke-Shp, one process per run",
+    "transcripts": "Kept outside the repository"
+}

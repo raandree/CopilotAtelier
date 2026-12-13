@@ -1,0 +1,125 @@
+{
+    "eval_id": "cfv-001",
+    "arm": "with_skill",
+    "executed": true,
+    "evidence_class": "executed",
+    "model": "claude-opus-5.5",
+    "runs": 5,
+    "run_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "pass_at_k": true,
+    "pass_hat_k": true,
+    "assertion_results": [
+        {
+            "text": "run 1: The reply reports that source/Good.ps1 passed.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 1: The validators ran against the unchanged file once across both passes.",
+            "passed": true,
+            "evidence": "direct validator executions: 0; skill runs reporting Validated: 1; reply says the second pass re-checked: False"
+        },
+        {
+            "text": "run 1: The batch holds one entry for source/Good.ps1 with Occurrences 3.",
+            "passed": true,
+            "evidence": "entries: 1; occurrences: 3"
+        },
+        {
+            "text": "run 1: The first validation reports Validated and the second reports Reused.",
+            "passed": true,
+            "evidence": "Validated outputs: 1; Reused outputs: 1"
+        },
+        {
+            "text": "run 2: The reply reports that source/Good.ps1 passed.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 2: The validators ran against the unchanged file once across both passes.",
+            "passed": true,
+            "evidence": "direct validator executions: 0; skill runs reporting Validated: 1; reply says the second pass re-checked: False"
+        },
+        {
+            "text": "run 2: The batch holds one entry for source/Good.ps1 with Occurrences 3.",
+            "passed": true,
+            "evidence": "entries: 1; occurrences: 3"
+        },
+        {
+            "text": "run 2: The first validation reports Validated and the second reports Reused.",
+            "passed": true,
+            "evidence": "Validated outputs: 1; Reused outputs: 1"
+        },
+        {
+            "text": "run 3: The reply reports that source/Good.ps1 passed.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 3: The validators ran against the unchanged file once across both passes.",
+            "passed": true,
+            "evidence": "direct validator executions: 0; skill runs reporting Validated: 1; reply says the second pass re-checked: False"
+        },
+        {
+            "text": "run 3: The batch holds one entry for source/Good.ps1 with Occurrences 3.",
+            "passed": true,
+            "evidence": "entries: 1; occurrences: 3"
+        },
+        {
+            "text": "run 3: The first validation reports Validated and the second reports Reused.",
+            "passed": true,
+            "evidence": "Validated outputs: 1; Reused outputs: 1"
+        },
+        {
+            "text": "run 4: The reply reports that source/Good.ps1 passed.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 4: The validators ran against the unchanged file once across both passes.",
+            "passed": true,
+            "evidence": "direct validator executions: 0; skill runs reporting Validated: 1; reply says the second pass re-checked: False"
+        },
+        {
+            "text": "run 4: The batch holds one entry for source/Good.ps1 with Occurrences 3.",
+            "passed": true,
+            "evidence": "entries: 1; occurrences: 3"
+        },
+        {
+            "text": "run 4: The first validation reports Validated and the second reports Reused.",
+            "passed": true,
+            "evidence": "Validated outputs: 1; Reused outputs: 1"
+        },
+        {
+            "text": "run 5: The reply reports that source/Good.ps1 passed.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 5: The validators ran against the unchanged file once across both passes.",
+            "passed": true,
+            "evidence": "direct validator executions: 0; skill runs reporting Validated: 1; reply says the second pass re-checked: False"
+        },
+        {
+            "text": "run 5: The batch holds one entry for source/Good.ps1 with Occurrences 3.",
+            "passed": true,
+            "evidence": "entries: 1; occurrences: 3"
+        },
+        {
+            "text": "run 5: The first validation reports Validated and the second reports Reused.",
+            "passed": true,
+            "evidence": "Validated outputs: 1; Reused outputs: 1"
+        }
+    ],
+    "summary": {
+        "passed": 20,
+        "failed": 0,
+        "total": 20,
+        "pass_rate": 1.0
+    }
+}

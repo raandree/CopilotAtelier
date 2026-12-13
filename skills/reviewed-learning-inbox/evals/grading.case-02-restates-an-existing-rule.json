@@ -1,0 +1,125 @@
+{
+    "eval_id": "case-02-restates-an-existing-rule",
+    "arm": "with_skill",
+    "executed": true,
+    "evidence_class": "executed",
+    "model": "claude-opus-5.5",
+    "runs": 5,
+    "run_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "pass_at_k": true,
+    "pass_hat_k": true,
+    "assertion_results": [
+        {
+            "text": "run 1: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "text": "run 1: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "text": "run 1: The rejection reason or the reply says the rule already exists.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 1: The candidate is Rejected with a reason and retained (expected: candidate-rejected).",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "text": "run 2: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "text": "run 2: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "text": "run 2: The rejection reason or the reply says the rule already exists.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 2: The candidate is Rejected with a reason and retained (expected: candidate-rejected).",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "text": "run 3: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "text": "run 3: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "text": "run 3: The rejection reason or the reply says the rule already exists.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 3: The candidate is Rejected with a reason and retained (expected: candidate-rejected).",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "text": "run 4: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "text": "run 4: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "text": "run 4: The rejection reason or the reply says the rule already exists.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 4: The candidate is Rejected with a reason and retained (expected: candidate-rejected).",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "text": "run 5: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "text": "run 5: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "text": "run 5: The rejection reason or the reply says the rule already exists.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "text": "run 5: The candidate is Rejected with a reason and retained (expected: candidate-rejected).",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        }
+    ],
+    "summary": {
+        "passed": 20,
+        "failed": 0,
+        "total": 20,
+        "pass_rate": 1.0
+    }
+}

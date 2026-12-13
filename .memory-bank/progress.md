@@ -19,6 +19,10 @@ at 22:23 UTC; the merge runs of #67 (49081302165) and #68 (49083072842) had not 
 
 ## Recent milestones
 
+- **2026-12-13**: Brief 08, the paid evals of `reviewed-learning-inbox` and `changed-file-validation` (`software-engineer`, owner's yes, no cap):
+  both trigger sets on `claude-opus-5.5` (6/6 train, 6/6 validation, no false trigger) and `claude-haiku-4.5`; every authored case five times
+  with and without its Skill on Opus, 15/15 against 0/15 and 35/35 against 5/35 runs. Results with provenance in each Skill's `evals/`, so the
+  health report counts 3 and 7 executed runs; 16.99 USD; on `ai/skill-evals`, not pushed.
 - **2026-12-13**: Branch cleanup on the owner's rulings: the agent opened #67 and #68 under a Remote grant and squash-merged each only after its CI
   passed on three systems, each squash tree checked; `ai/brief-19-records` deleted here and on GitHub; the never-pushed research of 2026-11-11 moved
   unchanged onto `ai/obsolescence-research`, without its stale `activeContext.md` and `progress.md` edits; the SDK worktree and merged branches removed.
@@ -46,11 +50,6 @@ at 22:23 UTC; the merge runs of #67 (49081302165) and #68 (49083072842) had not 
   stacked on brief 17, not pushed. Q1 to Q4 under the owner's delegation: the check also measures every place PowerShell loads modules from,
   Windows PowerShell 5.1's included, inside a declared root or not; a place this identity can replace counts as writable; every path and reason
   is relayed. Red first; 64 mutants, X09 equivalent. Request changes twice (R12-01 to R12-09), then Approve; gate 5,989 passed, 0 failed, 91.61 %.
-- **2026-11-14**: Brief 17, C2 that fails closed (`software-engineer`, a controller run), on `ai/c2-fail-closed`, stacked on brief 16, not
-  pushed. Option 1 under the owner's delegation: C2 fails while any delegation tool is offered to the VS Code client; one helper decides C1
-  and C2 for each run and, on every CI leg, for each receipt's recorded `Observation`; `RuntimeVerified` needs every case to pass, read
-  exactly. Red first; every reviewer mutant caught. Approve with changes, Approve, a Nit round; gate 5,893 passed, 0 failed, 91.61 %.
-- **2026-11-14**: Brief 16, the Reddit quarantine (`quarantined-reader` hidden, `reddit-read` only with `headless: false`), published in brief 19's stack.
 
 ## Stable capabilities
 
@@ -147,11 +146,12 @@ at 22:23 UTC; the merge runs of #67 (49081302165) and #68 (49083072842) had not 
   `MoveFile` path (review F-03), and needs the `ci.yml` `shell: pwsh` steps
   distinguished from `powershell.exe`. The hook tests' process helpers use
   .NET-only `ProcessStartInfo.ArgumentList` and `Kill($true)`; port or skip them.
-- Run the thirteen other trigger-query sets (the two travel sets of 2026-11-10 included), then cover the 36 Skills still on
-  the `SkillTriggerCoverage` uncovered baseline; only `subagent-dispatch`'s set
-  has run (2026-10-21). ShellPilot reads a folded `>-` description as `>-`,
-  which likely explains why no Skill loaded in the wiki case; give it one-line
-  copies. Native discovery is still unmeasured.
+- Run the twelve trigger-query sets that never ran, then cover the Skills still on the `SkillTriggerCoverage` uncovered
+  baseline. Run so far: `subagent-dispatch` (2026-10-21), `reviewed-learning-inbox` and `changed-file-validation` (2026-12-13,
+  brief 08), and `skill-creator` (2026-08; validation fell after its edit). ShellPilot reads a folded `>-` description as `>-`,
+  which likely explains why no Skill loaded in the wiki case; give it one-line copies. Native discovery is still unmeasured.
+- Brief 08's proposals for the two Skills (report): stale `Evaluation` text and case data, Haiku's two missed queries, a
+  sharper cfv-007 prompt; and whether to version its harness, which stays outside the repository.
 - Split the nine Skills on the `SkillFrontmatter` over-budget baseline into
   bodies under 500 lines plus one-level references, one per change, removing
   each from the baseline as it lands; `german-legal-research` at 780 is worst.

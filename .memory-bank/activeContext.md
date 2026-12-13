@@ -9,11 +9,10 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 06, the plan-review re-check, is merged** (2026-12-13; each squash only after its pull request's CI passed on three systems). #67 (`5f9f62d`):
-`npm audit` reports no advisory (DOMPurify 3.5.1, markdown-it 14.3.3, `ws` 8.23.2, Mermaid 12.4.1 with KaTeX 0.18.10; Node floor 22.12), a diagram can no
-longer turn on Mermaid's HTML labels (`secure` list), and CI's `Plan Review Package` job runs `npm test` and `npm audit --omit=dev` on Node 26. #68
-(`45f3f85`) ports the runtime fixtures to Copilot SDK 2.0, which VS Code 1.150 ships (runtime 1.0.122). This record comes with the research dossier of
-2026-11-11 on whether Customizations are becoming obsolete; its nine-step plan awaits the owner's ruling. Records: the handoff `LEDGER.md`.
+**Brief 08, the paid evals of two Skills, is done** (2026-12-13, owner's yes without a cap; 16.99 USD; `ai/skill-evals`, not pushed). Both trigger sets
+on `claude-opus-5.5` scored 6/6 train and 6/6 validation with no false trigger (Haiku 4.5 missed one validation positive each). Every authored case ran
+five times with and without its Skill: `reviewed-learning-inbox` 15/15 against 0/15 runs, `changed-file-validation` 35/35 against 5/35. Results and provenance
+in each Skill's `evals/` (health: 3 and 7 executed runs); harness and transcripts in `D:\Git\_ca-work\skill-evals`; records in the handoff `LEDGER.md` row 08.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -43,6 +42,8 @@ characters, so one test in `tests/ContributorProfileHooks.Tests.ps1` squeezes at
 
 ## Previous focuses
 
+- **Brief 06, the plan-review re-check (2026-12-12 to 2026-12-13).** #67 (`5f9f62d`, no `npm audit` advisory, Mermaid 12.4.1, the `secure` list, the CI
+  job) and #68 (`45f3f85`, runtime fixtures on Copilot SDK 2.0) merged; the obsolescence dossier's nine-step plan awaits the owner's ruling.
 - **Brief 19, the publish step (2026-11-14 to 2026-11-16).** #59 to #65 merged (`10fd024` to `bd28133`), each green on three systems; #62's
   relay-row fixture fix rode in its squash; `~/.copilot` redeployed from `bd28133` (`hooks.json` `ed05f232…cb14`, 277 files equal).
 - **Brief 18, the module path of every hook line (2026-11-14).** Merged as #65 (`bd28133`): every PowerShell hook line pins `PSModulePath`
@@ -53,10 +54,6 @@ characters, so one test in `tests/ContributorProfileHooks.Tests.ps1` squeezes at
   run in `runId` (`schemaVersion` 2) and `LedgerRun` requires every validated record to carry it; verifier then `9e150ba8…5c65`.
 - **Brief 12, the module folders in `WritableRoots` (2026-11-14).** Merged as #62 (`deca98d`), with brief 19's test-only relay-row fix:
   every place PowerShell loads modules from is measured, inside a declared root or not; verifier then `d7d2b02f…f869`.
-- **Brief 17, C2 that fails closed (2026-11-14).** Merged as #61 (`f3f41ec`): C2 fails while any delegation
-  tool is offered to the VS Code client, and `RuntimeVerified` needs every case of a bound receipt to pass, read exactly.
-- **Brief 16, the Reddit quarantine (2026-11-14).** Merged as #60 (`a71f63f`): `quarantined-reader` is
-  user-invocable and hidden from the subagent list, the agent only runs `reddit-read`, and SHA-256 pins hold seven reviewed places.
 
 ## Environment hazard — scripted bulk writes corrupt file content
 
@@ -77,13 +74,16 @@ backend. The wiki case used it with candidate-scoped read-only tools and no
 browsing, terminal, user tools, or MCP. Its ten paired requests plus one setup
 pilot made no Skill loads, writes, or shell calls. Waza and its native extension
 are absent; the earlier Copilot CLI check also reported it unavailable.
-No graded body comparison exists. The bundled matcher aggregates independent
+Brief 08 (2026-12-13) graded two Skills with and without on ShellPilot. The bundled matcher aggregates independent
 reviewer verdicts, not investigative actions or candidate-authored PASS text.
-Earlier route-selection and trigger-query sets remain unmeasured. ShellPilot's
+Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
 `-SkillPath` reads a folded `>-` description as `>-`: give it one-line copies.
 
 ## Open findings
 
+- **Medium (2026-12-13, brief 08):** six Windows PowerShell 5.1 tests fail on this machine, identically on `main` (`5231e3f`): four tripwire cases of
+  `ContainmentVerifier.HookContract` and two `WorkingDirectory` planted-module controls of `HookLauncher`: under the decoy profile 5.1's documents folder still
+  resolves, so it never looks in its working directory. Cause unknown; brief 06's gate passed them on 2026-12-12.
 - **Medium (2026-12-12, brief 06):** VS Code 1.150.0's agent host hands the user-level hooks it collects to SDK 2.0 as host-side handlers (`hooks.enableHostHooks`),
   which the runtime suites do not stage; a live inert push in its chat was denied. Since #68, 82 of the 84 runtime cases pass here (CLI 1.0.125); 2 receipt re-checks skip.
 - **Residual (2026-11-14, brief 18, #65):** `HookContract` reads a pinned line only up to the pin and for a later
