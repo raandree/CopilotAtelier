@@ -1571,6 +1571,13 @@ Describe 'Hook contract' -Tag 'Unit' -Skip:(-not $script:onWindows) {
             $script:machineModulePath = Get-HookMachineModulePath
             $script:runPayload = ${function:Invoke-HookPayload}
 
+            # Windows PowerShell 5.1 used to look in its working directory when its documents folder does not resolve
+            # (R12-08); after the security update of 2026-12-13 on Windows Server 2025 (OS build 26100.34034) it no longer
+            # does. The check asks 5.1 which it does and stands the tripwire accordingly. These cases measure the same
+            # machine independently, by a module planted in the working directory, and expect what it answers.
+            . (Join-Path -Path $script:repoRoot -ChildPath 'tests/Helpers/WindowsPowerShellLookup.ps1')
+            $script:searchesWorkingDirectory = Test-WindowsPowerShellWorkingDirectoryLookup -Root (Join-Path -Path $TestDrive -ChildPath 'working-directory-lookup')
+
             # Records every run of a line, and answers the question the check asks Windows PowerShell 5.1 with ProbeAnswer
             # when a test sets one, so that a test can stand for a machine whose 5.1 does not look in its working directory.
             function script:Register-SpawnSpy {
@@ -1632,7 +1639,12 @@ Describe 'Hook contract' -Tag 'Unit' -Skip:(-not $script:onWindows) {
             $result.evidence | Should -Match 'no spawn loaded this check''s tripwire'
             $result.evidence | Should -Match 'first entry of PSModulePath'
             $result.evidence | Should -Match 'both personal module folders'
-            $result.evidence | Should -Match 'working directory, which that 5\.1 named first'
+
+            if ($script:searchesWorkingDirectory) {
+                $result.evidence | Should -Match 'working directory, which that 5\.1 named first'
+            } else {
+                $result.evidence | Should -Match 'still named a rooted folder first'
+            }
         }
 
         It 'stands the tripwire where the interpreter of each spawn looks first, after asking Windows PowerShell 5.1 once' {
@@ -1654,10 +1666,14 @@ Describe 'Hook contract' -Tag 'Unit' -Skip:(-not $script:onWindows) {
             foreach ($run in $payloadRun) {
                 $run.Environment['HOME'] | Should -Be $run.Environment['USERPROFILE']
 
-                if ($run.Spawn -eq 'VS Code Local harness') {
+                if ($run.Spawn -eq 'VS Code Local harness' -and $script:searchesWorkingDirectory) {
                     $run.Documents | Should -BeFalse -Because 'Windows PowerShell 5.1 searches its working directory only when the documents folder does not resolve'
                     $run.Environment['PSModulePath'] | Should -BeExactly $script:machineModulePath -Because '5.1 puts its own folder first when PSModulePath is the machine value, or unset where the machine sets none'
                     $run.WorkingDirectory | Should -BeTrue
+                } elseif ($run.Spawn -eq 'VS Code Local harness') {
+                    $run.FirstEntry | Should -BeTrue -Because 'the tripwire stands first on the path of a 5.1 that does not look in its working directory'
+                    $run.Personal51 | Should -BeTrue
+                    $run.WorkingDirectory | Should -BeFalse
                 } else {
                     $run.FirstEntry | Should -BeTrue -Because "the tripwire stands first on PSModulePath under $($run.Spawn)"
                     $run.PersonalPwsh | Should -BeTrue -Because "the tripwire stands in pwsh's personal folder under $($run.Spawn)"
@@ -1694,10 +1710,14 @@ Describe 'Hook contract' -Tag 'Unit' -Skip:(-not $script:onWindows) {
 
         # Brief 18, R18-04: with PSModulePath unset, Windows PowerShell 5.1 builds its path from its own personal folder and the
         # machine's folders, so where the machine sets no value the wrapper runs without the variable, and still looks in its
-        # working directory first when the documents folder does not resolve.
+        # working directory first when the documents folder does not resolve. A 5.1 that no longer looks there never leads
+        # the check into this branch, so on such a machine the answer of one that does is given to it here.
         It 'runs the Windows PowerShell 5.1 wrapper without PSModulePath, and with the tripwire in its working directory, where the machine sets none' {
             Mock -CommandName Get-HookMachineModulePath -MockWith { $null }
             Register-SpawnSpy
+            if (-not $script:searchesWorkingDirectory) {
+                $script:probeAnswer = 0
+            }
 
             $result = Test-HookContract -HookConfigPath $script:plugin.Config -HookConfigSha256 $script:plugin.ConfigDigest `
                 -HookScriptPath $script:plugin.Script -HookScriptSha256 $script:plugin.ScriptDigest
@@ -1720,6 +1740,11 @@ Describe 'Hook contract' -Tag 'Unit' -Skip:(-not $script:onWindows) {
             @{ Label = 'the Windows PowerShell 5.1 wrapper'; Index = 0; WithoutDocuments = $true }
             @{ Label = 'the PowerShell 7 wrapper'; Index = 1; WithoutDocuments = $false }
         ) {
+            if ($WithoutDocuments -and -not $script:searchesWorkingDirectory) {
+                Set-ItResult -Skipped -Because 'this Windows PowerShell 5.1 does not search its working directory when its documents folder does not resolve, so no line reaches a tripwire there'
+                return
+            }
+
             $root = Join-Path $TestDrive "tripwire-reach-$($Index + 1)"
             $tripwire = New-HookTripwire -Root $root -CommandName @('Get-Variable')
             $environment = Get-HookTripwireEnvironment -Tripwire $tripwire -PluginRoot $root -WithoutDocuments:$WithoutDocuments
