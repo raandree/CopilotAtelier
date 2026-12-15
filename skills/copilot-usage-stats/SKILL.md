@@ -101,6 +101,15 @@ billed and `input_tokens - cache_read_tokens` as the fresh, uncached share.
 Reporting an 88 M "input" figure without that split is the single most
 misleading thing this Skill can do — most of it is one conversation re-read.
 
+**`input_tokens` includes `cache_write_tokens` too.** Tokens written to the
+prompt cache are fresh input, billed at the cache-write rate instead of the
+input rate. Measured on 2026-12-15 against the Copilot CLI's
+`--usage-output-file`: one run's 86,780 input tokens were 74,846 cache reads,
+11,922 cache writes, and 12 tokens neither, and on all 35 runs measured the
+CLI's own AI credits match that split exactly. The session store was not
+compared, so check one session against the CLI's own report before trusting a
+total that includes cache writes.
+
 Other traps:
 
 - **`cost` is not dollars.** It carries the legacy premium-request multiplier:
@@ -133,20 +142,25 @@ Never quote rates from memory — they change, and models come and go. Fetch
 and read the current per-1M-token rates for input, cached input, cache write,
 and output.
 
-The formula, with `input_tokens` already containing `cache_read_tokens`:
+The formula, with `input_tokens` already containing both the cache reads and
+the cache writes:
 
 ```text
-cost = (input_tokens - cache_read_tokens) / 1e6 * input_rate
-     +  cache_read_tokens                 / 1e6 * cached_rate
-     +  cache_write_tokens                / 1e6 * cache_write_rate
-     +  output_tokens                     / 1e6 * output_rate
+uncached = input_tokens - cache_read_tokens - cache_write_tokens
+cost = uncached           / 1e6 * input_rate
+     + cache_read_tokens  / 1e6 * cached_rate
+     + cache_write_tokens / 1e6 * cache_write_rate
+     + output_tokens      / 1e6 * output_rate
 credits = cost * 100
 ```
 
 Billing the full `input_tokens` at the input rate is the error this step
 exists to prevent — cached input is typically a tenth of the input rate, and
 cache reads dominate an agentic workload, so the mistake inflates the answer by
-roughly an order of magnitude.
+roughly an order of magnitude. Subtracting only the cache reads is the smaller
+error: it bills every cache-write token twice, once at the input rate and once
+at the write rate. On the 35 runs above the CLI charged 2.21 USD, and that
+formula gives 3.53 USD.
 
 Ground the total against the monthly allowances — Pro 1,500 credits, Pro+
 7,000, Max 20,000 — and say plainly that only overage beyond the allowance is
@@ -155,7 +169,8 @@ actually charged. Deduct 10 % when auto model selection was used.
 Four things make the result an estimate, and all four must be stated:
 
 - **Recorded cache writes can be zero** where the store logged reads but no
-  writes, so the figure is a floor rather than a bill.
+  writes. Those writes then stay in `uncached` and are billed at the input
+  rate, below the cache-write rate, so the figure is a floor rather than a bill.
 - **A model may be absent from the pricing table** (older helper models such as
   `gpt-4o-mini`). Leave it unpriced and bound its contribution rather than
   substituting a neighbouring model's rate.
