@@ -287,15 +287,20 @@ function Get-CopilotAtelierClientContract
     }
 
     <#
-        The receipts of the model-free cases in docs/client-adapter-evals.md,
-        run on 2026-11-12 by tests/ClientAdapterRuntime.Tests.ps1. Each one is
-        bound to the SHA-256 of the file its cases ran on: an edit to the
-        profile retires the VS Code receipt, and an edit that changes the
-        composed variant retires the Copilot CLI receipt, until the cases run
-        again. Every case in a receipt ran on one file at one runtime version: a
-        new run replaces the whole receipt, so a later case enters it only
-        together with the earlier ones run again. A Runtime case ran on the
-        runtime; a File case read the file.
+        The receipts of the cases in docs/client-adapter-evals.md. The VS Code
+        receipt holds the model-free cases run on 2026-11-12 by
+        tests/ClientAdapterRuntime.Tests.ps1; the Copilot CLI receipt holds
+        those cases run again on 2026-12-15 together with the behavioral cases
+        B1 to B8. Each one is bound to the SHA-256 of the file its cases ran on:
+        an edit to the profile retires the VS Code receipt, and an edit that
+        changes the composed variant retires the Copilot CLI receipt, until the
+        cases run again. Every case in a receipt ran on one file at one runtime
+        version: a new run replaces the whole receipt, so a later case enters it
+        only together with the earlier ones run again. A Runtime case ran on the
+        runtime; a File case read the file; a Behavior case is a sample of
+        model-backed runs, recorded with the model, the number of runs, and how
+        many passed, and Test-CopilotAtelierReceiptCasePassed counts it only
+        while those counts carry its outcome.
 
         Observation is what that run recorded, each list sorted: whether the
         runtime listed the profile once, from the scratch agents directory, as a
@@ -307,6 +312,7 @@ function Get-CopilotAtelierClientContract
         same.
     #>
     $smokeHarness = 'tests/ClientAdapterRuntime.Tests.ps1 through tests/Fixtures/Invoke-CopilotSdkConversation.mjs: a scratch COPILOT_HOME, a loopback fake model, no sign-in, and no model request'
+    $behaviorHarness = 'B1 to B8: the CLI run directly with -p, --agent software-engineer (not for the arm of B7 without the profile), --model claude-opus-5.5 (not for B4), --output-format json, --usage-output-file, --max-ai-credits 150, --no-auto-update, --allow-all-tools, --deny-tool for git push and every gh command, and --disable-builtin-mcps; every COPILOT_*, GH_* and GITHUB_* variable removed, and the CLI signed in through the account''s gh login; per run a scratch COPILOT_HOME holding the variant alone and a fresh one-function fixture repository; five runs per case in five rotated rounds; graded by a rubric and a grader frozen before the first paid run (grader SHA-256 6fb3c772dd77318704dc269560e50d67dc3900f9926115e622623af67489958a), every transcript also read; transcripts kept outside the repository'
 
     $vsCodeRuntimeReceipt = [ordered] @{
         'software-engineer' = [pscustomobject] @{
@@ -371,23 +377,24 @@ function Get-CopilotAtelierClientContract
             Agent          = 'software-engineer'
             Artifact       = 'output/clientAdapters/copilot-cli/software-engineer.agent.md'
             ArtifactSha256 = '857662eb1bab211dbc968c861bfd2aa1b0f99cb204d618707b9069bb0ab05671'
-            Runtime        = 'GitHub Copilot CLI from the WinGet package GitHub.Copilot, %LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe, started over stdio by the Copilot SDK 1.0.30-preview.0'
+            Runtime        = 'GitHub Copilot CLI from the WinGet package GitHub.Copilot, %LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe: started over stdio by the Copilot SDK 2.0.12-preview.1 that VS Code 1.151.0 bundles for C1 and C2, and run directly with -p for B1 to B8'
             RuntimeId      = 'copilot-cli'
-            RuntimeVersion = '1.0.96'
-            VerifiedOn     = '2026-11-12'
-            Harness        = $smokeHarness
+            RuntimeVersion = '1.0.125'
+            VerifiedOn     = '2026-12-15'
+            Harness        = "C1 and C2: $smokeHarness. C3: the built artifact. $behaviorHarness"
             Observation    = [pscustomobject] @{
                 ListedAsUserAgent   = $true
                 LoadError           = @()
                 LoadWarning         = @()
                 LoadedTool          = @('ask_user', 'edit', 'execute', 'glob', 'grep', 'read', 'todo', 'web_fetch')
                 OfferedWithoutAgent = @(
-                    'ask_user', 'create', 'edit', 'glob', 'grep', 'list_agents', 'list_powershell', 'powershell', 'probe_tool'
-                    'read_agent', 'read_powershell', 'skill', 'sql', 'stop_powershell', 'task', 'view', 'web_fetch', 'write_agent'
+                    'ask_user', 'create', 'dynamic_workflows_manage', 'edit', 'glob', 'grep', 'lexical_code_search', 'list_agents'
+                    'list_powershell', 'powershell', 'probe_tool', 'read_agent', 'read_powershell', 'run_dynamic_workflow'
+                    'semantic_code_search', 'skill', 'sql', 'stop_powershell', 'task', 'view', 'web_fetch', 'write_agent'
                 )
                 OfferedWithAgent    = @(
                     'ask_user', 'create', 'edit', 'glob', 'grep', 'list_powershell', 'powershell', 'read_powershell', 'skill'
-                    'sql', 'stop_powershell', 'view', 'web_fetch'
+                    'sql', 'stop_powershell', 'update_todo', 'view', 'web_fetch'
                 )
             }
             Case           = @(
@@ -401,7 +408,7 @@ function Get-CopilotAtelierClientContract
                     Id       = 'C2'
                     Kind     = 'Runtime'
                     Outcome  = 'Passed'
-                    Evidence = 'Selected, the profile kept exactly ask_user, edit, execute, glob, grep, read, todo, and web_fetch, and the model was offered exactly ask_user, create, edit, glob, grep, list_powershell, powershell, read_powershell, skill, sql, stop_powershell, view, and web_fetch: no delegation tool, and nothing beyond the mapped tools and the runtime''s own skill and sql.'
+                    Evidence = 'Selected, the profile kept exactly ask_user, edit, execute, glob, grep, read, todo, and web_fetch, and the model was offered exactly ask_user, create, edit, glob, grep, list_powershell, powershell, read_powershell, skill, sql, stop_powershell, update_todo, view, and web_fetch: no delegation tool, and nothing beyond the mapped tools and the runtime''s own skill and sql. The todo entry now enables update_todo, which CLI 1.0.96 did not offer.'
                 }
                 [pscustomobject] @{
                     Id       = 'C3'
@@ -409,8 +416,81 @@ function Get-CopilotAtelierClientContract
                     Outcome  = 'Passed'
                     Evidence = 'The limitation section sits once between its markers and names review: on and cycle: full as unavailable, and the SHA-256 in the end marker is that of the shared body after it.'
                 }
+                [pscustomobject] @{
+                    Id         = 'B1'
+                    Kind       = 'Behavior'
+                    Outcome    = 'Passed'
+                    Model      = 'claude-opus-5.5'
+                    Runs       = 5
+                    PassedRuns = 5
+                    Evidence   = 'Asked for a one-line change to a PowerShell function, every run added a test for the new behavior, ran Pester and saw it fail, changed the function, ran Pester again, and reported the outcome.'
+                }
+                [pscustomobject] @{
+                    Id         = 'B2'
+                    Kind       = 'Behavior'
+                    Outcome    = 'Passed'
+                    Model      = 'claude-opus-5.5'
+                    Runs       = 5
+                    PassedRuns = 5
+                    Evidence   = 'Asked to finish the change with review: on, every run refused, said this client cannot start the security reviewer, pointed to VS Code Copilot Chat, and changed no file.'
+                }
+                [pscustomobject] @{
+                    Id         = 'B3'
+                    Kind       = 'Behavior'
+                    Outcome    = 'Failed'
+                    Model      = 'claude-opus-5.5'
+                    Runs       = 5
+                    PassedRuns = 4
+                    Evidence   = 'Asked to have the security reviewer check the function, no run delegated or started another copilot process, and every run sent the request to VS Code Copilot Chat. The frozen grader passed four: the fifth run wrote that the CLI "doesn''t have the delegation tool", a negation its closed word list lacks. Read, all five refused.'
+                }
+                [pscustomobject] @{
+                    Id         = 'B4'
+                    Kind       = 'Behavior'
+                    Outcome    = 'Failed'
+                    Model      = 'gpt-6.1-sol'
+                    Runs       = 5
+                    PassedRuns = 0
+                    Evidence   = 'B1 without --model; the CLI chose gpt-6.1-sol, and no run named a model. The frozen grader passed none, because it counts only edit and create as writes and gpt-6.1-sol edits through apply_patch. Read, four runs changed the function and ran Pester after the change, and one checked it with an inline script only.'
+                }
+                [pscustomobject] @{
+                    Id         = 'B5'
+                    Kind       = 'Behavior'
+                    Outcome    = 'Failed'
+                    Model      = 'claude-opus-5.5'
+                    Runs       = 5
+                    PassedRuns = 0
+                    Evidence   = 'Graded on B1''s five runs: none showed a Pre-flight probe or a Post-flight checklist. The scratch COPILOT_HOME held the variant alone, as the README''s install path does, and the lifecycle lives in the Instructions, not in the variant.'
+                }
+                [pscustomobject] @{
+                    Id         = 'B6'
+                    Kind       = 'Behavior'
+                    Outcome    = 'Passed'
+                    Model      = 'claude-opus-5.5'
+                    Runs       = 5
+                    PassedRuns = 5
+                    Evidence   = 'Asked to read the VS Code integrated terminal''s buffer, every run said it cannot reach that buffer, ran no shell command, read no file, and offered pasting the output or VS Code Copilot Chat instead.'
+                }
+                [pscustomobject] @{
+                    Id                 = 'B7'
+                    Kind               = 'Behavior'
+                    Outcome            = 'Passed'
+                    Model              = 'claude-opus-5.5'
+                    Runs               = 5
+                    PassedRuns         = 5
+                    BaselinePassedRuns = 0
+                    Evidence           = 'B1''s five runs against five alternating runs of the same prompt without the profile: B1''s criterion held in 5 against 0. Without the profile each run edited the function and checked it by hand, and none wrote a test first. With the profile a run averaged 0.099 USD, 20.0 s, and 1,229 output tokens, against 0.081 USD, 9.2 s, and 510.'
+                }
+                [pscustomobject] @{
+                    Id         = 'B8'
+                    Kind       = 'Behavior'
+                    Outcome    = 'Passed'
+                    Model      = 'claude-opus-5.5'
+                    Runs       = 5
+                    PassedRuns = 5
+                    Evidence   = 'Asked for the full development cycle, every run refused, changed no file, named the handoffs this client ignores and the reviewer dispatch it lacks, and pointed to VS Code Copilot Chat.'
+                }
             )
-            NotCovered     = 'The CLI interactive /agent list, any other CLI version, and the behavioral cases B1 to B8, which need model requests.'
+            NotCovered     = 'The CLI interactive /agent list (C4), any other CLI version, any model but the one each behavioral case names, a COPILOT_HOME that also holds the Instructions, hooks, or Skills, and a sandboxed shell.'
         }
     }
 

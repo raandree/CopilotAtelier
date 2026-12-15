@@ -167,14 +167,49 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
             Should -BeExactly $sourceBody -Because 'the preamble is additive; it never edits the shared body'
     }
 
-    It 'Should not claim that the workflow runs unchanged on the strength of the smoke cases' {
+    It 'Should claim a behavioral case only on the strength of its own runs in the bound receipt' {
         <#
-            The receipt covers loading, the tool surface, and the file itself.
-            No behavioral case has run, so none may be claimed, and a runtime
-            claim must be bound to the variant's exact bytes.
+            C1 to C3 cover loading, the tool surface, and the file itself; they
+            never license a behavioral claim. A B case is verified only when the
+            receipt bound to the variant's exact bytes records it as a Behavior
+            case whose runs carry it: at least five, every one passed, or for
+            the paired B7 at least two more passed than without the profile. A
+            behavioral case the receipt records as failed is never claimed, and
+            a runtime claim stays bound to the variant's exact bytes.
         #>
-        @($script:variant.VerifiedCase | Where-Object -FilterScript { $_ -like 'B*' }) |
-            Should -BeNullOrEmpty -Because 'the behavioral cases B1 to B8 need model requests and have not run'
+        $claimed = @($script:variant.VerifiedCase | Where-Object -FilterScript { $_ -like 'B*' })
+        $receiptCase = @(if ($script:variant.RuntimeReceipt) { $script:variant.RuntimeReceipt.Case })
+
+        if ($claimed.Count)
+        {
+            $script:variant.RuntimeReceiptStatus | Should -BeExactly 'Bound' -Because 'a behavioral claim needs a receipt bound to the variant'
+            $script:variant.RuntimeReceipt.ArtifactSha256 | Should -BeExactly $script:variant.ArtifactSha256
+        }
+
+        foreach ($id in $claimed)
+        {
+            $case = @($receiptCase | Where-Object -FilterScript { $_.Id -ceq $id })
+
+            $case.Count | Should -Be 1 -Because "$id is claimed, so the bound receipt records it once"
+            $case[0].Kind | Should -BeExactly 'Behavior' -Because "$id is claimed on its own runs, not on the strength of the smoke cases"
+            $case[0].Outcome | Should -BeExactly 'Passed' -Because $id
+            $case[0].Runs | Should -BeGreaterOrEqual 5 -Because 'fewer than five runs per case is not a result'
+
+            if ($case[0].PSObject.Properties.Name -contains 'BaselinePassedRuns')
+            {
+                ($case[0].PassedRuns - $case[0].BaselinePassedRuns) |
+                    Should -BeGreaterOrEqual 2 -Because "$id improves on the arm without the profile by at least two runs"
+            }
+            else
+            {
+                $case[0].PassedRuns | Should -Be $case[0].Runs -Because "$id passed in every run (pass^k)"
+            }
+        }
+
+        foreach ($case in @($receiptCase | Where-Object -FilterScript { $_.Id -like 'B*' -and $_.Outcome -cne 'Passed' }))
+        {
+            $claimed | Should -Not -Contain $case.Id -Because "the bound receipt records $($case.Id) as $($case.Outcome)"
+        }
 
         if ($script:variant.VerificationState -ne 'StructurallyChecked')
         {

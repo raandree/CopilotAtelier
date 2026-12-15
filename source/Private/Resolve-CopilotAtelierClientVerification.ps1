@@ -19,7 +19,10 @@ function Resolve-CopilotAtelierClientVerification
             the run offered delegation nothing showed to be bounded, withholds
             the claim: the state stays the client contract's own, VerifiedCase
             still lists the cases that passed, and the bound receipt records
-            every outcome. Only an outcome of exactly Passed counts as passed. A
+            every outcome. Test-CopilotAtelierReceiptCasePassed decides each
+            case: only an outcome of exactly Passed counts, of a kind the
+            contract defines, and a Behavior case, the model-backed B1 to B8,
+            counts only while its run counts carry it. A
             failed case is never reported as verified, and a case that only read
             the file never raises the state to a runtime claim; such a File
             case, such as C3, does not depend on a runtime version either.
@@ -109,8 +112,8 @@ function Resolve-CopilotAtelierClientVerification
         }
     }
 
-    $passedCase = @($receipt.Case | Where-Object -FilterScript { $_.Outcome -ceq 'Passed' })
-    $notPassedCase = @($receipt.Case | Where-Object -FilterScript { $_.Outcome -cne 'Passed' })
+    $passedCase = @($receipt.Case | Where-Object -FilterScript { Test-CopilotAtelierReceiptCasePassed -Case $_ })
+    $notPassedCase = @($receipt.Case | Where-Object -FilterScript { -not (Test-CopilotAtelierReceiptCasePassed -Case $_) })
 
     # Any case that did not pass, a failed C2 above all, withholds the claim that the other cases would raise.
     $isRuntimeVerified = $notPassedCase.Count -eq 0 -and

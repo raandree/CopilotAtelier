@@ -34,7 +34,11 @@ function Get-CopilotAtelierClientAdapter
             the profile file's bytes as they are on disk. The client contract
             commits a runtime receipt per adapted agent: the cases that ran
             against one exact file, that file's SHA-256, the runtime and its
-            version, the date, what the run observed, and each outcome. While
+            version, the date, what the run observed, and each outcome. A
+            behavioral case also records its model and how many of its runs
+            passed, and counts as passed only with at least five runs, all
+            passed, or for a case paired with runs without the profile, at
+            least two more passed. While
             ArtifactSha256 matches the receipt, RuntimeReceiptStatus is Bound
             and VerifiedCase lists the cases the receipt records as passed. The
             result reports RuntimeVerified only when every case the receipt
