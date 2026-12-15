@@ -76,7 +76,7 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
   negation list, `apply_patch` from the write tools; B4's model is the account's server-managed `gpt-6.1-sol`, not the CLI's own default); B5 shows a
   CLI home with the variant alone has no lifecycle and no push guard (brief 20). A scratch `COPILOT_HOME` does not sign the CLI out (it falls back
   to `gh`); the runtime suite now asserts it runs signed out and without the calling chat's `COPILOT_*` variables. `--sandbox` is unsupported on
-  this host (every shell command fails); the CLI's path check reads command text only (a built path passes). Review: R07-01 to R07-14, all fixed.
+  this host (every shell command fails); the CLI's path check reads command text only (a built path passes). Review: R07-01 to R07-13 fixed, R07-14 in brief 20.
 - **Medium (2026-12-15, brief 08 review):** grader version 2 was revised after the runs were read, so iteration 1 is not a held-out measurement of
   it; scripted poles in `tests/SkillEvalGraders.Tests.ps1` fix it before the next paid run. 35 of 70 receipt checks of `changed-file-validation` record
   a diagnostic count of 1 with an empty list marked truncated on Passed checks (R08-13); not graded, cause unknown.
