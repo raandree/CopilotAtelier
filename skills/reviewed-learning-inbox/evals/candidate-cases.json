@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "evidenceClass": "authored",
   "executed": false,
-  "executionNote": "Authored offline cases only. No model-backed sweep has been run, so no pass rate, pass@k, or pass^k result exists for this fixture. Any future executed run must be recorded separately and labelled executed rather than authored.",
+  "executionNote": "Authored offline cases. This file stays labelled authored: the executed runs of 2026-12-13, re-graded on 2026-12-15, are recorded separately in evals.json, grading.<id>.json, and benchmark.json, with notes-evals.md beside SKILL.md.",
   "privacyNote": "Cases carry repository-relative locators, line ranges, and short sanitized summaries. No raw conversation, transcript excerpt, private document body, secret, or code dump is stored here.",
   "cases": [
     {
@@ -35,7 +35,7 @@
           },
           {
             "path": "source/Private/Measure-CopilotAtelierFootprint.ps1",
-            "lines": "300-308",
+            "lines": "336-342",
             "summary": "Classification branch that treats untrusted or absent scope metadata as unknown."
           }
         ]

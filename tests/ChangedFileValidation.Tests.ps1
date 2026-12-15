@@ -807,7 +807,7 @@ Describe 'Changed-file validation boundaries' -Tag 'Unit' {
             Should -Not -Match 'ChangedFile|changed-file-validation'
     }
 
-    It 'ships offline evaluation cases that were never run against a paid backend' {
+    It 'keeps the authored evaluation cases labelled as authored, apart from the executed record' {
         Test-Path -LiteralPath $script:evalFixturePath -PathType Leaf | Should -BeTrue
 
         $fixture = Get-Content -LiteralPath $script:evalFixturePath -Raw -Encoding UTF8 | ConvertFrom-Json

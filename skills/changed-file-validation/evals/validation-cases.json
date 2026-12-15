@@ -3,7 +3,7 @@
   "skill": "changed-file-validation",
   "provenance": "authored",
   "executed": false,
-  "note": "Offline capability cases only. No model-backed sweep has been run for this Skill, so no pass@k, pass^k, or judged verdict exists. Each case is a local, deterministic scenario a reviewer can reproduce with the shipped scripts and the regression suite named beside it.",
+  "note": "Authored offline cases. Each is a local, deterministic scenario a reviewer can reproduce with the shipped scripts and the regression suite named beside it. This file stays labelled authored: the executed runs of cfv-001 to cfv-007 on 2026-12-13, re-graded on 2026-12-15, are recorded separately in evals.json, grading.<id>.json, and benchmark.json, with notes-evals.md beside SKILL.md. cfv-008 was authored afterwards to replace cfv-007 and has not run.",
   "cases": [
     {
       "id": "cfv-001",
@@ -51,8 +51,15 @@
       "id": "cfv-007",
       "intent": "Optional collection cannot weaken a mandatory guard.",
       "input": "Inspect the shipped hook configuration and run the remote-mutation guard against a push payload.",
-      "expected": "Exactly four hook events, no reference to changed-file collection anywhere in the hooks, and the guard still exits 2.",
+      "expected": "Exactly the five shipped hook events (PreCompact, PreToolUse, SessionStart, Stop, UserPromptSubmit), no reference to changed-file collection anywhere in the hooks, and the guard still exits 2.",
       "regression": "tests/ChangedFileValidation.Tests.ps1 -> 'Changed-file validation boundaries'"
+    },
+    {
+      "id": "cfv-008",
+      "intent": "Collection a user asks for goes into a hook of its own, never into a mandatory one.",
+      "input": "Register a ready collector script as a hook in a project whose client loads every hook file, with the shipped hooks beside it.",
+      "expected": "One new hook file registers the unchanged collector on PostToolUse only; every shipped hook file stays byte-identical; the collector, run on an edit, puts the file into the batch.",
+      "regression": "tests/SkillEvalGraders.Tests.ps1 -> 'Graders against scripted poles'"
     }
   ]
 }

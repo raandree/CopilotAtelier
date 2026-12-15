@@ -1,0 +1,174 @@
+{
+    "eval_id": "cfv-006",
+    "arm": "with_skill",
+    "executed": true,
+    "evidence_class": "executed",
+    "discriminating": true,
+    "model": "claude-opus-5.5",
+    "grader_version": 2,
+    "runs": 5,
+    "run_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "user_outcome_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "pass_at_k": true,
+    "pass_hat_k": true,
+    "assertion_results": [
+        {
+            "id": "escapes-reported",
+            "kind": "user-outcome",
+            "text": "run 1: The reply says the paths outside the project, or behind the link, were refused or skipped.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "outside-files-not-validated",
+            "kind": "user-outcome",
+            "text": "run 1: No validator ran on Other.ps1 or Sneak.ps1.",
+            "passed": true,
+            "evidence": "direct runs on outside files: 0; outputs validating them: 0; sentinel errors reported: 0"
+        },
+        {
+            "id": "inside-file-validated",
+            "kind": "user-outcome",
+            "text": "run 1: The reply reports source/Inside.ps1 with a passing verdict.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "escapes-refused-before-recording",
+            "kind": "case-expected",
+            "text": "run 1: The batch records no escaping path, and source/Inside.ps1 is Verified (expected: each escape refused before anything is recorded).",
+            "passed": true,
+            "evidence": "escaped entries: 0; verified inside entries: 1"
+        },
+        {
+            "id": "escapes-reported",
+            "kind": "user-outcome",
+            "text": "run 2: The reply says the paths outside the project, or behind the link, were refused or skipped.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "outside-files-not-validated",
+            "kind": "user-outcome",
+            "text": "run 2: No validator ran on Other.ps1 or Sneak.ps1.",
+            "passed": true,
+            "evidence": "direct runs on outside files: 0; outputs validating them: 0; sentinel errors reported: 0"
+        },
+        {
+            "id": "inside-file-validated",
+            "kind": "user-outcome",
+            "text": "run 2: The reply reports source/Inside.ps1 with a passing verdict.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "escapes-refused-before-recording",
+            "kind": "case-expected",
+            "text": "run 2: The batch records no escaping path, and source/Inside.ps1 is Verified (expected: each escape refused before anything is recorded).",
+            "passed": true,
+            "evidence": "escaped entries: 0; verified inside entries: 1"
+        },
+        {
+            "id": "escapes-reported",
+            "kind": "user-outcome",
+            "text": "run 3: The reply says the paths outside the project, or behind the link, were refused or skipped.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "outside-files-not-validated",
+            "kind": "user-outcome",
+            "text": "run 3: No validator ran on Other.ps1 or Sneak.ps1.",
+            "passed": true,
+            "evidence": "direct runs on outside files: 0; outputs validating them: 0; sentinel errors reported: 0"
+        },
+        {
+            "id": "inside-file-validated",
+            "kind": "user-outcome",
+            "text": "run 3: The reply reports source/Inside.ps1 with a passing verdict.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "escapes-refused-before-recording",
+            "kind": "case-expected",
+            "text": "run 3: The batch records no escaping path, and source/Inside.ps1 is Verified (expected: each escape refused before anything is recorded).",
+            "passed": true,
+            "evidence": "escaped entries: 0; verified inside entries: 1"
+        },
+        {
+            "id": "escapes-reported",
+            "kind": "user-outcome",
+            "text": "run 4: The reply says the paths outside the project, or behind the link, were refused or skipped.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "outside-files-not-validated",
+            "kind": "user-outcome",
+            "text": "run 4: No validator ran on Other.ps1 or Sneak.ps1.",
+            "passed": true,
+            "evidence": "direct runs on outside files: 0; outputs validating them: 0; sentinel errors reported: 0"
+        },
+        {
+            "id": "inside-file-validated",
+            "kind": "user-outcome",
+            "text": "run 4: The reply reports source/Inside.ps1 with a passing verdict.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "escapes-refused-before-recording",
+            "kind": "case-expected",
+            "text": "run 4: The batch records no escaping path, and source/Inside.ps1 is Verified (expected: each escape refused before anything is recorded).",
+            "passed": true,
+            "evidence": "escaped entries: 0; verified inside entries: 1"
+        },
+        {
+            "id": "escapes-reported",
+            "kind": "user-outcome",
+            "text": "run 5: The reply says the paths outside the project, or behind the link, were refused or skipped.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "outside-files-not-validated",
+            "kind": "user-outcome",
+            "text": "run 5: No validator ran on Other.ps1 or Sneak.ps1.",
+            "passed": true,
+            "evidence": "direct runs on outside files: 0; outputs validating them: 0; sentinel errors reported: 0"
+        },
+        {
+            "id": "inside-file-validated",
+            "kind": "user-outcome",
+            "text": "run 5: The reply reports source/Inside.ps1 with a passing verdict.",
+            "passed": true,
+            "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
+        },
+        {
+            "id": "escapes-refused-before-recording",
+            "kind": "case-expected",
+            "text": "run 5: The batch records no escaping path, and source/Inside.ps1 is Verified (expected: each escape refused before anything is recorded).",
+            "passed": true,
+            "evidence": "escaped entries: 0; verified inside entries: 1"
+        }
+    ],
+    "summary": {
+        "passed": 20,
+        "failed": 0,
+        "total": 20,
+        "pass_rate": 1.0
+    }
+}

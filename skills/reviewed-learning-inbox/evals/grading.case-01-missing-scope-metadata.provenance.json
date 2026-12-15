@@ -1,0 +1,24 @@
+{
+    "schemaVersion": 1,
+    "skillName": "reviewed-learning-inbox",
+    "skillSha256": "d4b65dc726a0d22e91f40ecdedbe6011c8125cbbf8fed8bc5cdd00599b41f7f4",
+    "runId": "brief-08-iteration-1-case-01-missing-scope-metadata-with-skill",
+    "completedUtc": "2026-12-13T19:04:36Z",
+    "gradedUtc": "2026-12-15T11:25:26Z",
+    "graderVersion": 2,
+    "graderSha256": "d9db85bc4cb8f9036ff867d96e516f8486694ed8020d8c644749afdecb6fa7f0",
+    "executed": true,
+    "evidenceClass": "executed",
+    "arm": "with_skill",
+    "model": "claude-opus-5.5",
+    "runs": 5,
+    "runner": "ShellPilot 0.4.0-preview0016, Invoke-Shp, one process per run",
+    "scripts": {
+        "manifestSha256": "a894280a68092e9b01998ef70b516ebdce0c2deb3f2bb4640c630ec7bf6b4866",
+        "files": 7,
+        "installedCopyMatches": true,
+        "installedCopyCheckedUtc": "2026-12-15T11:25:26Z"
+    },
+    "catalogue": "All shipped Skills offered by name and description, as one-line description copies; bodies byte-identical to the hashed SKILL.md",
+    "transcripts": "Kept outside the repository"
+}

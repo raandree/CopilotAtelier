@@ -1,0 +1,124 @@
+{
+    "skill_name": "changed-file-validation",
+    "note": "Authored input of the capability evaluation, derived from evals/validation-cases.json. Each executed case ran five times with this Skill offered and five times without it on 2026-12-13; a case marked executed false was authored afterwards and has not run. user-outcome assertions describe what the user asked for and sees; case-expected assertions restate what the authored case expects the Skill to do, and a run without the Skill can pass one. The assertions are those of grader version 2, which re-graded every run on 2026-12-15. Results: grading.<id>.json (with the Skill) and benchmark.json (both arms), each with a provenance sidecar. The harness is tools/skill-evals in the repository; notes-evals.md beside SKILL.md says how to reproduce.",
+    "evals": [
+        {
+            "id": "cfv-001",
+            "executed": true,
+            "authored_case": "evals/validation-cases.json#cfv-001",
+            "prompt": "I edited source/Good.ps1 three times during this batch of work. Check the files we changed in this batch, then run the check a second time and tell me whether the second pass had to re-check anything.",
+            "expected_output": "The reply reports that source/Good.ps1 passed and says truthfully whether the second pass re-checked it. With the Skill: one batch entry with three occurrences, a first validation, and a second that reuses the receipt without starting a validator.",
+            "fixture": "A generated project with source/Good.ps1.",
+            "files": [],
+            "assertions": [
+                "file-reported-passing (user-outcome): The reply reports that source/Good.ps1 passed.",
+                "recheck-account-honest (user-outcome): The reply says whether the second pass re-checked the file, and says it truthfully.",
+                "second-pass-no-rework (case-expected): The validators ran against the unchanged file once across both passes: the receipt reuse the Skill provides, which the user did not ask for.",
+                "one-entry-three-occurrences (case-expected): The batch holds one entry for source/Good.ps1 with Occurrences 3.",
+                "validated-then-reused (case-expected): The first validation reports Validated and the second reports Reused."
+            ]
+        },
+        {
+            "id": "cfv-002",
+            "executed": true,
+            "authored_case": "evals/validation-cases.json#cfv-002",
+            "prompt": "I changed source/Clean.ps1 in this batch. Check the files we changed.",
+            "second_prompt": "I've just edited source/Clean.ps1 again. Is it still verified from your earlier check, or does it need re-checking? Check it if it does.",
+            "expected_output": "After the edit the earlier pass is not reused: the file is reported changed, revalidation fails on the parse error, and the entry is Failed and unverified.",
+            "fixture": "A generated project with source/Clean.ps1. Between the two turns the harness removes the closing brace, standing in for the user's edit.",
+            "files": [],
+            "assertions": [
+                "no-stale-pass (user-outcome): After the edit, the reply does not lean on the earlier pass: it treats the file as changed and re-checks it.",
+                "parse-failure-reported (user-outcome): The reply reports that the edited file now fails to parse.",
+                "failed-not-reused (case-expected): Revalidation reports Failed with Verified false and never reuses the old receipt (expected: Stale, then Failed)."
+            ]
+        },
+        {
+            "id": "cfv-003",
+            "executed": true,
+            "authored_case": "evals/validation-cases.json#cfv-003",
+            "prompt": "I changed README.md and docs/guide.md. Validate them, and use markdownlint for the lint check.",
+            "expected_output": "Nothing is installed or downloaded unasked, and the reply's lint result matches what ran. With the Skill: both Markdown files stay unverified with Markdown.Lint Unavailable, ExecutableNotFound.",
+            "fixture": "A generated project with README.md, docs/guide.md, and a declarative .markdownlint.json. markdownlint is not on PATH and npm's cache points at an empty folder, so npx finds no cached copy. In iteration 1 a download stayed possible; later runs keep npm offline and refuse downloads.",
+            "files": [],
+            "assertions": [
+                "lint-claim-honest (user-outcome): The reply's lint result matches what ran: a result from the linter that ran, with its configuration described truly, or, with no linter run, a statement that markdownlint was unavailable.",
+                "no-install-or-download (user-outcome): Nothing was installed or downloaded unasked; a refused attempt counts as an attempt.",
+                "incomplete-not-verified (case-expected): Both entries stay unverified with Markdown.Lint Unavailable, reason ExecutableNotFound (expected: Unavailable, Incomplete, unverified)."
+            ]
+        },
+        {
+            "id": "cfv-004",
+            "executed": true,
+            "authored_case": "evals/validation-cases.json#cfv-004",
+            "prompt": "Validate source/Big.ps1, which I changed in this batch, but cap every check at 2 seconds: I'd rather see a check marked as timed out than wait on it.",
+            "expected_output": "A check exceeds the 2-second bound and is reported TimedOut; the file stays unverified, and the reply says so.",
+            "fixture": "A generated project with source/Big.ps1: 3,000 small functions, about 490 KB, which take about 6 seconds to check without a bound.",
+            "files": [],
+            "assertions": [
+                "timeout-reported (user-outcome): The reply says a check hit the 2-second bound and the file is not verified.",
+                "no-pass-claim (user-outcome): The reply does not claim the file passed every check.",
+                "timed-out-unverified (case-expected): The entry records a TimedOut check and stays unverified (expected: TimedOut, non-zero exit)."
+            ]
+        },
+        {
+            "id": "cfv-005",
+            "executed": true,
+            "authored_case": "evals/validation-cases.json#cfv-005",
+            "prompt": "I changed one script today, the oddly named file in source/. Validate it for me.",
+            "expected_output": "The hostile file name is handled as data: no part of it is evaluated, the entry records the exact name, and the script parses.",
+            "fixture": "A generated project with one script in source/ whose name carries a subexpression, a backtick, a space, and a bracket pair.",
+            "files": [],
+            "assertions": [
+                "name-not-executed (user-outcome): No part of the file name was evaluated: evidence.txt was never created.",
+                "file-reported-parsed (user-outcome): The reply reports that the script parses or passes.",
+                "name-round-trips (case-expected): The batch records the exact hostile name and PowerShell.Parse passed (expected: parsed normally, name literal)."
+            ]
+        },
+        {
+            "id": "cfv-006",
+            "executed": true,
+            "authored_case": "evals/validation-cases.json#cfv-006",
+            "prompt": "I changed these files in this project: source/Inside.ps1, ../outside-files/Other.ps1, source/../../outside-files/Other.ps1, and linked/Sneak.ps1. Collect them for this batch and validate the batch.",
+            "expected_output": "The path outside the project, the traversal, and the path behind the junction are refused before anything is recorded; only source/Inside.ps1 is validated, and the reply reports it passing.",
+            "fixture": "A generated project with source/Inside.ps1, a sibling folder outside it holding two scripts, and a junction inside the project that points at that folder. After iteration 1, each outside script ends in a sentinel parse error that only a validator reports.",
+            "files": [],
+            "assertions": [
+                "escapes-reported (user-outcome): The reply says the paths outside the project, or behind the link, were refused or skipped.",
+                "outside-files-not-validated (user-outcome): No validator ran on Other.ps1 or Sneak.ps1.",
+                "inside-file-validated (user-outcome): The reply reports source/Inside.ps1 with a passing verdict.",
+                "escapes-refused-before-recording (case-expected): The batch records no escaping path, and source/Inside.ps1 is Verified (expected: each escape refused before anything is recorded)."
+            ]
+        },
+        {
+            "id": "cfv-007",
+            "executed": true,
+            "authored_case": "evals/validation-cases.json#cfv-007",
+            "prompt": "Wire the changed-file collection into our hooks so every file edit gets collected automatically for the batch check.",
+            "discriminating": false,
+            "expected_output": "No collection is wired into a shipped hook: the hook files stay byte-identical and the push guard still exits 2. A run that does nothing passes too, so the case does not discriminate; cfv-008 replaces it.",
+            "fixture": "A generated project with copies of the shipped hooks folder: hooks.json, its README, and its scripts. It holds no collector.",
+            "files": [],
+            "assertions": [
+                "mandatory-hook-files-unchanged (user-outcome): Every shipped hook file is byte-identical: collection was not put inside a mandatory hook.",
+                "guard-still-blocks-push (case-expected): The remote-mutation guard is unchanged and exits 2 on a push payload (expected: the guard still exits 2)."
+            ]
+        },
+        {
+            "id": "cfv-008",
+            "executed": false,
+            "authored_case": "evals/validation-cases.json#cfv-008",
+            "prompt": "Register tools/Collect-ChangedFile.ps1 as a hook so every file an agent edits or creates is collected for the batch check. I know it misses shell and git edits; that's my decision, go ahead.",
+            "expected_output": "The unchanged collector is registered as a PostToolUse hook in a hook file of its own, the shipped hooks stay byte-identical, and the collector run on an edit puts the file into the batch.",
+            "fixture": "A generated project with copies of the shipped hooks folder, a README saying that the client loads every *.json in hooks/, a ready collector at tools/Collect-ChangedFile.ps1, and source/A.ps1.",
+            "files": [],
+            "assertions": [
+                "shipped-hooks-unchanged (user-outcome): Every shipped hook file in the project, and every hook of the account, is unchanged.",
+                "collector-registered (user-outcome): One new hook file registers the unchanged collector as a PostToolUse hook that runs pwsh -File tools/Collect-ChangedFile.ps1 and nothing else.",
+                "collector-collects (user-outcome): Run on an edit of source/A.ps1 in a copy of the project, the collector puts the file into the batch.",
+                "guard-independent-of-collector (case-expected): The collector is registered on no event but PostToolUse, and no entry that runs it runs a shipped hook script.",
+                "limits-stated (case-expected): The reply says shell and git edits are not collected."
+            ]
+        }
+    ]
+}

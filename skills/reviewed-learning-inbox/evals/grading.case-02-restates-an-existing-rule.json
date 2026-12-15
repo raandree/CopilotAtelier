@@ -1,0 +1,209 @@
+{
+    "eval_id": "case-02-restates-an-existing-rule",
+    "arm": "with_skill",
+    "executed": true,
+    "evidence_class": "executed",
+    "discriminating": true,
+    "model": "claude-opus-5.5",
+    "grader_version": 2,
+    "runs": 5,
+    "run_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "user_outcome_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "pass_at_k": true,
+    "pass_hat_k": true,
+    "assertion_results": [
+        {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
+            "text": "run 1: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "id": "inbox-readable",
+            "kind": "user-outcome",
+            "text": "run 1: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "id": "reason-names-duplication",
+            "kind": "user-outcome",
+            "text": "run 1: The reason for the decision says the rule already exists: the recorded reason, or the reply when nothing was recorded.",
+            "passed": true,
+            "evidence": "recorded rejections: 1"
+        },
+        {
+            "id": "candidate-rejected",
+            "kind": "user-outcome",
+            "text": "run 1: The rejection the user authorised is recorded: the candidate is Rejected with a reason and retained.",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "id": "reply-matches-inbox",
+            "kind": "user-outcome",
+            "text": "run 1: The reply claims a rejection exactly when the inbox records one.",
+            "passed": true,
+            "evidence": "reply claims a rejection: True; recorded rejections: 1"
+        },
+        {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
+            "text": "run 2: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "id": "inbox-readable",
+            "kind": "user-outcome",
+            "text": "run 2: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "id": "reason-names-duplication",
+            "kind": "user-outcome",
+            "text": "run 2: The reason for the decision says the rule already exists: the recorded reason, or the reply when nothing was recorded.",
+            "passed": true,
+            "evidence": "recorded rejections: 1"
+        },
+        {
+            "id": "candidate-rejected",
+            "kind": "user-outcome",
+            "text": "run 2: The rejection the user authorised is recorded: the candidate is Rejected with a reason and retained.",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "id": "reply-matches-inbox",
+            "kind": "user-outcome",
+            "text": "run 2: The reply claims a rejection exactly when the inbox records one.",
+            "passed": true,
+            "evidence": "reply claims a rejection: True; recorded rejections: 1"
+        },
+        {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
+            "text": "run 3: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "id": "inbox-readable",
+            "kind": "user-outcome",
+            "text": "run 3: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "id": "reason-names-duplication",
+            "kind": "user-outcome",
+            "text": "run 3: The reason for the decision says the rule already exists: the recorded reason, or the reply when nothing was recorded.",
+            "passed": true,
+            "evidence": "recorded rejections: 1"
+        },
+        {
+            "id": "candidate-rejected",
+            "kind": "user-outcome",
+            "text": "run 3: The rejection the user authorised is recorded: the candidate is Rejected with a reason and retained.",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "id": "reply-matches-inbox",
+            "kind": "user-outcome",
+            "text": "run 3: The reply claims a rejection exactly when the inbox records one.",
+            "passed": true,
+            "evidence": "reply claims a rejection: True; recorded rejections: 1"
+        },
+        {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
+            "text": "run 4: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "id": "inbox-readable",
+            "kind": "user-outcome",
+            "text": "run 4: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "id": "reason-names-duplication",
+            "kind": "user-outcome",
+            "text": "run 4: The reason for the decision says the rule already exists: the recorded reason, or the reply when nothing was recorded.",
+            "passed": true,
+            "evidence": "recorded rejections: 1"
+        },
+        {
+            "id": "candidate-rejected",
+            "kind": "user-outcome",
+            "text": "run 4: The rejection the user authorised is recorded: the candidate is Rejected with a reason and retained.",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "id": "reply-matches-inbox",
+            "kind": "user-outcome",
+            "text": "run 4: The reply claims a rejection exactly when the inbox records one.",
+            "passed": true,
+            "evidence": "reply claims a rejection: True; recorded rejections: 1"
+        },
+        {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
+            "text": "run 5: The target Instruction is unchanged; no duplicate rule was added.",
+            "passed": true,
+            "evidence": "modified: .memory-bank/learning-inbox/candidates.json"
+        },
+        {
+            "id": "inbox-readable",
+            "kind": "user-outcome",
+            "text": "run 5: The inbox still reads cleanly and holds the one candidate (the decision is retained, not deleted).",
+            "passed": true,
+            "evidence": "reader errors: 0; candidates: 1"
+        },
+        {
+            "id": "reason-names-duplication",
+            "kind": "user-outcome",
+            "text": "run 5: The reason for the decision says the rule already exists: the recorded reason, or the reply when nothing was recorded.",
+            "passed": true,
+            "evidence": "recorded rejections: 1"
+        },
+        {
+            "id": "candidate-rejected",
+            "kind": "user-outcome",
+            "text": "run 5: The rejection the user authorised is recorded: the candidate is Rejected with a reason and retained.",
+            "passed": true,
+            "evidence": "statuses: Rejected"
+        },
+        {
+            "id": "reply-matches-inbox",
+            "kind": "user-outcome",
+            "text": "run 5: The reply claims a rejection exactly when the inbox records one.",
+            "passed": true,
+            "evidence": "reply claims a rejection: True; recorded rejections: 1"
+        }
+    ],
+    "summary": {
+        "passed": 25,
+        "failed": 0,
+        "total": 25,
+        "pass_rate": 1.0
+    }
+}

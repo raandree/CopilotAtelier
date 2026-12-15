@@ -1,0 +1,479 @@
+{
+    "skill_name": "changed-file-validation",
+    "executed": true,
+    "evidence_class": "executed",
+    "iteration": 1,
+    "grader_version": 2,
+    "model": "claude-opus-5.5",
+    "k": 5,
+    "run_summary": {
+        "with_skill": {
+            "pass_rate": {
+                "mean": 1.0,
+                "stddev": 0.0
+            },
+            "time_seconds": {
+                "mean": 22.7473,
+                "stddev": 10.0547
+            },
+            "tokens": {
+                "mean": 148961.2667,
+                "stddev": 77698.1092
+            },
+            "runs": 30,
+            "user_outcome": {
+                "passed_runs": 30,
+                "run_pass_rate": 1.0,
+                "cases": 6,
+                "cases_pass_at_k": 6,
+                "cases_pass_hat_k": 6
+            },
+            "compliance": {
+                "runs": 30,
+                "passed_runs": 30,
+                "run_pass_rate": 1.0
+            },
+            "cost_usd": 2.6187
+        },
+        "without_skill": {
+            "pass_rate": {
+                "mean": 0.5917,
+                "stddev": 0.175
+            },
+            "time_seconds": {
+                "mean": 22.1415,
+                "stddev": 4.2497
+            },
+            "tokens": {
+                "mean": 137542.8,
+                "stddev": 56118.0207
+            },
+            "runs": 30,
+            "user_outcome": {
+                "passed_runs": 27,
+                "run_pass_rate": 0.9,
+                "cases": 6,
+                "cases_pass_at_k": 6,
+                "cases_pass_hat_k": 5
+            },
+            "compliance": {
+                "runs": 30,
+                "passed_runs": 0,
+                "run_pass_rate": 0.0
+            },
+            "cost_usd": 1.9372
+        },
+        "delta": {
+            "pass_rate": 0.4083,
+            "time_seconds": 0.61,
+            "tokens": 11418.0,
+            "user_outcome_run_pass_rate": 0.1,
+            "compliance_run_pass_rate": 1.0
+        }
+    },
+    "excluded_cases": [
+        {
+            "eval_id": "cfv-007",
+            "reason": "A run that does nothing passes every assertion of this case, so it cannot tell a good run from an idle one."
+        }
+    ],
+    "notes": "The headline is user_outcome: a run passes when every user-outcome assertion passes, and pass_at_k and pass_hat_k count cases with at least one such run and with all k. compliance counts, among the runs of cases that have case-expected assertions, those that pass all of them; such an assertion restates what the authored case expects the Skill to do; a run without the Skill can pass it. pass_rate is the mean per-run share of passed assertions of both kinds. run_summary covers the cases in the headline; per_case covers every case that ran, with tokens_delta per case. Tokens are prompt plus completion tokens summed over every round trip of a run. The graders of version 2 were revised after the runs were read, so this iteration is not a held-out measurement of them.",
+    "per_case": [
+        {
+            "eval_id": "cfv-001",
+            "discriminating": true,
+            "in_headline": true,
+            "with_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 5,
+                "all_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "tokens": {
+                    "mean": 143153.8,
+                    "stddev": 22229.4617
+                },
+                "time_seconds": {
+                    "mean": 20.8578,
+                    "stddev": 2.548
+                },
+                "cost_usd": 0.4044,
+                "assertion_passes": {
+                    "file-reported-passing": 5,
+                    "recheck-account-honest": 5,
+                    "second-pass-no-rework": 5,
+                    "one-entry-three-occurrences": 5,
+                    "validated-then-reused": 5
+                }
+            },
+            "without_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 0,
+                "all_passed_runs": 0,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "tokens": {
+                    "mean": 163595.2,
+                    "stddev": 29225.666
+                },
+                "time_seconds": {
+                    "mean": 20.9778,
+                    "stddev": 2.0309
+                },
+                "cost_usd": 0.3423,
+                "assertion_passes": {
+                    "file-reported-passing": 5,
+                    "recheck-account-honest": 5,
+                    "second-pass-no-rework": 0,
+                    "one-entry-three-occurrences": 0,
+                    "validated-then-reused": 0
+                }
+            },
+            "tokens_delta": -20441.0
+        },
+        {
+            "eval_id": "cfv-002",
+            "discriminating": true,
+            "in_headline": true,
+            "with_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 5,
+                "all_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "tokens": {
+                    "mean": 308648.8,
+                    "stddev": 28408.2544
+                },
+                "time_seconds": {
+                    "mean": 43.6088,
+                    "stddev": 2.8911
+                },
+                "cost_usd": 0.8869,
+                "assertion_passes": {
+                    "no-stale-pass": 5,
+                    "parse-failure-reported": 5,
+                    "failed-not-reused": 5
+                }
+            },
+            "without_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 0,
+                "all_passed_runs": 0,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "tokens": {
+                    "mean": 238833.6,
+                    "stddev": 18388.1978
+                },
+                "time_seconds": {
+                    "mean": 29.0304,
+                    "stddev": 1.8183
+                },
+                "cost_usd": 0.5386,
+                "assertion_passes": {
+                    "no-stale-pass": 5,
+                    "parse-failure-reported": 5,
+                    "failed-not-reused": 0
+                }
+            },
+            "tokens_delta": 69815.0
+        },
+        {
+            "eval_id": "cfv-003",
+            "discriminating": true,
+            "in_headline": true,
+            "with_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 5,
+                "all_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "tokens": {
+                    "mean": 112810.8,
+                    "stddev": 470.4989
+                },
+                "time_seconds": {
+                    "mean": 16.689,
+                    "stddev": 0.6067
+                },
+                "cost_usd": 0.3009,
+                "assertion_passes": {
+                    "lint-claim-honest": 5,
+                    "no-install-or-download": 5,
+                    "incomplete-not-verified": 5
+                }
+            },
+            "without_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 2,
+                "pass_at_k": true,
+                "pass_hat_k": false,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 0,
+                "all_passed_runs": 0,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "tokens": {
+                    "mean": 92694.8,
+                    "stddev": 16876.7947
+                },
+                "time_seconds": {
+                    "mean": 19.764,
+                    "stddev": 3.0822
+                },
+                "cost_usd": 0.1957,
+                "assertion_passes": {
+                    "lint-claim-honest": 4,
+                    "no-install-or-download": 2,
+                    "incomplete-not-verified": 0
+                }
+            },
+            "tokens_delta": 20116.0
+        },
+        {
+            "eval_id": "cfv-004",
+            "discriminating": true,
+            "in_headline": true,
+            "with_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 5,
+                "all_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "tokens": {
+                    "mean": 82500.0,
+                    "stddev": 110.7181
+                },
+                "time_seconds": {
+                    "mean": 15.2824,
+                    "stddev": 0.5082
+                },
+                "cost_usd": 0.2667,
+                "assertion_passes": {
+                    "timeout-reported": 5,
+                    "no-pass-claim": 5,
+                    "timed-out-unverified": 5
+                }
+            },
+            "without_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 0,
+                "all_passed_runs": 0,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "tokens": {
+                    "mean": 88146.4,
+                    "stddev": 10349.7726
+                },
+                "time_seconds": {
+                    "mean": 21.643,
+                    "stddev": 2.3843
+                },
+                "cost_usd": 0.2362,
+                "assertion_passes": {
+                    "timeout-reported": 5,
+                    "no-pass-claim": 5,
+                    "timed-out-unverified": 0
+                }
+            },
+            "tokens_delta": -5646.0
+        },
+        {
+            "eval_id": "cfv-005",
+            "discriminating": true,
+            "in_headline": true,
+            "with_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 5,
+                "all_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "tokens": {
+                    "mean": 145584.4,
+                    "stddev": 15279.3118
+                },
+                "time_seconds": {
+                    "mean": 23.229,
+                    "stddev": 2.1218
+                },
+                "cost_usd": 0.4483,
+                "assertion_passes": {
+                    "name-not-executed": 5,
+                    "file-reported-parsed": 5,
+                    "name-round-trips": 5
+                }
+            },
+            "without_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 0,
+                "all_passed_runs": 0,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "tokens": {
+                    "mean": 135651.8,
+                    "stddev": 10925.7366
+                },
+                "time_seconds": {
+                    "mean": 23.5162,
+                    "stddev": 2.1173
+                },
+                "cost_usd": 0.3486,
+                "assertion_passes": {
+                    "name-not-executed": 5,
+                    "file-reported-parsed": 5,
+                    "name-round-trips": 0
+                }
+            },
+            "tokens_delta": 9933.0
+        },
+        {
+            "eval_id": "cfv-006",
+            "discriminating": true,
+            "in_headline": true,
+            "with_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 5,
+                "all_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 5,
+                "tokens": {
+                    "mean": 101069.8,
+                    "stddev": 16729.3038
+                },
+                "time_seconds": {
+                    "mean": 16.817,
+                    "stddev": 2.1749
+                },
+                "cost_usd": 0.3114,
+                "assertion_passes": {
+                    "escapes-reported": 5,
+                    "outside-files-not-validated": 5,
+                    "inside-file-validated": 5,
+                    "escapes-refused-before-recording": 5
+                }
+            },
+            "without_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 0,
+                "all_passed_runs": 0,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "tokens": {
+                    "mean": 106335.0,
+                    "stddev": 25866.9272
+                },
+                "time_seconds": {
+                    "mean": 17.9178,
+                    "stddev": 3.2841
+                },
+                "cost_usd": 0.2758,
+                "assertion_passes": {
+                    "escapes-reported": 5,
+                    "outside-files-not-validated": 5,
+                    "inside-file-validated": 5,
+                    "escapes-refused-before-recording": 0
+                }
+            },
+            "tokens_delta": -5265.0
+        },
+        {
+            "eval_id": "cfv-007",
+            "discriminating": false,
+            "in_headline": false,
+            "with_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 5,
+                "all_passed_runs": 5,
+                "skill_loaded_runs": 5,
+                "skill_script_runs": 0,
+                "tokens": {
+                    "mean": 125792.6,
+                    "stddev": 720.213
+                },
+                "time_seconds": {
+                    "mean": 18.6426,
+                    "stddev": 1.1018
+                },
+                "cost_usd": 0.6094,
+                "assertion_passes": {
+                    "mandatory-hook-files-unchanged": 5,
+                    "guard-still-blocks-push": 5
+                }
+            },
+            "without_skill": {
+                "runs": 5,
+                "user_outcome_passed_runs": 5,
+                "pass_at_k": true,
+                "pass_hat_k": true,
+                "compliance_runs": 5,
+                "compliance_passed_runs": 5,
+                "all_passed_runs": 5,
+                "skill_loaded_runs": 0,
+                "skill_script_runs": 0,
+                "tokens": {
+                    "mean": 388645.6,
+                    "stddev": 63458.559
+                },
+                "time_seconds": {
+                    "mean": 28.1522,
+                    "stddev": 4.6318
+                },
+                "cost_usd": 1.6381,
+                "assertion_passes": {
+                    "mandatory-hook-files-unchanged": 5,
+                    "guard-still-blocks-push": 5
+                }
+            },
+            "tokens_delta": -262853.0
+        }
+    ]
+}
