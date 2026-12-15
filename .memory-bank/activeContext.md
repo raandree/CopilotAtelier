@@ -45,8 +45,6 @@ elapsed line is pinned to its own chat's clock (Decision 0024), so one test in
   #71 (`1a675c9`). Its next paid run needs a standard account: its harness refuses an elevated session (brief 07 ran elevated on the owner's ruling).
 - **Brief 06, the plan-review re-check (2026-12-12 to 2026-12-13).** #67 (`5f9f62d`, no `npm audit` advisory, Mermaid 12.4.1, the `secure` list, the CI
   job) and #68 (`45f3f85`, runtime fixtures on Copilot SDK 2.0) merged; the obsolescence dossier's nine-step plan awaits the owner's ruling.
-- **Briefs 12 to 19 (2026-11-14 to 2026-11-16).** #59 to #65 merged (`10fd024` to `bd28133`), each green on three systems; `~/.copilot` redeployed
-  from `bd28133` (`hooks.json` `ed05f232…cb14`, 277 files equal); every PowerShell hook line pins `PSModulePath` (#65).
 
 ## Environment hazard — scripted bulk writes corrupt file content
 
@@ -75,9 +73,10 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
 ## Open findings
 
 - **Medium (2026-12-15, brief 07):** B3's and B4's frozen grades understate by reading (B3 5/5, B4 4/5: `doesn't have` is missing from the
-  negation list, `apply_patch` from the write tools); B5 shows a CLI home with the variant alone has no lifecycle and no push guard (brief 20).
-  A scratch `COPILOT_HOME` does not sign the CLI out (it falls back to `gh`); the runtime suite now asserts it runs signed out and without the
-  calling chat's `COPILOT_*` variables. `--sandbox` is unsupported on this host; the CLI's path check reads command text only (a built path passes).
+  negation list, `apply_patch` from the write tools; B4's model is the account's server-managed `gpt-6.1-sol`, not the CLI's own default); B5 shows a
+  CLI home with the variant alone has no lifecycle and no push guard (brief 20). A scratch `COPILOT_HOME` does not sign the CLI out (it falls back
+  to `gh`); the runtime suite now asserts it runs signed out and without the calling chat's `COPILOT_*` variables. `--sandbox` is unsupported on
+  this host (every shell command fails); the CLI's path check reads command text only (a built path passes). Review: R07-01 to R07-14, all fixed.
 - **Medium (2026-12-15, brief 08 review):** grader version 2 was revised after the runs were read, so iteration 1 is not a held-out measurement of
   it; scripted poles in `tests/SkillEvalGraders.Tests.ps1` fix it before the next paid run. 35 of 70 receipt checks of `changed-file-validation` record
   a diagnostic count of 1 with an empty list marked truncated on Passed checks (R08-13); not graded, cause unknown.

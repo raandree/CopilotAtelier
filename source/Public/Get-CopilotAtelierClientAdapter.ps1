@@ -42,7 +42,8 @@ function Get-CopilotAtelierClientAdapter
             ArtifactSha256 matches the receipt, RuntimeReceiptStatus is Bound
             and VerifiedCase lists the cases the receipt records as passed. The
             result reports RuntimeVerified only when every case the receipt
-            records passed and at least one of them ran on the runtime;
+            records passed and at least one of them is a Runtime case, such as
+            C1 or C2; a behavioral case never raises the claim on its own.
             VerifiedRuntime then names that runtime, and VerifiedClientVersion is
             its version. A receipt with a case that did not pass, such as a C2
             that failed on delegation nothing showed to be bounded, leaves the

@@ -75,6 +75,7 @@ SELECT u.usage_model,
        sum(u.input_tokens)                             AS input_total,
        sum(u.input_tokens) - sum(u.cache_read_tokens)  AS input_fresh,
        sum(u.cache_read_tokens)                        AS cache_read,
+       sum(u.cache_write_tokens)                       AS cache_write,
        sum(u.output_tokens)                            AS output,
        max(u.last_used_at)                             AS last_used
 FROM session_usage u
@@ -83,6 +84,9 @@ WHERE s.repository ILIKE '%RepoName%' OR s.cwd ILIKE '%RepoName%'
 GROUP BY u.usage_model
 ORDER BY input_total DESC
 ```
+
+When the store has no `cache_write_tokens` column, drop that line; cache
+writes are then unrecorded (see the estimate caveats in Step 5).
 
 ## Step 3 — Read the numbers correctly
 
@@ -97,7 +101,8 @@ minus a few tokens.
 | 3 | 90,950 | 89,751 | 407 |
 
 So the two must never be added. Report `input_tokens` as the total context
-billed and `input_tokens - cache_read_tokens` as the fresh, uncached share.
+billed and `input_tokens - cache_read_tokens` as the fresh share, the part not
+read from the cache; it still contains the cache writes below.
 Reporting an 88 M "input" figure without that split is the single most
 misleading thing this Skill can do — most of it is one conversation re-read.
 
@@ -108,7 +113,10 @@ input rate. Measured on 2026-12-15 against the Copilot CLI's
 11,922 cache writes, and 12 tokens neither, and on all 35 runs measured the
 CLI's own AI credits match that split exactly. The session store was not
 compared, so check one session against the CLI's own report before trusting a
-total that includes cache writes.
+total that includes cache writes. When any row gives
+`input_tokens - cache_read_tokens - cache_write_tokens` below zero, that store
+counts cache writes outside `input_tokens`: price `input_tokens -
+cache_read_tokens` at the input rate there instead, and say so.
 
 Other traps:
 

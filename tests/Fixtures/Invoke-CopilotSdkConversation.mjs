@@ -43,11 +43,13 @@
 //   { "op": "writeFile", "path": "...", "content": "..." }
 //   { "op": "removeFile", "path": "..." }
 //   { "op": "disconnect" }
-// Standard output: one JSON object { runtimeVersion, authenticated,
-// inheritedEnvironment, requests, events, steps }. authenticated is the sign-in
-// state the runtime reports once started, or null where the SDK cannot report
-// it; inheritedEnvironment names, without values, every COPILOT_*, GH_*, and
-// GITHUB_* variable this process received, which the runtime inherits.
+// Standard output: one JSON object { runtimeVersion, authStatusAvailable,
+// authenticated, inheritedEnvironment, requests, events, steps }.
+// authStatusAvailable says whether the SDK can report the sign-in state;
+// authenticated is the boolean the runtime reports once started, and null when
+// the SDK cannot report it or the field is missing. inheritedEnvironment names,
+// without values, every COPILOT_*, GH_*, and GITHUB_* variable this process
+// received, which the runtime inherits.
 // Agent loading reports its errors and warnings in session.custom_agents_updated
 // events, which are captured from before the session is created.
 
@@ -233,12 +235,15 @@ let session;
 let sessionOrdinal = 0;
 let runtimeVersion;
 let authenticated = null;
+const authStatusAvailable = typeof client.getAuthStatus === 'function';
 try {
     // The version the runtime reports for itself; a standalone CLI can run a newer build than its file version.
     await client.start();
     runtimeVersion = (await client.getStatus()).version;
-    if (typeof client.getAuthStatus === 'function') {
-        authenticated = Boolean((await client.getAuthStatus()).isAuthenticated);
+    if (authStatusAvailable) {
+        // Only a boolean counts; a missing or renamed field stays null, so it cannot pass for signed out.
+        const status = await client.getAuthStatus();
+        authenticated = typeof status?.isAuthenticated === 'boolean' ? status.isAuthenticated : null;
     }
     for (const [index, step] of steps.entries()) {
         currentStep = index;
@@ -346,10 +351,10 @@ try {
         await new Promise((resolve) => setTimeout(resolve, 500));
         stepResults.push(result);
     }
-    process.stdout.write(JSON.stringify({ runtimeVersion, authenticated, inheritedEnvironment, requests, events, steps: stepResults }));
+    process.stdout.write(JSON.stringify({ runtimeVersion, authStatusAvailable, authenticated, inheritedEnvironment, requests, events, steps: stepResults }));
 } catch (error) {
     console.error(error?.stack ?? String(error));
-    process.stdout.write(JSON.stringify({ runtimeVersion, authenticated, inheritedEnvironment, requests, events, steps: stepResults, failure: String(error?.message ?? error) }));
+    process.stdout.write(JSON.stringify({ runtimeVersion, authStatusAvailable, authenticated, inheritedEnvironment, requests, events, steps: stepResults, failure: String(error?.message ?? error) }));
     exitCode = 1;
 } finally {
     if (session) {

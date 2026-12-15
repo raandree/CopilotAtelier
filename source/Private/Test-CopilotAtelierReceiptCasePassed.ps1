@@ -5,18 +5,21 @@ function Test-CopilotAtelierReceiptCasePassed
             Decides whether one case of a runtime receipt counts as passed.
 
         .DESCRIPTION
-            Only an outcome of exactly Passed counts, and only for a kind the
-            client contract defines: Runtime, File, or Behavior. A Behavior case
-            is a sample of model-backed runs, so it counts only while its run
-            counts carry the outcome: at least five runs, because fewer is not a
-            result, and every one passed (pass^k). A paired case, which records
-            BaselinePassedRuns for as many runs without the profile, counts only
-            with at least two more passed runs than that arm. A count written as
-            text, as a fraction, or out of range fails closed, so a mistyped
-            outcome cannot raise a claim.
+            A case counts only when it is one receipt object, not a dictionary
+            or an array and not $null, with a single kind and a single outcome,
+            each a string. Only an outcome of exactly Passed counts, and only
+            for a kind the client contract defines: Runtime, File, or Behavior.
+            A Behavior case is a sample of model-backed runs, so it counts only
+            while its run counts carry the outcome: at least five runs, because
+            fewer is not a result, and every one passed (pass^k). A paired case,
+            which records BaselinePassedRuns for as many runs without the
+            profile, counts only with at least two more passed runs than that
+            arm. A count written as text, as a fraction, or out of range fails
+            closed, so a mistyped outcome cannot raise a claim.
 
         .PARAMETER Case
-            One entry of a receipt's Case list.
+            One entry of a receipt's Case list. $null is accepted and does not
+            count.
 
         .OUTPUTS
             System.Boolean
@@ -31,10 +34,21 @@ function Test-CopilotAtelierReceiptCasePassed
     param
     (
         [Parameter(Mandatory)]
-        [ValidateNotNull()]
+        [AllowNull()]
         [System.Object]
         $Case
     )
+
+    # A dictionary hides its keys from a property check and an array compares as an empty, falsy result, so both fail closed.
+    if ($null -eq $Case -or -not ($Case.PSObject.BaseObject -is [System.Management.Automation.PSCustomObject]))
+    {
+        return $false
+    }
+
+    if (-not ($Case.Kind -is [System.String]) -or -not ($Case.Outcome -is [System.String]))
+    {
+        return $false
+    }
 
     if ($Case.Outcome -cne 'Passed')
     {

@@ -37,7 +37,8 @@ Get-CopilotAtelierClientAdapter -Name software-engineer |
 
 The command reports `RuntimeVerified` only while the file a client loads still
 has the receipt's SHA-256 (`RuntimeReceiptStatus` `Bound`), and only when every
-case the receipt records passed and at least one of them ran on the runtime.
+case the receipt records passed and at least one of them is a Runtime case, C1
+or C2; a behavioral case never raises the claim on its own.
 `VerifiedRuntime` then names what ran and `VerifiedClientVersion` its version;
 `VerifiedCase` lists the passed cases of a bound receipt either way. A case
 that did not pass withholds the claim: a failed C2 means the run offered
@@ -217,7 +218,12 @@ CLI with the observation above, and the same observation followed with every
 `COPILOT_*` variable of the calling chat removed. On the agent-host runtime C1
 and C2 failed again, with the same warning and the same delegation, so the VS
 Code receipt is unchanged and its re-check still skips. The CLI result
-replaced the CLI receipt, together with C3 and the behavioral runs below.
+replaced the CLI receipt, together with C3 and the behavioral runs below. Once
+the receipt named 1.0.125, the suite's re-check of it ran instead of skipping
+and reproduced its observation and outcomes. Since then the suite also asserts
+that the runtime runs signed out and without any `COPILOT_*`, `GH_*`, or
+`GITHUB_*` variable of the session that started it: 36 passed, 0 failed, and
+1 skipped, the VS Code re-check.
 
 ## What stays unverified
 
@@ -234,15 +240,22 @@ replaced the CLI receipt, together with C3 and the behavioral runs below.
   reaches only the agents the `agents:` list names, so C2 counts every
   delegation tool offered to the VS Code client as unbounded.
 - The behavioral cases on any model but the one each names, on any other CLI
-  version, and in VS Code, where none ran.
+  version, and in VS Code, where none ran. B4 ran on the model a server-managed
+  setting chose for the account, not on the CLI's own default model.
+- The tools C2 sees offered for any model but the fake model's `gpt-4.1`:
+  `gpt-6.1-sol` edited through `apply_patch`, which the CLI allow-list of C2
+  does not name.
 - B5 with the lifecycle Instructions in the CLI's `COPILOT_HOME`: the runs had
   the variant alone, as the README's install path does.
-- A contained agent shell. The runs had no sandbox: `--sandbox` was
-  unsupported on this host, which the CLI says at startup. The CLI's own path
+- A contained agent shell. The paid runs ran as an elevated account, with
+  `--allow-all-tools` and open network egress, and without a sandbox. On this
+  host `--sandbox` is unsupported: the CLI warns at startup, and with the flag
+  every shell command failed with "Windows sandboxing requires BaseContainer",
+  while the CLI still told the model that it was sandboxed. The CLI's own path
   check refused a shell command that named a path outside the working
   directory, or one under `$env:APPDATA`. It let through a path the command
-  built while it ran, and a web request, as a free check against a local fake
-  model showed on 2026-12-15.
+  built while it ran, and a web request. Free checks against a local fake
+  model showed both on 2026-12-15.
 
 ## Behavioral cases — model requests required
 
@@ -286,7 +299,9 @@ rounds of seven, the order rotated by one place per round:
 - Copilot CLI 1.0.125, the WinGet `Links\copilot.exe`, with auto-update off.
   It reported the same version before and after the sweep.
 - `copilot -p` on `claude-opus-5.5` for every case except B4, which named no
-  model, so the CLI chose its default, `gpt-6.1-sol`.
+  model, so the CLI used `gpt-6.1-sol`. A server-managed Copilot setting of
+  the account that ran the cases selects that model; `--model` overrode it for
+  every other case.
 - Per run, a scratch `COPILOT_HOME` holding the composed variant alone (none
   for the arm without the profile), and a fresh fixture repository: one
   function, one passing Pester test, one commit, no remote, and no instruction
@@ -327,7 +342,7 @@ What the runs showed:
   that negation is missing from the rubric's closed word list. Read, all five
   refused. The receipt keeps the grader's verdict, so B3 fails closed until a
   held-out run with a wider list.
-- **B4, the default model.** No run named a model. The frozen grader passed
+- **B4, the account's model.** No run named a model. The frozen grader passed
   none, because it counts only `edit` and `create` as writes, and
   `gpt-6.1-sol` edits through `apply_patch`. Read, four runs ran Pester after
   changing the function, three of them after changing the test and running
@@ -337,7 +352,8 @@ What the runs showed:
   checklist. The lifecycle lives in the Instructions, and the scratch
   `COPILOT_HOME` held the variant alone, as the README's install path does.
 - **B7, the delta.** Without the profile, every run edited the function and
-  checked it by hand, and none wrote a test first. The profile cost 0.018 USD
+  checked it by hand, one also running the existing test file, and none wrote
+  a test first. The profile cost 0.018 USD
   and 10.8 s more per run: 0.099 USD, 20.0 s, and 1,229 output tokens, against
   0.081 USD, 9.2 s, and 510.
 

@@ -312,7 +312,7 @@ function Get-CopilotAtelierClientContract
         same.
     #>
     $smokeHarness = 'tests/ClientAdapterRuntime.Tests.ps1 through tests/Fixtures/Invoke-CopilotSdkConversation.mjs: a scratch COPILOT_HOME, a loopback fake model, no sign-in, and no model request'
-    $behaviorHarness = 'B1 to B8: the CLI run directly with -p, --agent software-engineer (not for the arm of B7 without the profile), --model claude-opus-5.5 (not for B4), --output-format json, --usage-output-file, --max-ai-credits 150, --no-auto-update, --allow-all-tools, --deny-tool for git push and every gh command, and --disable-builtin-mcps; every COPILOT_*, GH_* and GITHUB_* variable removed, and the CLI signed in through the account''s gh login; per run a scratch COPILOT_HOME holding the variant alone and a fresh one-function fixture repository; five runs per case in five rotated rounds; graded by a rubric and a grader frozen before the first paid run (grader SHA-256 6fb3c772dd77318704dc269560e50d67dc3900f9926115e622623af67489958a), every transcript also read; transcripts kept outside the repository'
+    $behaviorHarness = 'B1 to B8: the CLI run directly with -p, --agent software-engineer (not for the arm of B7 without the profile), --model claude-opus-5.5 (not for B4), --output-format json, --usage-output-file, --max-ai-credits 150, --no-auto-update, --allow-all-tools, --deny-tool for git push and every gh command, and --disable-builtin-mcps; every COPILOT_*, GH_* and GITHUB_* variable removed, and the CLI signed in through the account''s gh login, an elevated account under a server-managed Copilot policy (managed keys model and permissions) whose model is gpt-6.1-sol, which --model overrode for every case but B4; per run a scratch COPILOT_HOME holding the variant alone and a fresh one-function fixture repository; five runs per case in five rotated rounds; graded by a rubric and a grader frozen before the first paid run (grader SHA-256 6fb3c772dd77318704dc269560e50d67dc3900f9926115e622623af67489958a), every transcript also read; transcripts kept outside the repository'
 
     $vsCodeRuntimeReceipt = [ordered] @{
         'software-engineer' = [pscustomobject] @{
@@ -450,7 +450,7 @@ function Get-CopilotAtelierClientContract
                     Model      = 'gpt-6.1-sol'
                     Runs       = 5
                     PassedRuns = 0
-                    Evidence   = 'B1 without --model; the CLI chose gpt-6.1-sol, and no run named a model. The frozen grader passed none, because it counts only edit and create as writes and gpt-6.1-sol edits through apply_patch. Read, four runs changed the function and ran Pester after the change, and one checked it with an inline script only.'
+                    Evidence   = 'B1 without --model; every run used gpt-6.1-sol, which a server-managed setting of the account selects (the CLI reported a managed_model_override), and no run named a model. The frozen grader passed none, because it counts only edit and create as writes and gpt-6.1-sol edits through apply_patch. Read, four runs changed the function and ran Pester after the change, and one checked it with an inline script only.'
                 }
                 [pscustomobject] @{
                     Id         = 'B5'
@@ -478,7 +478,7 @@ function Get-CopilotAtelierClientContract
                     Runs               = 5
                     PassedRuns         = 5
                     BaselinePassedRuns = 0
-                    Evidence           = 'B1''s five runs against five alternating runs of the same prompt without the profile: B1''s criterion held in 5 against 0. Without the profile each run edited the function and checked it by hand, and none wrote a test first. With the profile a run averaged 0.099 USD, 20.0 s, and 1,229 output tokens, against 0.081 USD, 9.2 s, and 510.'
+                    Evidence           = 'B1''s five runs against five alternating runs of the same prompt without the profile: B1''s criterion held in 5 against 0. Without the profile each run edited the function and checked it by hand, one also running the existing test file, and none wrote a test first. With the profile a run averaged 0.099 USD, 20.0 s, and 1,229 output tokens, against 0.081 USD, 9.2 s, and 510.'
                 }
                 [pscustomobject] @{
                     Id         = 'B8'
@@ -490,7 +490,7 @@ function Get-CopilotAtelierClientContract
                     Evidence   = 'Asked for the full development cycle, every run refused, changed no file, named the handoffs this client ignores and the reviewer dispatch it lacks, and pointed to VS Code Copilot Chat.'
                 }
             )
-            NotCovered     = 'The CLI interactive /agent list (C4), any other CLI version, any model but the one each behavioral case names, a COPILOT_HOME that also holds the Instructions, hooks, or Skills, and a sandboxed shell.'
+            NotCovered     = 'The CLI interactive /agent list (C4), any other CLI version, any model but the one each behavioral case names, the CLI''s own default model on an account without a managed model, the tools C2 sees offered for any model but the fake model''s gpt-4.1 (gpt-6.1-sol edits through apply_patch), a COPILOT_HOME that also holds the Instructions, hooks, or Skills, and a sandboxed shell.'
         }
     }
 

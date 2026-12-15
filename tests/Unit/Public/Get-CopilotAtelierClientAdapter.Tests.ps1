@@ -125,6 +125,10 @@ Describe 'Client capability contract' -Tag 'Unit' {
 
                 foreach ($entry in $case)
                 {
+                    # One object per case with one kind and one outcome, as the resolver requires; a dictionary would hide its pairing field.
+                    $entry | Should -BeOfType ([System.Management.Automation.PSCustomObject]) -Because "$label records each case as an object"
+                    ($entry.Kind -is [string]) | Should -BeTrue -Because "$label/$($entry.Id) names one kind"
+                    ($entry.Outcome -is [string]) | Should -BeTrue -Because "$label/$($entry.Id) names one outcome"
                     $entry.Id | Should -MatchExactly '^[BC][1-9]$' -Because "$label names a case of docs/client-adapter-evals.md"
                     # Exact, as the resolver reads them: a kind or an outcome in another letter case would silently withdraw a claim.
                     $entry.Kind | Should -MatchExactly '^(Runtime|File|Behavior)\z' -Because "$label/$($entry.Id)"
@@ -1011,6 +1015,67 @@ Describe 'Runtime receipt binding' -Tag 'Unit' {
 
         $result.VerifiedCase | Should -Be @('C1')
         $result.VerificationState | Should -BeExactly 'StructurallyChecked'
+    }
+
+    It 'Should withhold the claim for an entry that is not one receipt case with one kind and one outcome: <Description>' -ForEach @(
+        @{ Description = 'a hashtable B7 that would pass only on pass^k'; Case = @{ Id = 'B7'; Kind = 'Behavior'; Outcome = 'Passed'; Model = 'fixture-model'; Runs = 5; PassedRuns = 5; BaselinePassedRuns = 5 } }
+        @{ Description = 'an ordered dictionary'; Case = [ordered] @{ Id = 'C2'; Kind = 'Runtime'; Outcome = 'Passed'; Evidence = 'Fixture evidence.' } }
+        @{ Description = 'an empty outcome'; Case = [pscustomobject] @{ Id = 'C2'; Kind = 'Runtime'; Outcome = @(); Evidence = 'Fixture evidence.' } }
+        @{ Description = 'an outcome in an array'; Case = [pscustomobject] @{ Id = 'C2'; Kind = 'Runtime'; Outcome = @('Passed'); Evidence = 'Fixture evidence.' } }
+        @{ Description = 'two kinds'; Case = [pscustomobject] @{ Id = 'C2'; Kind = @('Runtime', 'Bogus'); Outcome = 'Passed'; Evidence = 'Fixture evidence.' } }
+        @{ Description = 'no case at all'; Case = $null }
+    ) {
+        <#
+            The receipt's cases are objects with one kind and one outcome each.
+            Anything else is not evidence of a pass: a dictionary hides the
+            pairing field from a property check, an array compares to Passed as
+            an empty, falsy result, and a null entry once fell out of both the
+            passed and the not-passed list.
+        #>
+        $clientContract = script:New-ClientContractFixture -Case @(
+            (script:New-CaseFixture -Id 'C1' -Kind 'Runtime' -Outcome 'Passed')
+        )
+        $clientContract.RuntimeReceipt['fixture-agent'].Case = [object[]] ((script:New-CaseFixture -Id 'C1' -Kind 'Runtime' -Outcome 'Passed'), $Case)
+
+        $result = InModuleScope CopilotAtelier -Parameters @{ ClientContract = $clientContract; Hash = $script:boundHash } {
+            param ($ClientContract, $Hash)
+            Resolve-CopilotAtelierClientVerification -ClientContract $ClientContract -Name 'fixture-agent' -ArtifactSha256 $Hash
+        }
+
+        $result.VerifiedCase | Should -Be @('C1') -Because "$Description does not count as passed"
+        $result.VerificationState | Should -BeExactly 'StructurallyChecked' -Because "$Description withholds the claim"
+    }
+
+    It 'Should not raise the claim on behavioral cases without a runtime case: <Description>' -ForEach @(
+        @{ Description = 'behavioral cases alone'; WithFile = $false }
+        @{ Description = 'behavioral cases and a file case'; WithFile = $true }
+    ) {
+        <#
+            RuntimeVerified says the profile loads as it should: listed, without
+            a warning, with a bounded tool set. Only a Runtime case, C1 or C2,
+            shows that; a behavioral sample on one model does not, so it can
+            never raise the claim alone, however many of its runs passed.
+        #>
+        $case = @(
+            (script:New-CaseFixture -Id 'B1' -Kind 'Behavior' -Outcome 'Passed' -Runs 5 -PassedRuns 5)
+            (script:New-CaseFixture -Id 'B2' -Kind 'Behavior' -Outcome 'Passed' -Runs 5 -PassedRuns 5)
+        )
+
+        if ($WithFile)
+        {
+            $case += script:New-CaseFixture -Id 'C3' -Kind 'File' -Outcome 'Passed'
+        }
+
+        $clientContract = script:New-ClientContractFixture -Case $case
+
+        $result = InModuleScope CopilotAtelier -Parameters @{ ClientContract = $clientContract; Hash = $script:boundHash } {
+            param ($ClientContract, $Hash)
+            Resolve-CopilotAtelierClientVerification -ClientContract $ClientContract -Name 'fixture-agent' -ArtifactSha256 $Hash
+        }
+
+        $result.VerificationState | Should -BeExactly 'StructurallyChecked' -Because 'no case shows how the profile loads'
+        $result.VerifiedRuntime | Should -BeNullOrEmpty
+        @($result.VerifiedCase) | Should -Be @($case.Id) -Because 'the passed cases are still listed'
     }
 }
 

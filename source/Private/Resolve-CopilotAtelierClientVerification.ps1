@@ -13,9 +13,11 @@ function Resolve-CopilotAtelierClientVerification
 
             While the hash matches, the receipt is bound. The cases it records
             as passed are verified, and when every case it records passed and at
-            least one of them ran on the runtime, the state is RuntimeVerified at
-            the runtime version the receipt names, and VerifiedRuntime names that
-            runtime. A case that did not pass, such as a C2 that failed because
+            least one of them is a Runtime case, such as C1 or C2, the state is
+            RuntimeVerified at the runtime version the receipt names, and
+            VerifiedRuntime names that runtime. A Behavior case, a sample of
+            model-backed runs, never raises the claim on its own: it shows what
+            one model did, not how the profile loads. A case that did not pass, such as a C2 that failed because
             the run offered delegation nothing showed to be bounded, withholds
             the claim: the state stays the client contract's own, VerifiedCase
             still lists the cases that passed, and the bound receipt records
@@ -112,11 +114,24 @@ function Resolve-CopilotAtelierClientVerification
         }
     }
 
-    $passedCase = @($receipt.Case | Where-Object -FilterScript { Test-CopilotAtelierReceiptCasePassed -Case $_ })
-    $notPassedCase = @($receipt.Case | Where-Object -FilterScript { -not (Test-CopilotAtelierReceiptCasePassed -Case $_) })
+    # One pass over every entry: a case lands in exactly one of the two lists, so nothing it does can drop it from both.
+    $passedCase = [System.Collections.Generic.List[System.Object]]::new()
+    $notPassedCount = 0
+
+    foreach ($case in @($receipt.Case))
+    {
+        if (Test-CopilotAtelierReceiptCasePassed -Case $case)
+        {
+            $passedCase.Add($case)
+        }
+        else
+        {
+            $notPassedCount++
+        }
+    }
 
     # Any case that did not pass, a failed C2 above all, withholds the claim that the other cases would raise.
-    $isRuntimeVerified = $notPassedCase.Count -eq 0 -and
+    $isRuntimeVerified = $notPassedCount -eq 0 -and
         @($passedCase | Where-Object -FilterScript { $_.Kind -ceq 'Runtime' }).Count -gt 0
 
     return [pscustomobject] @{

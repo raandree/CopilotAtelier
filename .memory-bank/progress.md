@@ -22,7 +22,7 @@ pre-release is `6.2.0-preview0015`, which CI published from #71 (`1a675c9`, run 
 - **2026-12-15**: Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant (`software-engineer`, owner's yes, no cap, owner's
   rulings on model, plan, account, and home), on `ai/adapter-behavior-evals`, not pushed. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
   pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5
-  (wording), B4 0/5 (default `gpt-6.1-sol` edits through `apply_patch`), B5 0/5 (no lifecycle without the Instructions). New `Behavior` receipt kind.
+  (wording), B4 0/5 (`gpt-6.1-sol`, the account's server-managed model, edits through `apply_patch`), B5 0/5 (no lifecycle without the Instructions). New `Behavior` receipt kind.
 - **2026-12-13 to 2026-12-15**: Brief 08, the paid evals of `reviewed-learning-inbox` and `changed-file-validation` (16.99 USD), its
   concerns addressed after an independent review (Fail; R08-01 to R08-15) with grader version 2 (user outcomes 15/15 against 10/15 and
   30/30 against 27/30), the harness versioned in `tools/skill-evals`, and the six PS 5.1 failures (KB5143580) fixed test-only; merged
@@ -73,9 +73,9 @@ pre-release is `6.2.0-preview0015`, which CI published from #71 (`1a675c9`, run 
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- Brief 07's follow-ups (report `07-adapter-behavior-evals.report.md`): a held-out rerun of B3 and B4 with the grader's word list and
-  write tools widened (`doesn't have`, `apply_patch`) and frozen first; B5 either with the Instructions in the CLI's `COPILOT_HOME` or the
-  README's install path amended; C4 in an interactive terminal; the VS Code receipt again on runtime 1.0.125-1 (its outcomes held).
+- Brief 20 (handoff folder) carries brief 07's follow-ups: a Copilot CLI home with the Instructions and the push guard (B5), and a held-out
+  rerun of B3 and B4 with the grader's word list and write tools widened and frozen first. Still open beside it: C4 in an interactive
+  terminal, and the VS Code receipt again on runtime 1.0.125-1 (its outcomes held).
 - Rule on the nine-step plan of the research dossier of 2026-11-11 (`investigation-customization-obsolescence-risk.md`); its step 1, the hook backstop, holds
   since #68 and the guard's denial of a live push on 2026-12-12.
 - Probe VS Code Local's hook input for the Skill and file tools (tool names, payload, `matcher`) before

@@ -471,17 +471,21 @@ Describe 'Client adapter smoke cases for <Client>' -Tag 'Integration' -ForEach $
 
         It 'runs signed out, so no case can make a model request to GitHub' {
             # A scratch COPILOT_HOME alone does not sign the runtime out: without a token it falls back to the gh login.
-            if ($null -eq $script:run.authenticated)
+            $script:run.PSObject.Properties.Name | Should -Contain 'authStatusAvailable' -Because 'the fixture reports whether it can read the sign-in state'
+
+            if (-not $script:run.authStatusAvailable)
             {
                 Set-ItResult -Skipped -Because 'this Copilot SDK cannot report the sign-in state'
                 return
             }
 
-            $script:run.authenticated | Should -Be $false -Because 'the cases are model-free only while the runtime is signed out'
+            $script:run.authenticated | Should -BeOfType ([bool]) -Because 'the SDK can report the sign-in state, so a missing or renamed field must not pass as signed out'
+            $script:run.authenticated | Should -BeFalse -Because 'the cases are model-free only while the runtime is signed out'
         }
 
         It 'starts the runtime without a COPILOT, GH, or GITHUB variable of the calling session' {
             # A shell in a VS Code chat carries that chat's own COPILOT_* variables, its session ID among them.
+            $script:run.PSObject.Properties.Name | Should -Contain 'inheritedEnvironment' -Because 'the fixture reports what it inherited'
             @($script:run.inheritedEnvironment) |
                 Should -BeNullOrEmpty -Because 'a receipt must not depend on the session the suite was started from'
         }

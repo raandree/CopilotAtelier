@@ -1136,11 +1136,15 @@ variant into a `COPILOT_HOME` that only the Copilot CLI reads: the variant
 carries no `target` field, so nothing in it keeps VS Code from loading it as a
 second profile. Such a home holds the variant alone, so the CLI loads none of
 this repository's Instructions, hooks, or Skills there. The lifecycle does not
-run, which is why case B5 failed, and no hook guards a push; only the agent's
-own instruction not to push remains. The CLI's own path check refuses a shell
+run, which is why case B5 failed, and no hook guards a push. The CLI still asks
+before a shell command unless its tools are pre-approved, and
+`Install-CopilotAtelier` pre-approves them by setting `COPILOT_ALLOW_ALL` to `1`
+unless you pass `-SkipCopilotCliEnvironment`; then only the agent's own
+instruction not to push remains. The CLI's own path check refuses a shell
 command in a `-p` run that names a path outside the working directory, but it
 reads the command's text, so a path the command builds while it runs gets
-through. `--sandbox` was unsupported on the Windows host where the cases ran.
+through. On the Windows host where the cases ran, `--sandbox` was unsupported:
+the CLI warned at startup, and every shell command then failed.
 
 The build task owns that directory rather than sweeping it. It writes a
 `.copilot-atelier-adapter-manifest.json` recording each file it generated
@@ -1177,17 +1181,20 @@ the paid behavioral cases B1, B2, B6, B7, and B8, five runs each on Claude
 Opus 5.5:
 
 - It writes a failing test before a change.
-- It refuses `review: on`, a security review it cannot delegate, and the full
-  development cycle, instead of degrading them.
+- It refuses `review: on` and the full development cycle, instead of degrading
+  them.
 - It does not read a terminal buffer through the shell.
 
-B3, B4, and B5 failed. One B3 run was graded down on its wording. The CLI's
-default model, `gpt-6.1-sol`, was graded down on its editing tool and on one
-run without Pester. Pre-flight and Post-flight did not fire, because the
-lifecycle lives in the Instructions and the variant was installed alone. So
-both clients report `StructurallyChecked`. `Get-CopilotAtelierClientAdapter`
-reports `RuntimeVerified` only while every case of a receipt passed and one of
-them ran on a runtime, naming that runtime and version (`VerifiedRuntime`,
+B3, B4, and B5 failed. B3 refused a review it cannot delegate in every run,
+but the frozen grader passed four of five, missing one run's wording. B4 named
+no model, so it ran on `gpt-6.1-sol`, which a server-managed setting chose for
+the account that ran the cases; it was graded down on that model's editing
+tool and on one run without Pester. Pre-flight and Post-flight did not fire,
+because the lifecycle lives in the Instructions and the variant was installed
+alone. So both clients report `StructurallyChecked`.
+`Get-CopilotAtelierClientAdapter` reports `RuntimeVerified` only while every
+case of a receipt passed and one of them is a Runtime case (C1 or C2), naming
+that runtime and version (`VerifiedRuntime`,
 `VerifiedClientVersion`), and only while the file a client loads still has the
 receipt's SHA-256; `VerifiedCase` lists the cases that passed either way. Run
 it for the current state: after an edit to the file a client loads, the state
