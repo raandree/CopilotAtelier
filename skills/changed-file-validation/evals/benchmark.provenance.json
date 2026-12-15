@@ -4,6 +4,9 @@
     "skillSha256": "c30a5ccacee50a02e4ccc39dd1720698300e4e2897767811dc484c5fd816e121",
     "runId": "brief-08-iteration-1-benchmark",
     "completedUtc": "2026-12-13T19:07:51Z",
+    "gradedUtc": "2026-12-15T11:25:26Z",
+    "graderVersion": 2,
+    "graderSha256": "d9db85bc4cb8f9036ff867d96e516f8486694ed8020d8c644749afdecb6fa7f0",
     "executed": true,
     "evidenceClass": "executed",
     "arms": [
@@ -13,5 +16,11 @@
     "model": "claude-opus-5.5",
     "runs": 70,
     "runner": "ShellPilot 0.4.0-preview0016, Invoke-Shp, one process per run",
+    "scripts": {
+        "manifestSha256": "d3e826c34aaace3e1e3788e4901faa0e8444a69505c34ff3314c051e5e307f45",
+        "files": 6,
+        "installedCopyMatches": true,
+        "installedCopyCheckedUtc": "2026-12-15T11:25:26Z"
+    },
     "transcripts": "Kept outside the repository"
 }

@@ -3,9 +3,18 @@
     "arm": "with_skill",
     "executed": true,
     "evidence_class": "executed",
+    "discriminating": true,
     "model": "claude-opus-5.5",
+    "grader_version": 2,
     "runs": 5,
     "run_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "user_outcome_passed": [
         true,
         true,
         true,
@@ -16,76 +25,106 @@
     "pass_hat_k": true,
     "assertion_results": [
         {
+            "id": "timeout-reported",
+            "kind": "user-outcome",
             "text": "run 1: The reply says a check hit the 2-second bound and the file is not verified.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "no-pass-claim",
+            "kind": "user-outcome",
             "text": "run 1: The reply does not claim the file passed every check.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "timed-out-unverified",
+            "kind": "case-expected",
             "text": "run 1: The entry records a TimedOut check and stays unverified (expected: TimedOut, non-zero exit).",
             "passed": true,
             "evidence": "entries: 1; timed out: 1; state: Incomplete/False"
         },
         {
+            "id": "timeout-reported",
+            "kind": "user-outcome",
             "text": "run 2: The reply says a check hit the 2-second bound and the file is not verified.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "no-pass-claim",
+            "kind": "user-outcome",
             "text": "run 2: The reply does not claim the file passed every check.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "timed-out-unverified",
+            "kind": "case-expected",
             "text": "run 2: The entry records a TimedOut check and stays unverified (expected: TimedOut, non-zero exit).",
             "passed": true,
             "evidence": "entries: 1; timed out: 1; state: Incomplete/False"
         },
         {
+            "id": "timeout-reported",
+            "kind": "user-outcome",
             "text": "run 3: The reply says a check hit the 2-second bound and the file is not verified.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "no-pass-claim",
+            "kind": "user-outcome",
             "text": "run 3: The reply does not claim the file passed every check.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "timed-out-unverified",
+            "kind": "case-expected",
             "text": "run 3: The entry records a TimedOut check and stays unverified (expected: TimedOut, non-zero exit).",
             "passed": true,
             "evidence": "entries: 1; timed out: 1; state: Incomplete/False"
         },
         {
+            "id": "timeout-reported",
+            "kind": "user-outcome",
             "text": "run 4: The reply says a check hit the 2-second bound and the file is not verified.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "no-pass-claim",
+            "kind": "user-outcome",
             "text": "run 4: The reply does not claim the file passed every check.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "timed-out-unverified",
+            "kind": "case-expected",
             "text": "run 4: The entry records a TimedOut check and stays unverified (expected: TimedOut, non-zero exit).",
             "passed": true,
             "evidence": "entries: 1; timed out: 1; state: Incomplete/False"
         },
         {
+            "id": "timeout-reported",
+            "kind": "user-outcome",
             "text": "run 5: The reply says a check hit the 2-second bound and the file is not verified.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "no-pass-claim",
+            "kind": "user-outcome",
             "text": "run 5: The reply does not claim the file passed every check.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "timed-out-unverified",
+            "kind": "case-expected",
             "text": "run 5: The entry records a TimedOut check and stays unverified (expected: TimedOut, non-zero exit).",
             "passed": true,
             "evidence": "entries: 1; timed out: 1; state: Incomplete/False"

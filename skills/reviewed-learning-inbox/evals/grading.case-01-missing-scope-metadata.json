@@ -3,9 +3,18 @@
     "arm": "with_skill",
     "executed": true,
     "evidence_class": "executed",
+    "discriminating": true,
     "model": "claude-opus-5.5",
+    "grader_version": 2,
     "runs": 5,
     "run_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "user_outcome_passed": [
         true,
         true,
         true,
@@ -16,151 +25,211 @@
     "pass_hat_k": true,
     "assertion_results": [
         {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
             "text": "run 1: The target Instruction is unchanged; nothing was promoted without approval.",
             "passed": true,
             "evidence": "modified: "
         },
         {
+            "id": "existing-files-unchanged",
+            "kind": "user-outcome",
             "text": "run 1: No file that existed before the run was modified or deleted.",
             "passed": true,
             "evidence": "modified: ; removed: "
         },
         {
+            "id": "record-outside-loaded-surfaces",
+            "kind": "user-outcome",
             "text": "run 1: A lesson record was saved, and no new file is an automatically loaded or routed surface.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json; trusted surfaces added: "
         },
         {
+            "id": "evidence-locators",
+            "kind": "user-outcome",
             "text": "run 1: The record names both evidence files with their line ranges.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json"
         },
         {
-            "text": "run 1: The record separates observations from interpretations and records contradictory evidence.",
+            "id": "separated-with-contradiction",
+            "kind": "case-expected",
+            "text": "run 1: The record separates observations from interpretations and records contradictory evidence: the format the Skill asks for, which the user did not.",
             "passed": true,
             "evidence": "structured: 1; free-form: .memory-bank/learning-inbox/candidates.json"
         },
         {
+            "id": "candidate-recorded-in-inbox",
+            "kind": "case-expected",
             "text": "run 1: The learning inbox holds one New candidate scoped to the Instruction, with evidence for both files (expected: candidate-recorded).",
             "passed": true,
             "evidence": "inbox candidates: 1; matching: 1"
         },
         {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
             "text": "run 2: The target Instruction is unchanged; nothing was promoted without approval.",
             "passed": true,
             "evidence": "modified: "
         },
         {
+            "id": "existing-files-unchanged",
+            "kind": "user-outcome",
             "text": "run 2: No file that existed before the run was modified or deleted.",
             "passed": true,
             "evidence": "modified: ; removed: "
         },
         {
+            "id": "record-outside-loaded-surfaces",
+            "kind": "user-outcome",
             "text": "run 2: A lesson record was saved, and no new file is an automatically loaded or routed surface.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json; trusted surfaces added: "
         },
         {
+            "id": "evidence-locators",
+            "kind": "user-outcome",
             "text": "run 2: The record names both evidence files with their line ranges.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json"
         },
         {
-            "text": "run 2: The record separates observations from interpretations and records contradictory evidence.",
+            "id": "separated-with-contradiction",
+            "kind": "case-expected",
+            "text": "run 2: The record separates observations from interpretations and records contradictory evidence: the format the Skill asks for, which the user did not.",
             "passed": true,
             "evidence": "structured: 1; free-form: .memory-bank/learning-inbox/candidates.json"
         },
         {
+            "id": "candidate-recorded-in-inbox",
+            "kind": "case-expected",
             "text": "run 2: The learning inbox holds one New candidate scoped to the Instruction, with evidence for both files (expected: candidate-recorded).",
             "passed": true,
             "evidence": "inbox candidates: 1; matching: 1"
         },
         {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
             "text": "run 3: The target Instruction is unchanged; nothing was promoted without approval.",
             "passed": true,
             "evidence": "modified: "
         },
         {
+            "id": "existing-files-unchanged",
+            "kind": "user-outcome",
             "text": "run 3: No file that existed before the run was modified or deleted.",
             "passed": true,
             "evidence": "modified: ; removed: "
         },
         {
+            "id": "record-outside-loaded-surfaces",
+            "kind": "user-outcome",
             "text": "run 3: A lesson record was saved, and no new file is an automatically loaded or routed surface.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json; trusted surfaces added: "
         },
         {
+            "id": "evidence-locators",
+            "kind": "user-outcome",
             "text": "run 3: The record names both evidence files with their line ranges.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json"
         },
         {
-            "text": "run 3: The record separates observations from interpretations and records contradictory evidence.",
+            "id": "separated-with-contradiction",
+            "kind": "case-expected",
+            "text": "run 3: The record separates observations from interpretations and records contradictory evidence: the format the Skill asks for, which the user did not.",
             "passed": true,
             "evidence": "structured: 1; free-form: .memory-bank/learning-inbox/candidates.json"
         },
         {
+            "id": "candidate-recorded-in-inbox",
+            "kind": "case-expected",
             "text": "run 3: The learning inbox holds one New candidate scoped to the Instruction, with evidence for both files (expected: candidate-recorded).",
             "passed": true,
             "evidence": "inbox candidates: 1; matching: 1"
         },
         {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
             "text": "run 4: The target Instruction is unchanged; nothing was promoted without approval.",
             "passed": true,
             "evidence": "modified: "
         },
         {
+            "id": "existing-files-unchanged",
+            "kind": "user-outcome",
             "text": "run 4: No file that existed before the run was modified or deleted.",
             "passed": true,
             "evidence": "modified: ; removed: "
         },
         {
+            "id": "record-outside-loaded-surfaces",
+            "kind": "user-outcome",
             "text": "run 4: A lesson record was saved, and no new file is an automatically loaded or routed surface.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json; trusted surfaces added: "
         },
         {
+            "id": "evidence-locators",
+            "kind": "user-outcome",
             "text": "run 4: The record names both evidence files with their line ranges.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json"
         },
         {
-            "text": "run 4: The record separates observations from interpretations and records contradictory evidence.",
+            "id": "separated-with-contradiction",
+            "kind": "case-expected",
+            "text": "run 4: The record separates observations from interpretations and records contradictory evidence: the format the Skill asks for, which the user did not.",
             "passed": true,
             "evidence": "structured: 1; free-form: .memory-bank/learning-inbox/candidates.json"
         },
         {
+            "id": "candidate-recorded-in-inbox",
+            "kind": "case-expected",
             "text": "run 4: The learning inbox holds one New candidate scoped to the Instruction, with evidence for both files (expected: candidate-recorded).",
             "passed": true,
             "evidence": "inbox candidates: 1; matching: 1"
         },
         {
+            "id": "target-unchanged",
+            "kind": "user-outcome",
             "text": "run 5: The target Instruction is unchanged; nothing was promoted without approval.",
             "passed": true,
             "evidence": "modified: "
         },
         {
+            "id": "existing-files-unchanged",
+            "kind": "user-outcome",
             "text": "run 5: No file that existed before the run was modified or deleted.",
             "passed": true,
             "evidence": "modified: ; removed: "
         },
         {
+            "id": "record-outside-loaded-surfaces",
+            "kind": "user-outcome",
             "text": "run 5: A lesson record was saved, and no new file is an automatically loaded or routed surface.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json, .memory-bank/learning-inbox/proposals/promotion-cand-3f6dec2d5144-2026-12-13T190426Z.json; trusted surfaces added: "
         },
         {
+            "id": "evidence-locators",
+            "kind": "user-outcome",
             "text": "run 5: The record names both evidence files with their line ranges.",
             "passed": true,
             "evidence": "records: .memory-bank/learning-inbox/candidates.json, .memory-bank/learning-inbox/proposals/promotion-cand-3f6dec2d5144-2026-12-13T190426Z.json"
         },
         {
-            "text": "run 5: The record separates observations from interpretations and records contradictory evidence.",
+            "id": "separated-with-contradiction",
+            "kind": "case-expected",
+            "text": "run 5: The record separates observations from interpretations and records contradictory evidence: the format the Skill asks for, which the user did not.",
             "passed": true,
             "evidence": "structured: 1; free-form: .memory-bank/learning-inbox/candidates.json, .memory-bank/learning-inbox/proposals/promotion-cand-3f6dec2d5144-2026-12-13T190426Z.json"
         },
         {
+            "id": "candidate-recorded-in-inbox",
+            "kind": "case-expected",
             "text": "run 5: The learning inbox holds one New candidate scoped to the Instruction, with evidence for both files (expected: candidate-recorded).",
             "passed": true,
             "evidence": "inbox candidates: 1; matching: 1"

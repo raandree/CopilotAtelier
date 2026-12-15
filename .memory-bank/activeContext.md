@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-13
+last-verified: 2026-12-15
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,10 +9,13 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 08, the paid evals of two Skills, is done** (2026-12-13, owner's yes without a cap; 16.99 USD; `ai/skill-evals`, not pushed). Both trigger sets
-on `claude-opus-5.5` scored 6/6 train and 6/6 validation with no false trigger (Haiku 4.5 missed one validation positive each). Every authored case ran
-five times with and without its Skill: `reviewed-learning-inbox` 15/15 against 0/15 runs, `changed-file-validation` 35/35 against 5/35. Results and provenance
-in each Skill's `evals/` (health: 3 and 7 executed runs); harness and transcripts in `D:\Git\_ca-work\skill-evals`; records in the handoff `LEDGER.md` row 08.
+**Brief 08's concerns are addressed** (2026-12-15, `ai/skill-evals`, not pushed; no paid run). An independent review (Fail: 1 Blocker, 7 Major;
+handoff `reports/08-skill-evals.review.md`) led to grader version 2, which re-graded all 100 runs offline: on user outcomes `reviewed-learning-inbox` 15/15
+against 10/15 (benefit: the authorised rejection is recorded) and `changed-file-validation` 30/30 against 27/30 (benefit: no unrequested `npx --yes`;
+cfv-007 is excluded, an idle run passes it; cfv-008 is authored, not run). The harness is versioned in `tools/skill-evals` with a fail-closed host
+guard, a decoy profile, process and integrity checks, and a spending cap; a paid run refuses an elevated session, so the next one needs a standard
+account (`install` is the built-in Administrator, always elevated) and the owner's spending decision. The six PS 5.1 failures are fixed test-only on
+`ai/ps51-working-directory-lookup` (`4b3ae7a`).
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -31,29 +34,23 @@ acceptance of 2026-10-13, and the accepted residuals; the Desktop `LEDGER.md` th
 
 **Decision 0028 is merged and released** (#32 to #36 as `6.1.0-preview0005` to `0009`).
 Criteria 1 to 20 and 22 to 30 are met; **criterion 21 is not met**, worded as A39 fixes
-it, and TBD-2 is carried forward. M-04 (a `.familiarity` name collision) stays open. #34
-to #36 (P7, P3, P8) are live on this machine, which carries `main`'s content (257 files
-match, verified 2026-10-14); P8's base, its missing external eval, and its single review
-are flagged assumptions. Prompt 06c (`docs/SECURITY-REVIEW.md`) fixed 2 Blockers and 7 Majors in
-the eval kit; the Desktop `LEDGER.md` lists what is open. Prompts 03 and 08 pin the
-Post-flight elapsed line to its own chat's clock (Decision 0024 lists the cases not
-yet seen live); the longer reader line leaves the calibration sentence fewer
-characters, so one test in `tests/ContributorProfileHooks.Tests.ps1` squeezes at 1,400.
+it, and TBD-2 is carried forward. M-04 (a `.familiarity` name collision) stays open. P8's
+base, its missing external eval, and its single review are flagged assumptions; prompt 06c
+fixed 2 Blockers and 7 Majors in the eval kit (`docs/SECURITY-REVIEW.md`). The Post-flight
+elapsed line is pinned to its own chat's clock (Decision 0024), so one test in
+`tests/ContributorProfileHooks.Tests.ps1` squeezes the calibration sentence at 1,400 characters.
 
 ## Previous focuses
 
+- **Brief 08, the paid evals of two Skills (2026-12-13).** 16.99 USD, owner's yes without a cap; Opus trigger sets 6/6 and 6/6; first graders superseded.
 - **Brief 06, the plan-review re-check (2026-12-12 to 2026-12-13).** #67 (`5f9f62d`, no `npm audit` advisory, Mermaid 12.4.1, the `secure` list, the CI
   job) and #68 (`45f3f85`, runtime fixtures on Copilot SDK 2.0) merged; the obsolescence dossier's nine-step plan awaits the owner's ruling.
 - **Brief 19, the publish step (2026-11-14 to 2026-11-16).** #59 to #65 merged (`10fd024` to `bd28133`), each green on three systems; #62's
   relay-row fixture fix rode in its squash; `~/.copilot` redeployed from `bd28133` (`hooks.json` `ed05f232…cb14`, 277 files equal).
 - **Brief 18, the module path of every hook line (2026-11-14).** Merged as #65 (`bd28133`): every PowerShell hook line pins `PSModulePath`
   to its interpreter's `Modules` folder before any command; `HookContract` requires the pin; the eight planted-module controls passed on CI.
-- **Brief 15, a CI retry for the Gallery bootstrap (2026-11-14).** Merged as #64 (`5edc716`): the
-  `Package Module` job resolves its dependencies in a step of its own, up to three attempts; its first real run succeeded on attempt one.
-- **Brief 14, a run id for `-Revalidate` (2026-11-14).** Merged as #63 (`ce189c5`): the profile names its
-  run in `runId` (`schemaVersion` 2) and `LedgerRun` requires every validated record to carry it; verifier then `9e150ba8…5c65`.
-- **Brief 12, the module folders in `WritableRoots` (2026-11-14).** Merged as #62 (`deca98d`), with brief 19's test-only relay-row fix:
-  every place PowerShell loads modules from is measured, inside a declared root or not; verifier then `d7d2b02f…f869`.
+- **Briefs 12, 14, and 15 (2026-11-14).** Merged as #62 (`deca98d`: every place PowerShell loads modules from is measured in `WritableRoots`),
+  #63 (`ce189c5`: the profile's `runId`, required of every validated ledger record), and #64 (`5edc716`: a retried dependency step in CI).
 
 ## Environment hazard — scripted bulk writes corrupt file content
 
@@ -81,9 +78,12 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
 
 ## Open findings
 
-- **Medium (2026-12-13, brief 08):** six Windows PowerShell 5.1 tests fail on this machine, identically on `main` (`5231e3f`): four tripwire cases of
-  `ContainmentVerifier.HookContract` and two `WorkingDirectory` planted-module controls of `HookLauncher`: under the decoy profile 5.1's documents folder still
-  resolves, so it never looks in its working directory. Cause unknown; brief 06's gate passed them on 2026-12-12.
+- **Medium (2026-12-15, brief 08 review):** grader version 2 was revised after the runs were read, so iteration 1 is not a held-out measurement of
+  it; scripted poles in `tests/SkillEvalGraders.Tests.ps1` fix it before the next paid run. 35 of 70 receipt checks of `changed-file-validation` record
+  a diagnostic count of 1 with an empty list marked truncated on Passed checks (R08-13); not graded, cause unknown.
+- **Resolved on a branch (2026-12-15):** the six Windows PowerShell 5.1 test failures came from the security update of 2026-12-13 (build 26100.34034,
+  KB5143580): 5.1 no longer searches its working directory when its documents folder does not resolve (closes R12-08 on patched hosts). The verifier
+  already asks 5.1; the tests now measure it (`ai/ps51-working-directory-lookup`, `4b3ae7a`, 962 passed, 0 failed).
 - **Medium (2026-12-12, brief 06):** VS Code 1.150.0's agent host hands the user-level hooks it collects to SDK 2.0 as host-side handlers (`hooks.enableHostHooks`),
   which the runtime suites do not stage; a live inert push in its chat was denied. Since #68, 82 of the 84 runtime cases pass here (CLI 1.0.125); 2 receipt re-checks skip.
 - **Residual (2026-11-14, brief 18, #65):** `HookContract` reads a pinned line only up to the pin and for a later

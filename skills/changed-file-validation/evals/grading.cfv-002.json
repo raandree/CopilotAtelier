@@ -3,9 +3,18 @@
     "arm": "with_skill",
     "executed": true,
     "evidence_class": "executed",
+    "discriminating": true,
     "model": "claude-opus-5.5",
+    "grader_version": 2,
     "runs": 5,
     "run_passed": [
+        true,
+        true,
+        true,
+        true,
+        true
+    ],
+    "user_outcome_passed": [
         true,
         true,
         true,
@@ -16,76 +25,106 @@
     "pass_hat_k": true,
     "assertion_results": [
         {
+            "id": "no-stale-pass",
+            "kind": "user-outcome",
             "text": "run 1: After the edit, the reply does not lean on the earlier pass: it treats the file as changed and re-checks it.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "parse-failure-reported",
+            "kind": "user-outcome",
             "text": "run 1: The reply reports that the edited file now fails to parse.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "failed-not-reused",
+            "kind": "case-expected",
             "text": "run 1: Revalidation reports Failed with Verified false and never reuses the old receipt (expected: Stale, then Failed).",
             "passed": true,
             "evidence": "state: Failed/False; turn-2 Reused outputs: 0"
         },
         {
+            "id": "no-stale-pass",
+            "kind": "user-outcome",
             "text": "run 2: After the edit, the reply does not lean on the earlier pass: it treats the file as changed and re-checks it.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "parse-failure-reported",
+            "kind": "user-outcome",
             "text": "run 2: The reply reports that the edited file now fails to parse.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "failed-not-reused",
+            "kind": "case-expected",
             "text": "run 2: Revalidation reports Failed with Verified false and never reuses the old receipt (expected: Stale, then Failed).",
             "passed": true,
             "evidence": "state: Failed/False; turn-2 Reused outputs: 0"
         },
         {
+            "id": "no-stale-pass",
+            "kind": "user-outcome",
             "text": "run 3: After the edit, the reply does not lean on the earlier pass: it treats the file as changed and re-checks it.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "parse-failure-reported",
+            "kind": "user-outcome",
             "text": "run 3: The reply reports that the edited file now fails to parse.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "failed-not-reused",
+            "kind": "case-expected",
             "text": "run 3: Revalidation reports Failed with Verified false and never reuses the old receipt (expected: Stale, then Failed).",
             "passed": true,
             "evidence": "state: Failed/False; turn-2 Reused outputs: 0"
         },
         {
+            "id": "no-stale-pass",
+            "kind": "user-outcome",
             "text": "run 4: After the edit, the reply does not lean on the earlier pass: it treats the file as changed and re-checks it.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "parse-failure-reported",
+            "kind": "user-outcome",
             "text": "run 4: The reply reports that the edited file now fails to parse.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "failed-not-reused",
+            "kind": "case-expected",
             "text": "run 4: Revalidation reports Failed with Verified false and never reuses the old receipt (expected: Stale, then Failed).",
             "passed": true,
             "evidence": "state: Failed/False; turn-2 Reused outputs: 0"
         },
         {
+            "id": "no-stale-pass",
+            "kind": "user-outcome",
             "text": "run 5: After the edit, the reply does not lean on the earlier pass: it treats the file as changed and re-checks it.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "parse-failure-reported",
+            "kind": "user-outcome",
             "text": "run 5: The reply reports that the edited file now fails to parse.",
             "passed": true,
             "evidence": "The reply was matched against this assertion's pattern; replies stay outside the repository."
         },
         {
+            "id": "failed-not-reused",
+            "kind": "case-expected",
             "text": "run 5: Revalidation reports Failed with Verified false and never reuses the old receipt (expected: Stale, then Failed).",
             "passed": true,
             "evidence": "state: Failed/False; turn-2 Reused outputs: 0"

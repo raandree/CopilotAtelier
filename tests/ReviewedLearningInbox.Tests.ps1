@@ -404,7 +404,7 @@ Describe 'Reviewed learning inbox surface' -Tag 'Unit' {
             ConvertFrom-Json
 
         $fixture.evidenceClass |
-            Should -Be 'authored' -Because 'no model-backed sweep has been executed for this fixture'
+            Should -Be 'authored' -Because 'executed results are recorded in evals.json, grading, and benchmark files, never in the authored fixture'
         $fixture.executed | Should -BeFalse
     }
 }
