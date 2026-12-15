@@ -75,9 +75,9 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
 ## Open findings
 
 - **Medium (2026-12-15, brief 07):** B3's and B4's frozen grades understate by reading (B3 5/5, B4 4/5: `doesn't have` is missing from the
-  negation list, `apply_patch` from the write tools); B5 shows the README's install path for the variant drops the lifecycle. A scratch
-  `COPILOT_HOME` does not sign the CLI out (it falls back to `gh`), a chat's `COPILOT_*` variables, its session ID among them, reach every child
-  process, and the CLI sandbox option had no effect here. Follow-ups in `progress.md`, Open work.
+  negation list, `apply_patch` from the write tools); B5 shows a CLI home with the variant alone has no lifecycle and no push guard (brief 20).
+  A scratch `COPILOT_HOME` does not sign the CLI out (it falls back to `gh`); the runtime suite now asserts it runs signed out and without the
+  calling chat's `COPILOT_*` variables. `--sandbox` is unsupported on this host; the CLI's path check reads command text only (a built path passes).
 - **Medium (2026-12-15, brief 08 review):** grader version 2 was revised after the runs were read, so iteration 1 is not a held-out measurement of
   it; scripted poles in `tests/SkillEvalGraders.Tests.ps1` fix it before the next paid run. 35 of 70 receipt checks of `changed-file-validation` record
   a diagnostic count of 1 with an empty list marked truncated on Passed checks (R08-13); not graded, cause unknown.

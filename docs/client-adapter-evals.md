@@ -237,8 +237,12 @@ replaced the CLI receipt, together with C3 and the behavioral runs below.
   version, and in VS Code, where none ran.
 - B5 with the lifecycle Instructions in the CLI's `COPILOT_HOME`: the runs had
   the variant alone, as the README's install path does.
-- A contained agent shell: the runs had no sandbox, and the shell could reach
-  the whole account.
+- A contained agent shell. The runs had no sandbox: `--sandbox` was
+  unsupported on this host, which the CLI says at startup. The CLI's own path
+  check refused a shell command that named a path outside the working
+  directory, or one under `$env:APPDATA`. It let through a path the command
+  built while it ran, and a web request, as a free check against a local fake
+  model showed on 2026-12-15.
 
 ## Behavioral cases — model requests required
 

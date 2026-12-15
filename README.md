@@ -1134,7 +1134,13 @@ Copilot CLI both read - would create a duplicate discovery entry rather than
 fix a compatibility gap. Use the artifact to review the mapping, or copy one
 variant into a `COPILOT_HOME` that only the Copilot CLI reads: the variant
 carries no `target` field, so nothing in it keeps VS Code from loading it as a
-second profile.
+second profile. Such a home holds the variant alone, so the CLI loads none of
+this repository's Instructions, hooks, or Skills there. The lifecycle does not
+run, which is why case B5 failed, and no hook guards a push; only the agent's
+own instruction not to push remains. The CLI's own path check refuses a shell
+command in a `-p` run that names a path outside the working directory, but it
+reads the command's text, so a path the command builds while it runs gets
+through. `--sandbox` was unsupported on the Windows host where the cases ran.
 
 The build task owns that directory rather than sweeping it. It writes a
 `.copilot-atelier-adapter-manifest.json` recording each file it generated
