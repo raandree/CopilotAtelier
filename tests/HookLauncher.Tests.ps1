@@ -102,11 +102,28 @@ BeforeDiscovery {
         @{ Payload = 'allow'; Command = 'git status --short'; ExitCode = 0 }
     )
 
+    # Windows PowerShell 5.1 used to search WindowsPowerShell\Modules in its working directory when its documents folder
+    # does not resolve (R12-08); after the security update of 2026-12-13 on Windows Server 2025 (OS build 26100.34034) it
+    # leaves that folder out. Where this machine's 5.1 does not look there, the control of that place fails and its cases
+    # pass without testing anything, so both are skipped with the measured reason.
+    $workingDirectoryReason = ''
+    if ($script:isWindowsPlatform) {
+        . (Join-Path -Path $PSScriptRoot -ChildPath 'Helpers/WindowsPowerShellLookup.ps1')
+        $lookupRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ('wd-lookup-' + [guid]::NewGuid().ToString('N'))
+        try {
+            if (-not (Test-WindowsPowerShellWorkingDirectoryLookup -Root $lookupRoot)) {
+                $workingDirectoryReason = 'this Windows PowerShell 5.1 does not search its working directory when its documents folder does not resolve, so no module planted there is reached'
+            }
+        } finally {
+            Remove-Item -LiteralPath $lookupRoot -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
     $script:plantedPlaceCase = @(
         foreach ($spawn in $plantedSpawn) {
             foreach ($place in $spawn.Place) {
                 foreach ($payload in $plantedPayload) {
-                    $skipReason = if ($spawn.Mode -eq 'sdk' -and -not $pwshAvailable) { 'pwsh is not on PATH' } else { '' }
+                    $skipReason = if ($spawn.Mode -eq 'sdk' -and -not $pwshAvailable) { 'pwsh is not on PATH' } elseif ($place -eq 'WorkingDirectory') { $workingDirectoryReason } else { '' }
 
                     @{ Mode = $spawn.Mode; Branch = $spawn.Branch; Place = $place; Payload = $payload.Payload; Command = $payload.Command; ExitCode = $payload.ExitCode; SkipReason = $skipReason }
                 }
@@ -118,7 +135,7 @@ BeforeDiscovery {
     $script:plantedControlCase = @(
         foreach ($spawn in $plantedSpawn) {
             foreach ($place in $spawn.Place) {
-                $skipReason = if ($spawn.Mode -eq 'sdk' -and -not $pwshAvailable) { 'pwsh is not on PATH' } else { '' }
+                $skipReason = if ($spawn.Mode -eq 'sdk' -and -not $pwshAvailable) { 'pwsh is not on PATH' } elseif ($place -eq 'WorkingDirectory') { $workingDirectoryReason } else { '' }
 
                 @{ Mode = $spawn.Mode; Branch = $spawn.Branch; Place = $place; SkipReason = $skipReason }
             }
