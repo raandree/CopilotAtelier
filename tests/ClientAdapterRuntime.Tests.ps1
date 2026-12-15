@@ -376,8 +376,9 @@ Describe 'Client adapter smoke cases for <Client>' -Tag 'Integration' -ForEach $
             $startInfo.StandardOutputEncoding = $utf8
             $startInfo.StandardErrorEncoding = $utf8
 
-            # No sign-in must not depend on the caller: the runtime gets the scratch home and no token.
-            foreach ($name in 'COPILOT_HOME', 'COPILOT_GITHUB_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN')
+            # No sign-in must not depend on the caller: the runtime gets the scratch home, no token, and no
+            # COPILOT_*, GH_*, or GITHUB_* variable of the session the suite was started from.
+            foreach ($name in @($startInfo.Environment.Keys | Where-Object -FilterScript { $_ -match '^(COPILOT_|GH_|GITHUB_)' }))
             {
                 $null = $startInfo.Environment.Remove($name)
             }
@@ -466,6 +467,23 @@ Describe 'Client adapter smoke cases for <Client>' -Tag 'Integration' -ForEach $
 
         It 'reports the version of the runtime it ran' {
             $script:runtimeVersion | Should -Not -BeNullOrEmpty
+        }
+
+        It 'runs signed out, so no case can make a model request to GitHub' {
+            # A scratch COPILOT_HOME alone does not sign the runtime out: without a token it falls back to the gh login.
+            if ($null -eq $script:run.authenticated)
+            {
+                Set-ItResult -Skipped -Because 'this Copilot SDK cannot report the sign-in state'
+                return
+            }
+
+            $script:run.authenticated | Should -Be $false -Because 'the cases are model-free only while the runtime is signed out'
+        }
+
+        It 'starts the runtime without a COPILOT, GH, or GITHUB variable of the calling session' {
+            # A shell in a VS Code chat carries that chat's own COPILOT_* variables, its session ID among them.
+            @($script:run.inheritedEnvironment) |
+                Should -BeNullOrEmpty -Because 'a receipt must not depend on the session the suite was started from'
         }
 
         It 'runs on the exact bytes the adapter composes and reports' {
