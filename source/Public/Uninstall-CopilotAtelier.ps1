@@ -33,6 +33,15 @@ function Uninstall-CopilotAtelier
             warning on every tool call. Open chats keep the hooks they loaded
             until restarted.
 
+            The Copilot CLI home that Install-CopilotAtelier -IncludeCopilotCliHome
+            created loses the variants whose bytes still match its manifest, the
+            manifest once nothing it records is left, and its instructions,
+            hooks, and skills links together with the other Discovery links. The
+            files the Copilot CLI wrote there itself, such as its configuration,
+            sign-in state, logs, and sessions, stay, and so does the home while
+            they are in it. An invalid manifest stops the removal before anything
+            changes.
+
         .PARAMETER TargetPath
             Explicit Canonical target. Defaults to the normal profile resolver,
             which fails instead of prompting when OneDrive selection is ambiguous.
@@ -90,6 +99,8 @@ function Uninstall-CopilotAtelier
         throw 'An interrupted deployment must be recovered with Install-CopilotAtelier before removal.'
     }
     $recordHash = (Get-FileHash -LiteralPath $path.DeploymentManifestPath -Algorithm SHA256).Hash
+    $copilotCliHomeManifest = Get-CopilotAtelierCliHomeManifest -Path $path.CopilotCliHome
+    $copilotCliHomeResult = $null
 
     foreach ($file in $record.Files)
     {
@@ -170,6 +181,11 @@ function Uninstall-CopilotAtelier
 
             $registration = $contributorUninstall.Status
 
+            if ($null -ne $copilotCliHomeManifest)
+            {
+                $copilotCliHomeResult = Remove-CopilotAtelierCliHome -Path $path.CopilotCliHome -Manifest $copilotCliHomeManifest -Confirm:$false
+            }
+
             $linkRoots = @($path.CopilotRoot)
             foreach ($directoryName in @('agents', 'instructions', 'skills', 'prompts', 'hooks'))
             {
@@ -183,6 +199,10 @@ function Uninstall-CopilotAtelier
                 {
                     $linkRoots += Join-Path -Path $path.UserHome -ChildPath '.claude'
                     $linkRoots += Join-Path -Path $path.UserHome -ChildPath '.agents'
+                }
+                if ($null -ne $copilotCliHomeManifest -and $directoryName -in @('instructions', 'skills', 'hooks'))
+                {
+                    $linkRoots += $path.CopilotCliHome
                 }
                 foreach ($linkRoot in $linkRoots)
                 {
@@ -214,6 +234,17 @@ function Uninstall-CopilotAtelier
             {
                 [System.IO.Directory]::Delete($path.TargetPath, $false)
             }
+
+            # The Copilot CLI writes its own files into its home; while any is there, the home stays.
+            if ($null -ne $copilotCliHomeResult)
+            {
+                Assert-CopilotAtelierRegularPath -LiteralPath $path.CopilotCliHome -RootPath $path.CopilotCliHome
+                if ([System.IO.Directory]::Exists($path.CopilotCliHome) -and [System.IO.Directory]::GetFileSystemEntries($path.CopilotCliHome).Length -eq 0)
+                {
+                    [System.IO.Directory]::Delete($path.CopilotCliHome, $false)
+                    $copilotCliHomeResult.HomeRemoved = $true
+                }
+            }
         }
         finally
         {
@@ -227,5 +258,6 @@ function Uninstall-CopilotAtelier
         PreservedFiles = @($preserved)
         PlannedFiles = @($planned | ForEach-Object -Process { $_.Path })
         ContributorRegistration = $registration
+        CopilotCliHome = $copilotCliHomeResult
     }
 }

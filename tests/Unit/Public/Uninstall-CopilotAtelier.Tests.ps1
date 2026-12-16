@@ -166,6 +166,64 @@ Describe 'Uninstall-CopilotAtelier' -Tag 'Unit' {
     }
 }
 
+Describe 'Uninstall-CopilotAtelier with a Copilot CLI home' -Tag 'Unit' {
+    BeforeEach {
+        $script:profile = New-CopilotAtelierTestProfile -Root (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -ProjectPath $script:projectPath
+        Copy-Item -LiteralPath (Join-Path $script:projectPath 'com.github.copilot/agents/software-engineer.agent.md') -Destination (Join-Path $script:profile.ContentPath 'com.github.copilot/agents')
+        $script:installation = Install-CopilotAtelier -ContentPath $script:profile.ContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment
+        $script:cliHome = Join-Path $script:profile.HomePath '.copilot-atelier-cli'
+        $script:cliVariant = Join-Path $script:cliHome 'agents/software-engineer.agent.md'
+        $script:cliManifest = Join-Path $script:cliHome '.copilot-atelier-cli-home.json'
+    }
+
+    AfterEach {
+        Restore-CopilotAtelierTestProfile -Original $script:profile.Original
+    }
+
+    It 'Should remove the variant, the links, the manifest, and the then empty Copilot CLI home' {
+        $result = Uninstall-CopilotAtelier -Confirm:$false
+
+        Test-Path -LiteralPath $script:cliHome | Should -BeFalse
+        $result.CopilotCliHome.RemovedFiles | Should -Contain 'agents/software-engineer.agent.md'
+        Test-Path -LiteralPath $script:profile.TargetPath | Should -BeFalse
+    }
+
+    It 'Should keep the files the Copilot CLI wrote into its home' {
+        Set-Content -LiteralPath (Join-Path $script:cliHome 'config.json') -Value '{}'
+        $session = New-Item -ItemType Directory -Path (Join-Path $script:cliHome 'session-state/probe') -Force
+        Set-Content -LiteralPath (Join-Path $session.FullName 'events.jsonl') -Value '{}'
+
+        Uninstall-CopilotAtelier -Confirm:$false | Out-Null
+
+        Test-Path -LiteralPath (Join-Path $script:cliHome 'config.json') -PathType Leaf | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $session.FullName 'events.jsonl') -PathType Leaf | Should -BeTrue
+        foreach ($name in 'agents', 'instructions', 'hooks', 'skills', '.copilot-atelier-cli-home.json')
+        {
+            Test-Path -LiteralPath (Join-Path $script:cliHome $name) | Should -BeFalse -Because "$name belongs to this module"
+        }
+    }
+
+    It 'Should preserve a variant changed in the Copilot CLI home, with its manifest' {
+        Set-Content -LiteralPath $script:cliVariant -Value 'my own variant'
+
+        $result = Uninstall-CopilotAtelier -Confirm:$false -WarningAction SilentlyContinue
+
+        Get-Content -LiteralPath $script:cliVariant -Raw | Should -Match 'my own variant'
+        Test-Path -LiteralPath $script:cliManifest -PathType Leaf | Should -BeTrue
+        $result.CopilotCliHome.PreservedFiles | Should -Contain 'agents/software-engineer.agent.md'
+    }
+
+    It 'Should reject an invalid Copilot CLI home manifest before removing anything' {
+        '{"schema":1,"files":[{"path":"../outside.md","sha256":"00"}]}' | Set-Content -LiteralPath $script:cliManifest
+        $before = Get-OwnedFileState -TargetPath $script:profile.TargetPath
+
+        { Uninstall-CopilotAtelier -Confirm:$false } | Should -Throw -ExpectedMessage '*Copilot CLI home*'
+
+        Get-OwnedFileState -TargetPath $script:profile.TargetPath | Should -Be $before
+        Test-Path -LiteralPath $script:cliVariant -PathType Leaf | Should -BeTrue
+    }
+}
+
 Describe 'Uninstall-CopilotAtelier with a contributor profile' -Tag 'Unit' {
     BeforeEach {
         $script:profile = New-CopilotAtelierTestProfile -Root (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -ProjectPath $script:projectPath

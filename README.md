@@ -1124,20 +1124,46 @@ The rollout is deliberately one profile wide. Only `software-engineer` is
 adapted; asking for any other profile is an error until that profile has its
 own passing compatibility test.
 
-**Installation channels.** The composed variants are a build artifact written
-to `output/clientAdapters/<client>/` by the `Build_Client_Adapter_Variants`
-build task. They are **not deployed**: they are not part of the module payload,
-not copied into the built module, not written to the canonical target, and not
-published through the plugin channel, because `output/` is not tracked. Placing
-a second profile for one agent in `~/.copilot/agents` - which VS Code and the
-Copilot CLI both read - would create a duplicate discovery entry rather than
-fix a compatibility gap. Use the artifact to review the mapping, or copy one
-variant into a `COPILOT_HOME` that only the Copilot CLI reads: the variant
+**Installation channels.** The `Build_Client_Adapter_Variants` build task writes
+the composed variants to `output/clientAdapters/<client>/` for review. They are
+not part of the Canonical target and not published through the plugin channel,
+because `output/` is not tracked. Placing a second profile for one agent in
+`~/.copilot/agents`, which VS Code and the Copilot CLI both read, would create a
+duplicate discovery entry rather than fix a compatibility gap: the variant
 carries no `target` field, so nothing in it keeps VS Code from loading it as a
-second profile. Such a home holds the variant alone, so the CLI loads none of
-this repository's Instructions, hooks, or Skills there. The lifecycle does not
-run, which is why case B5 failed, and no hook guards a push. The CLI still asks
-before a shell command unless its tools are pre-approved, and
+second profile. To run the Copilot CLI variant, install the Copilot CLI home and
+point `COPILOT_HOME` at it in the shell that starts the CLI:
+
+```powershell
+Install-CopilotAtelier -IncludeCopilotCliHome
+$env:COPILOT_HOME = "$HOME/.copilot-atelier-cli"
+copilot --agent software-engineer
+```
+
+Only a CLI started with `COPILOT_HOME` pointing at `~/.copilot-atelier-cli`
+reads it. Its `agents` folder holds the composed variants alone, composed by the
+installer from the module it runs, so the CLI lists one `software-engineer`.
+Its `instructions`, `hooks`, and `skills` folders link to the Canonical target,
+the folders `~/.copilot` links to, so the CLI there sends the model the
+Pre-flight and Post-flight Instructions and the SessionStart context, and the
+push guard denies a push (cases C5 and C6 of
+[docs/client-adapter-evals.md](docs/client-adapter-evals.md)). In the first
+request of a session the CLI sent only the Instructions whose `applyTo` is
+`**`, and it warned that 27 of the 55 Skills it found exceeded its
+30,000-character Skill budget and were shortened, which the Skill index
+Instruction makes up for. `~/.copilot` is not touched, and the installer never
+sets `COPILOT_HOME`: setting it moves the CLI's sign-in state, settings, and
+sessions too, which is also why the home stays local, outside OneDrive. Each
+variant is recorded with its SHA-256 in `.copilot-atelier-cli-home.json`; once
+the home exists, every later `Install-CopilotAtelier` or `Update-CopilotAtelier`
+refreshes it without the switch, keeps a variant you edited, and never adopts a
+file it did not write there. `Uninstall-CopilotAtelier` removes the variants it
+wrote, the links, and the manifest, and keeps the files the CLI wrote there.
+
+A `COPILOT_HOME` that holds a variant alone, as copying one by hand makes it,
+loads none of this repository's Instructions, hooks, or Skills. The lifecycle
+does not run there, which is why case B5 failed, and no hook guards a push. The
+CLI still asks before a shell command unless its tools are pre-approved, and
 `Install-CopilotAtelier` pre-approves them by setting `COPILOT_ALLOW_ALL` to `1`
 unless you pass `-SkipCopilotCliEnvironment`; then only the agent's own
 instruction not to push remains. The CLI's own path check refuses a shell
@@ -1210,11 +1236,17 @@ GitHub-toolset, MCP, and VS Code-command tools have no documented client
 equivalent and are reported unsupported, each with its reason.
 
 **Migration and rollback.** Nothing migrates. The VS Code profiles and the
-deployment are byte-for-byte unchanged, and the whole feature is additive: one
-read-only command, one build task, and one untracked output directory. To roll
-back, remove `Build_Client_Adapter_Variants` from the `build` workflow in
+deployment are byte-for-byte unchanged, and the feature is additive: one
+read-only command, one build task, one untracked output directory, and the
+opt-in Copilot CLI home. To roll back the adapter, remove
+`Build_Client_Adapter_Variants` from the `build` workflow in
 [`build.yaml`](build.yaml) and delete `output/clientAdapters/`; no deployed
-file, discovery link, or deployment record is affected.
+file, discovery link, or deployment record is affected. To drop the Copilot CLI
+home, run `Uninstall-CopilotAtelier` and then `Install-CopilotAtelier` without
+`-IncludeCopilotCliHome`. Do not delete `~/.copilot-atelier-cli` with
+`Remove-Item -Recurse`: its `instructions`, `hooks`, and `skills` entries are
+junctions, and Windows PowerShell 5.1 follows a junction and deletes the
+Canonical target's folders behind it.
 
 ## Troubleshooting Skills
 

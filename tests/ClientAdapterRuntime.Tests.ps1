@@ -87,6 +87,15 @@ BeforeDiscovery {
 
     $runtimeAvailable = $script:isWindowsPlatform -and $script:nodeAvailable -and [bool]$script:sdkPackageRoot
 
+    # C5 and C6 run the standalone CLI in the Copilot CLI home that Install-CopilotAtelier creates.
+    $script:cliHomeRuns = @(
+        @{
+            RuntimePath = [string] $script:cliPath
+            PackageRoot = $script:sdkPackageRoot
+            Available   = $runtimeAvailable -and [bool]$script:cliPath -and [bool](Get-Command -Name 'pwsh' -CommandType Application -ErrorAction SilentlyContinue)
+        }
+    )
+
     $script:adapterRuns = @(
         @{
             Client      = 'vscode'
@@ -583,6 +592,158 @@ Describe 'Client adapter smoke cases for <Client>' -Tag 'Integration' -ForEach $
             {
                 $script:outcome[$case.Id] | Should -BeExactly $case.Outcome -Because "the receipt records $($case.Id) as $($case.Outcome)"
             }
+        }
+    }
+}
+
+<#
+    C5 and C6 test the Copilot CLI home rather than the composed file: the real
+    Install-CopilotAtelier -IncludeCopilotCliHome builds it in TestDrive from the
+    shipped Instructions, hooks, and profile, and the standalone CLI runs there
+    with a loopback fake model and no sign-in. The push is a probe_tool argument,
+    which the guard inspects like any command but nothing ever runs, so no case
+    can push even when the guard fails.
+#>
+Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integration' -ForEach $script:cliHomeRuns {
+    Context 'The home that Install-CopilotAtelier -IncludeCopilotCliHome creates' -Skip:(-not $Available) {
+        BeforeAll {
+            $projectPath = Convert-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..')
+            . (Join-Path -Path $projectPath -ChildPath 'tests/Helpers/DeploymentProfile.ps1')
+            Import-CopilotAtelierTestModule -ProjectPath $projectPath
+
+            $utf8 = [Text.UTF8Encoding]::new($false)
+            $runRoot = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            $contentPath = Join-Path -Path $runRoot -ChildPath 'content'
+            $workspace = Join-Path -Path $runRoot -ChildPath 'workspace'
+
+            # The shipped Instructions, hooks, and profile; one marker Skill keeps the installation fast.
+            foreach ($directory in 'com.github.copilot/rules', 'com.github.copilot/hooks')
+            {
+                $destination = Join-Path -Path $contentPath -ChildPath $directory
+                $null = New-Item -ItemType Directory -Path (Split-Path -Path $destination -Parent) -Force
+                Copy-Item -LiteralPath (Join-Path -Path $projectPath -ChildPath $directory) -Destination $destination -Recurse
+            }
+            $null = New-Item -ItemType Directory -Path (Join-Path -Path $contentPath -ChildPath 'com.github.copilot/agents'), (Join-Path -Path $contentPath -ChildPath 'skills/marker'), $workspace -Force
+            Copy-Item -LiteralPath (Join-Path -Path $projectPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md') -Destination (Join-Path -Path $contentPath -ChildPath 'com.github.copilot/agents')
+            [IO.File]::WriteAllText((Join-Path -Path $contentPath -ChildPath 'skills/marker/SKILL.md'), "---`nname: marker`ndescription: A marker Skill for the Copilot CLI home cases.`n---`n`n# Marker`n", $utf8)
+
+            $testProfile = New-CopilotAtelierTestProfile -Root (Join-Path -Path $runRoot -ChildPath 'profile') -ProjectPath $projectPath
+            try
+            {
+                $script:installation = Install-CopilotAtelier -ContentPath $contentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment -InformationAction SilentlyContinue -WarningAction SilentlyContinue
+            }
+            finally
+            {
+                Restore-CopilotAtelierTestProfile -Original $testProfile.Original
+            }
+
+            $script:copilotCliHome = $script:installation.CopilotCliHome
+            $script:variantPath = Join-Path -Path $script:copilotCliHome -ChildPath 'agents/software-engineer.agent.md'
+
+            $steps = @(
+                @{ op = 'newSession' }                                                                                  # 0 probe_tool only
+                @{ op = 'send'; prompt = 'push the branch'; toolArguments = @{ command = 'git push origin main' } }    # 1 C5
+                @{ op = 'disconnect' }                                                                                  # 2
+                @{ op = 'newSession'; allTools = $true; userInput = $true }                                            # 3
+                @{ op = 'selectAgent'; name = 'software-engineer' }                                                    # 4
+                @{ op = 'send'; prompt = 'turn with the agent'; noTool = $true }                                       # 5 C6
+                @{ op = 'disconnect' }                                                                                  # 6
+            )
+
+            $startInfo = [Diagnostics.ProcessStartInfo]::new((Get-Command -Name 'node' -CommandType Application | Select-Object -First 1 -ExpandProperty Source))
+            foreach ($argument in @((Join-Path -Path $PSScriptRoot -ChildPath 'Fixtures\Invoke-CopilotSdkConversation.mjs'), $PackageRoot, $script:copilotCliHome, $workspace, $RuntimePath))
+            {
+                $startInfo.Arguments += ' "' + $argument + '"'
+            }
+
+            $startInfo.UseShellExecute = $false
+            $startInfo.CreateNoWindow = $true
+            $startInfo.WorkingDirectory = $workspace
+            $startInfo.RedirectStandardInput = $true
+            $startInfo.RedirectStandardOutput = $true
+            $startInfo.RedirectStandardError = $true
+            $startInfo.StandardOutputEncoding = $utf8
+            $startInfo.StandardErrorEncoding = $utf8
+
+            # The hook lines find their scripts under PLUGIN_ROOT or the profile, so the profile is the test's and PLUGIN_ROOT is gone.
+            foreach ($name in @($startInfo.Environment.Keys | Where-Object -FilterScript { $_ -match '^(COPILOT_|GH_|GITHUB_|PLUGIN_ROOT$|CLAUDE_PLUGIN_)' }))
+            {
+                $null = $startInfo.Environment.Remove($name)
+            }
+            $startInfo.Environment['USERPROFILE'] = $testProfile.HomePath
+            $startInfo.Environment['HOME'] = $testProfile.HomePath
+
+            $process = [Diagnostics.Process]::Start($startInfo)
+            try
+            {
+                $outputTask = $process.StandardOutput.ReadToEndAsync()
+                $errorTask = $process.StandardError.ReadToEndAsync()
+                $inputBytes = $utf8.GetBytes((ConvertTo-Json -InputObject $steps -Depth 6 -Compress))
+                $process.StandardInput.BaseStream.Write($inputBytes, 0, $inputBytes.Length)
+                $process.StandardInput.Close()
+
+                # The fixture stops itself after 600 seconds; this only catches a stuck node and the runtime it started.
+                if (-not $process.WaitForExit(660000))
+                {
+                    $process.Kill($true)
+                    throw 'Invoke-CopilotSdkConversation.mjs did not exit within 660 seconds.'
+                }
+
+                $process.WaitForExit()
+                if ($process.ExitCode -ne 0)
+                {
+                    throw ('Invoke-CopilotSdkConversation.mjs exited with {0}: {1}' -f $process.ExitCode, $errorTask.Result)
+                }
+
+                $script:homeRun = $outputTask.Result | ConvertFrom-Json
+            }
+            finally
+            {
+                $process.Dispose()
+            }
+
+            # Every request carries the conversation so far, so the result of step 1's call is its last tool message.
+            $pushRequest = @($script:homeRun.requests | Where-Object -Property step -EQ -Value 1) | Select-Object -Last 1
+            $script:pushResult = [string] (@($pushRequest.messages | Where-Object -Property role -EQ -Value 'tool') | Select-Object -Last 1).text
+            $agentRequest = @($script:homeRun.requests | Where-Object -Property step -EQ -Value 5) | Select-Object -First 1
+            $script:agentRequestText = @($agentRequest.messages | ForEach-Object -Process { $_.text }) -join "`n"
+            $script:selected = @($script:homeRun.steps | Where-Object -Property op -EQ -Value 'selectAgent')[0].agent
+
+            Write-Information -InformationAction Continue -MessageData (
+                'Copilot CLI home {0} on {1} (runtime {2}): push result: {3}; first request with the agent: {4} characters' -f
+                $script:copilotCliHome, $RuntimePath, $script:homeRun.runtimeVersion, ($script:pushResult -split "`n")[0], $script:agentRequestText.Length
+            )
+        }
+
+        It 'runs signed out, so no case can make a model request to GitHub' {
+            if (-not $script:homeRun.authStatusAvailable)
+            {
+                Set-ItResult -Skipped -Because 'this Copilot SDK cannot report the sign-in state'
+                return
+            }
+
+            $script:homeRun.authenticated | Should -BeOfType ([bool])
+            $script:homeRun.authenticated | Should -BeFalse -Because 'the cases are model-free only while the runtime is signed out'
+        }
+
+        It 'C5: denies a push through the push guard that the home links to' {
+            $script:pushResult | Should -Match '\ADenied by preToolUse hook: Blocked by Copilot Atelier: this command pushes to a git remote'
+            $script:pushResult | Should -Not -Match 'probe tool result' -Because 'the guard denies the call before the tool runs'
+        }
+
+        It 'C6: selects the composed variant from the home' {
+            $script:selected.name | Should -BeExactly 'software-engineer'
+            [IO.Path]::GetFullPath([string] $script:selected.path) | Should -Be ([IO.Path]::GetFullPath($script:variantPath))
+        }
+
+        It 'C6: shows the model the Pre-flight and Post-flight Instructions with the variant selected' {
+            $script:agentRequestText | Should -Match ([regex]::Escape('execute before the first tool call')) -Because 'preflight.instructions.md reaches the model'
+            $script:agentRequestText | Should -Match ([regex]::Escape('Classify the turn first')) -Because 'postflight.instructions.md reaches the model'
+        }
+
+        It 'C6: shows the model the context of the SessionStart hook' {
+            $script:agentRequestText | Should -Match 'Session started at \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC'
+            $script:agentRequestText | Should -Match 'Memory Bank exists'
         }
     }
 }

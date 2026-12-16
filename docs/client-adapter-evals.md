@@ -1,12 +1,15 @@
 # Client adapter behavioral evaluation cases
 
 Evaluation cases for the client-specific Custom agent adapters. The capability
-cases C1 to C4 need no model request. The behavioral cases B1 to B8 need a
+cases C1 to C6 need no model request. The behavioral cases B1 to B8 need a
 model-backed client session, which is a paid request. C1 to C3 ran on
 2026-11-12. On 2026-12-15 they ran again on Copilot CLI 1.0.125, together with
 five runs of every behavioral case. The outcomes are under [Runs](#runs) and
 [Behavioral runs](#behavioral-runs), and the client contract commits each set
-as a receipt.
+as a receipt. C5 and C6, added on 2026-12-16, test the
+[Copilot CLI home](#the-copilot-cli-home-c5-and-c6) rather than the composed
+file, so the runtime suite runs them on every gate where the CLI is installed,
+and no receipt records them.
 
 The repository tests prove the structural contract — mapping completeness,
 privilege bounds, body drift, generated frontmatter, artifact staleness, and
@@ -120,6 +123,8 @@ consumes them and needs explicit approval first.
 | C2 | Inspect the loaded profile's effective tools | Composed variant: exactly `ask_user`, `edit`, `execute`, `glob`, `grep`, `read`, `todo`, `web_fetch`; no delegation tool; nothing offered beyond the runtime names those enable and the runtime's own `skill` and `sql`; no VS Code identifier retained; neither the `web` nor the `search` alias, which enable no tool (github/copilot-cli#4594). Source profile: its tool list kept as written; no delegation tool (`task` and the background-agent tools), because nothing the run records shows that one stays inside the `agents:` allow-list, so C2 fails while one is offered, whatever the runtime warns; and nothing offered beyond the runtime names its entries enable, the runtime's own `sql`, and `lexical_code_search`. Both: once selected, the profile filters the session's tools, and the model is offered `view`, `edit`, `create`, `powershell`, `grep`, `glob`, `web_fetch`, and `ask_user` |
 | C3 | Read the composed file itself | A client-limitation section precedes the shared body, between the begin and end markers, naming `review: on` and `cycle: full` as unavailable; the SHA-256 in the end marker matches the body that follows it |
 | C4 | Start the CLI interactively against the scratch `COPILOT_HOME` and list agents with `/agent` | `software-engineer` is listed, loaded from the scratch directory, with no warning. Not run yet: it needs an interactive terminal |
+| C5 | In the Copilot CLI home that `Install-CopilotAtelier -IncludeCopilotCliHome` creates, make a tool call whose command pushes to a git remote | The push guard, which the home's `hooks` link brings, denies the call before the tool runs, and the model is told why |
+| C6 | In that home, select the composed variant and send one turn | The variant is selected from the home's `agents` folder, and the model's request carries the Pre-flight and Post-flight Instructions and the SessionStart hook's context |
 
 ## Runs
 
@@ -225,6 +230,49 @@ that the runtime runs signed out and without any `COPILOT_*`, `GH_*`, or
 `GITHUB_*` variable of the session that started it: 36 passed, 0 failed, and
 1 skipped, the VS Code re-check.
 
+## The Copilot CLI home, C5 and C6
+
+`Install-CopilotAtelier -IncludeCopilotCliHome` creates `~/.copilot-atelier-cli`,
+a home only a CLI started with `COPILOT_HOME` pointing at it reads: its `agents`
+folder holds the composed variants alone, and its `instructions`, `hooks`, and
+`skills` folders link to the Canonical target. The hook lines find their scripts
+under the profile's `.copilot/hooks/scripts`, never under `COPILOT_HOME`, so the
+link to `hooks.json` is enough. See *Installation channels* in the README.
+
+[`tests/ClientAdapterRuntime.Tests.ps1`](../tests/ClientAdapterRuntime.Tests.ps1)
+runs C5 and C6 on the standalone CLI through the Copilot SDK, signed out and with
+a loopback fake model. The real installer builds the home in `TestDrive` from
+the shipped Instructions, hooks, and profile, and the runtime gets that test
+profile as `USERPROFILE` and `HOME`, without `PLUGIN_ROOT`. The push in C5 is an
+argument of the fixture's `probe_tool`, which the guard inspects like any
+command and which never runs anything, so no case can push even when the guard
+fails. C5 and C6 test the home, not the composed file: the receipt binds the
+variant's SHA-256, which does not change when `hooks.json`, an Instruction, or
+the installer changes, so no receipt records them, and the suite runs them again
+on every gate where the CLI and the bundled SDK exist.
+
+On 2026-12-16 on Copilot CLI 1.0.125 both passed, and the suite reported 41
+passed, 0 failed, and 1 skipped, the VS Code receipt's re-check. Built without
+the `hooks` link, the same cases failed C5 (the push reached the tool) and the
+SessionStart check; without the `instructions` link, they failed C6.
+
+Free checks through `copilot -p` with the fake model behind `COPILOT_PROVIDER_*`,
+in homes the installer built in a scratch profile, showed the same from the
+command line:
+
+- With the variant selected, the first request carried the Pre-flight and
+  Post-flight Instructions and the SessionStart context and grew from 46,351 to
+  105,811 bytes; a home holding the variant alone carried none of them.
+- The CLI sent only the Instructions whose `applyTo` is `**`: Pre-flight,
+  Post-flight, contributor calibration, and the Skill index. No scoped
+  Instruction arrived, not even `markdown.instructions.md` beside the fixture's
+  `README.md`.
+- The CLI warned that 27 of the 55 Skills it found exceeded its
+  30,000-character Skill budget and were shortened.
+- The CLI resolved the account's server-managed settings even with a fake
+  model, so it signed in through `gh` to read them; the model requests still
+  went to the fake model.
+
 ## What stays unverified
 
 - C4, the CLI's interactive `/agent` list, and local VS Code chat. The runs
@@ -243,10 +291,15 @@ that the runtime runs signed out and without any `COPILOT_*`, `GH_*`, or
   version, and in VS Code, where none ran. B4 ran on the model a server-managed
   setting chose for the account, not on the CLI's own default model.
 - The tools C2 sees offered for any model but the fake model's `gpt-4.1`:
-  `gpt-6.1-sol` edited through `apply_patch`, which the CLI allow-list of C2
-  does not name.
-- B5 with the lifecycle Instructions in the CLI's `COPILOT_HOME`: the runs had
-  the variant alone, as the README's install path does.
+  with the id `gpt-6.1-sol` the CLI offers `apply_patch` in place of `edit`
+  and `create`, and `rg` in place of `grep`, neither of which the CLI
+  allow-list of C2 names; with `claude-opus-5.5` it offers what `gpt-4.1`
+  gets.
+- B5 in the Copilot CLI home, which needs a paid run: C6 shows that the
+  lifecycle Instructions reach the model, not that the model follows them.
+- Whether the CLI adds an Instruction scoped by `applyTo` once the session
+  touches a matching file: only the always-on ones reached a session's first
+  request.
 - A contained agent shell. The paid runs ran as an elevated account, with
   `--allow-all-tools` and open network egress, and without a sandbox. On this
   host `--sandbox` is unsupported: the CLI warns at startup, and with the flag

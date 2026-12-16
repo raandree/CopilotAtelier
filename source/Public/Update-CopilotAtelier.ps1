@@ -64,6 +64,10 @@ function Update-CopilotAtelier
             Passed through to Install-CopilotAtelier so the redeployment keeps
             the Claude Code and agentskills.io links.
 
+        .PARAMETER IncludeCopilotCliHome
+            Passed through to Install-CopilotAtelier to create the Copilot CLI
+            home. An existing one is refreshed without it.
+
         .PARAMETER InstallationProfile
             Passed through to Install-CopilotAtelier. Without it the redeployment
             keeps the Skill selection the deployment already records, so an
@@ -137,6 +141,10 @@ function Update-CopilotAtelier
         [Parameter()]
         [System.Management.Automation.SwitchParameter]
         $IncludeClaudeCodeLinks,
+
+        [Parameter()]
+        [System.Management.Automation.SwitchParameter]
+        $IncludeCopilotCliHome,
 
         [Parameter()]
         [ValidateSet('complete', 'engineering', 'research', 'document-processing')]
@@ -336,6 +344,7 @@ function Update-CopilotAtelier
 
         $installParameter = @{
             IncludeClaudeCodeLinks = $IncludeClaudeCodeLinks
+            IncludeCopilotCliHome = $IncludeCopilotCliHome
             TargetPath = $deploymentTarget
             Repair = $Repair
             WhatIf = $WhatIfPreference

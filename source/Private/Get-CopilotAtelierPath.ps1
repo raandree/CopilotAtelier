@@ -209,6 +209,8 @@ function Get-CopilotAtelierPath
         DeploymentManifestPath = Join-Path -Path $targetPath -ChildPath '.copilotatelier.json'
         LegacyLocalPath        = Join-Path -Path $userHome -ChildPath $TargetName
         CopilotRoot            = Join-Path -Path $userHome -ChildPath '.copilot'
+        # Local by design: the Copilot CLI keeps its sign-in state and session logs in its home.
+        CopilotCliHome         = Join-Path -Path $userHome -ChildPath '.copilot-atelier-cli'
         IsWindowsPlatform      = $isWindowsPlatform
         LinkItemType           = $linkItemType
     }

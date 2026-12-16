@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-15
+last-verified: 2026-12-16
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,12 +9,12 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant** (2026-12-15, `ai/adapter-behavior-evals`, not pushed). On the owner's yes
-(no cap; Opus 5.5; 35 runs; this elevated account; the variant alone in a scratch `COPILOT_HOME`), 35 runs on CLI 1.0.125 cost 2.21 USD plus a 0.14 USD
-pilot. Rubric and grader frozen before the first paid run (known-answer check 18 of 18 on transcripts the real CLI produced against a fake model).
-B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5, B4 0/5, and B5 0/5 failed, so the CLI client is `StructurallyChecked`. C1 to C3 ran
-again model-free on 1.0.125 and passed; one receipt holds all eleven cases. New receipt kind `Behavior`, counted by
-`Test-CopilotAtelierReceiptCasePassed` only while its runs carry it (at least five, all passed, or B7's two-run margin); red first, 9 tests.
+**Brief 20, a Copilot CLI home with the lifecycle and the push guard** (2026-12-16, `ai/cli-home-lifecycle`, not pushed). Layout A (owner):
+`Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli`, whose `agents/` holds the composed variants (SHA-256 manifest; refreshed,
+edits kept, nothing adopted) and whose `instructions`, `hooks`, `skills` link to the Canonical target; Uninstall removes only what it owns. Model-free C5
+(guard denies) and C6 (lifecycle text and SessionStart context reach the model) run in the runtime suite, red first against layout mutants, outside the
+receipt (they test the home). `copilot -p`: only `applyTo: "**"` Instructions are sent; 27 of 55 Skills exceed the CLI's budget. Grader v2 frozen
+after 32 of 32 known answers. Open: the `-p` push denial (owner's Grant marker) and the paid sweep (yes, cap, account). #72 is `33bbed6`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -41,10 +41,10 @@ elapsed line is pinned to its own chat's clock (Decision 0024), so one test in
 
 ## Previous focuses
 
+- **Brief 07, the paid behavioral cases of the CLI variant (2026-12-15 to 2026-12-16).** 35 runs, 2.35 USD with the pilot; B1, B2, B6, B7 (5 against 0),
+  B8 passed, B3, B4, B5 failed; one receipt with C1 to C3; merged as #72 (`33bbed6`, `6.2.0-preview0016`).
 - **Brief 08, the paid evals of two Skills (2026-12-13 to 2026-12-15).** 16.99 USD; review Fail led to grader version 2; merged as #70 (`5a529f4`) and
   #71 (`1a675c9`). Its next paid run needs a standard account: its harness refuses an elevated session (brief 07 ran elevated on the owner's ruling).
-- **Brief 06, the plan-review re-check (2026-12-12 to 2026-12-13).** #67 (`5f9f62d`, no `npm audit` advisory, Mermaid 12.4.1, the `secure` list, the CI
-  job) and #68 (`45f3f85`, runtime fixtures on Copilot SDK 2.0) merged; the obsolescence dossier's nine-step plan awaits the owner's ruling.
 
 ## Environment hazard — scripted bulk writes corrupt file content
 
@@ -73,8 +73,8 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
 ## Open findings
 
 - **Medium (2026-12-15, brief 07):** B3's and B4's frozen grades understate by reading (B3 5/5, B4 4/5: `doesn't have` is missing from the
-  negation list, `apply_patch` from the write tools; B4's model is the account's server-managed `gpt-6.1-sol`, not the CLI's own default); B5 shows a
-  CLI home with the variant alone has no lifecycle and no push guard (brief 20). A scratch `COPILOT_HOME` does not sign the CLI out (it falls back
+  negation list, `apply_patch` from the write tools; B4's model is the account's server-managed `gpt-6.1-sol`, not the CLI's own default); brief 20's
+  grader v2 counts both and its CLI home carries the lifecycle and the guard (C5, C6), but B5 itself still needs a paid run. A scratch `COPILOT_HOME` does not sign the CLI out (it falls back
   to `gh`); the runtime suite now asserts it runs signed out and without the calling chat's `COPILOT_*` variables. `--sandbox` is unsupported on
   this host (every shell command fails); the CLI's path check reads command text only (a built path passes). Review: R07-01 to R07-13 fixed, R07-14 in brief 20.
 - **Medium (2026-12-15, brief 08 review):** grader version 2 was revised after the runs were read, so iteration 1 is not a held-out measurement of

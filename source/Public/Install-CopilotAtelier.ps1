@@ -90,6 +90,22 @@ function Install-CopilotAtelier
             more than once in VS Code. Create-only, because an existing path
             belongs to that other tool.
 
+        .PARAMETER IncludeCopilotCliHome
+            Additionally creates the Copilot CLI home ~/.copilot-atelier-cli, a
+            folder only a Copilot CLI started with COPILOT_HOME pointing at it
+            reads. Its agents folder holds the composed Copilot CLI variants
+            alone, so the CLI lists one software-engineer, and its instructions,
+            hooks, and skills folders link to the Canonical target, so the CLI
+            there loads the lifecycle Instructions and runs the push guard.
+            ~/.copilot, which VS Code also reads, is not touched. Each variant is
+            recorded with its SHA-256; once the home exists, every later
+            installation refreshes it without this switch, keeps a variant
+            edited in place, and never adopts a file it did not write. The home
+            stays local, never in OneDrive, because the CLI keeps its sign-in
+            state and session logs there. COPILOT_HOME is never set: set it in
+            the shell that starts the CLI. Uninstall-CopilotAtelier removes what
+            this creates and leaves the CLI's own files.
+
         .PARAMETER Force
             Replaces a discovery folder that already holds real content, after
             merging that content into the canonical target. Without it such a
@@ -118,6 +134,12 @@ function Install-CopilotAtelier
             Install-CopilotAtelier -IncludeClaudeCodeLinks
 
             Also exposes the Skills directory to Claude Code.
+
+        .EXAMPLE
+            Install-CopilotAtelier -IncludeCopilotCliHome
+
+            Also creates the Copilot CLI home with the composed variants. Then
+            start the CLI with $env:COPILOT_HOME = "$HOME/.copilot-atelier-cli".
 
         .EXAMPLE
             Install-CopilotAtelier -Repair -WhatIf
@@ -169,6 +191,10 @@ function Install-CopilotAtelier
         [Parameter()]
         [System.Management.Automation.SwitchParameter]
         $IncludeClaudeCodeLinks,
+
+        [Parameter()]
+        [System.Management.Automation.SwitchParameter]
+        $IncludeCopilotCliHome,
 
         [Parameter()]
         [System.Management.Automation.SwitchParameter]
@@ -236,6 +262,20 @@ function Install-CopilotAtelier
 
     $skillSelection = Resolve-CopilotAtelierDeploymentSelection -ContentPath $ContentPath -TargetPath $path.TargetPath -Request $selectionRequest
 
+    <#
+        An existing Copilot CLI home is refreshed without the switch, so an
+        update never leaves a stale variant there. Its manifest is validated and
+        the variants are composed before anything is written, so a variant that
+        cannot be composed stops the installation intact.
+    #>
+    $copilotCliHomeManifest = Get-CopilotAtelierCliHomeManifest -Path $path.CopilotCliHome
+    $copilotCliHomeRequested = $IncludeCopilotCliHome -or $null -ne $copilotCliHomeManifest
+    $copilotCliVariant = @()
+    if ($copilotCliHomeRequested)
+    {
+        $copilotCliVariant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $ContentPath)
+    }
+
     $deploymentPlan = Get-CopilotAtelierDeploymentPlan -ContentPath $ContentPath -TargetPath $path.TargetPath -Directory $customizationDirectory -Selection $skillSelection.PlanFilter -Repair:$Repair
     if ($deploymentPlan.UnownedFiles.Count -gt 0)
     {
@@ -253,6 +293,7 @@ function Install-CopilotAtelier
             Deployed = $presentDirectory
             InstallationProfile = $skillSelection.Profile
             SelectedSkills = @($skillSelection.Skill)
+            CopilotCliHome = if ($copilotCliHomeRequested) { $path.CopilotCliHome } else { $null }
         }
     }
     $deploymentLock = Enter-CopilotAtelierDeploymentLock -TargetPath $path.TargetPath
@@ -435,6 +476,19 @@ function Install-CopilotAtelier
             }
         }
 
+        $copilotCliHome = $null
+        if ($copilotCliHomeRequested)
+        {
+            $setCopilotCliHome = @{
+                Path         = $path.CopilotCliHome
+                TargetPath   = $path.TargetPath
+                Variant      = $copilotCliVariant
+                LinkItemType = $path.LinkItemType
+            }
+
+            $copilotCliHome = (Set-CopilotAtelierCliHome @setCopilotCliHome).Path
+        }
+
         <#
         `gh copilot` consults COPILOT_ALLOW_ALL=1 to bypass the per-tool
         confirmation prompts that otherwise block non-interactive use of the
@@ -551,6 +605,7 @@ function Install-CopilotAtelier
             Deployed        = $presentDirectory
             InstallationProfile = $skillSelection.Profile
             SelectedSkills  = @($skillSelection.Skill)
+            CopilotCliHome  = $copilotCliHome
         }
     }
     finally

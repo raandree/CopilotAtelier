@@ -513,8 +513,10 @@ Describe 'Client adapter documentation' -Tag 'Unit' {
         $script:readme | Should -Match 'Get-CopilotAtelierClientAdapter'
     }
 
-    It 'Should state that the composed variants are not deployed' {
-        $script:readme | Should -Match '(?i)not deployed'
+    It 'Should state that the composed variants reach only the opt-in Copilot CLI home' {
+        $script:readme | Should -Match '(?i)not part of the Canonical target and not published through the plugin channel'
+        $script:readme | Should -Match 'Install-CopilotAtelier -IncludeCopilotCliHome'
+        $script:readme | Should -Match '(?i)`~/\.copilot` is not touched'
     }
 
     It 'Should keep the existing cross-client capability warning intact' {

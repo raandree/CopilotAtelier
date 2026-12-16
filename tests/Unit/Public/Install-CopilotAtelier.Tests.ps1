@@ -55,6 +55,20 @@ BeforeAll {
 '@ | Set-Content -LiteralPath (Join-Path -Path $keybindingPath -ChildPath 'keybindings.json')
     }
 
+    # The Copilot CLI home composes its variant from the shipped profile, so a content tree needs the real one.
+    function Add-SoftwareEngineerProfile
+    {
+        param
+        (
+            [Parameter(Mandatory = $true)]
+            [System.String]
+            $Path
+        )
+
+        Copy-Item -LiteralPath (Join-Path -Path $script:projectPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md') `
+            -Destination (Join-Path -Path $Path -ChildPath 'com.github.copilot/agents')
+    }
+
     function Enter-Sandbox
     {
         param
@@ -211,6 +225,11 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             $link = Get-Item -LiteralPath $linkPath -Force
 
             $link.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) | Should -BeTrue
+        }
+
+        It 'Should create no Copilot CLI home without -IncludeCopilotCliHome' {
+            Test-Path -LiteralPath (Join-Path -Path $script:homePath -ChildPath '.copilot-atelier-cli') | Should -BeFalse
+            $script:result.CopilotCliHome | Should -BeNullOrEmpty
         }
     }
 
@@ -571,6 +590,194 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             $targetPath = Join-Path -Path $whatIfHomePath -ChildPath 'CopilotAtelier'
 
             Test-Path -LiteralPath $targetPath | Should -BeFalse
+        }
+
+        It 'Should name the Copilot CLI home it would create without creating it' {
+            $whatIfContentPath = Join-Path -Path $TestDrive -ChildPath 'whatif-cli-content'
+            $whatIfHomePath = Join-Path -Path $TestDrive -ChildPath 'whatif-cli-home'
+            $whatIfConfigPath = Join-Path -Path $TestDrive -ChildPath 'whatif-cli-config'
+
+            Initialize-CustomizationContent -Path $whatIfContentPath
+            Add-SoftwareEngineerProfile -Path $whatIfContentPath
+
+            $original = Enter-Sandbox -HomePath $whatIfHomePath -ConfigPath $whatIfConfigPath
+
+            try
+            {
+                $preview = Install-CopilotAtelier -ContentPath $whatIfContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment -WhatIf
+            }
+            finally
+            {
+                Exit-Sandbox -Original $original
+            }
+
+            $preview.CopilotCliHome | Should -Be (Join-Path -Path $whatIfHomePath -ChildPath '.copilot-atelier-cli')
+            Test-Path -LiteralPath $preview.CopilotCliHome | Should -BeFalse
+        }
+    }
+
+    Context 'When creating the Copilot CLI home' {
+        BeforeAll {
+            $script:cliContentPath = Join-Path -Path $TestDrive -ChildPath 'cli-content'
+            $script:cliHomePath = Join-Path -Path $TestDrive -ChildPath 'cli-home'
+            $cliConfigPath = Join-Path -Path $TestDrive -ChildPath 'cli-config'
+
+            Initialize-CustomizationContent -Path $script:cliContentPath
+            Add-SoftwareEngineerProfile -Path $script:cliContentPath
+
+            $script:copilotHomeBefore = @{
+                Process = [System.Environment]::GetEnvironmentVariable('COPILOT_HOME', 'Process')
+                User    = [System.Environment]::GetEnvironmentVariable('COPILOT_HOME', 'User')
+            }
+
+            $original = Enter-Sandbox -HomePath $script:cliHomePath -ConfigPath $cliConfigPath
+
+            try
+            {
+                $script:cliResult = Install-CopilotAtelier -ContentPath $script:cliContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment
+            }
+            finally
+            {
+                Exit-Sandbox -Original $original
+            }
+
+            $script:cliTargetPath = Join-Path -Path $script:cliHomePath -ChildPath 'CopilotAtelier'
+            $script:copilotCliHome = Join-Path -Path $script:cliHomePath -ChildPath '.copilot-atelier-cli'
+            $script:variant = Get-CopilotAtelierClientAdapter -Name 'software-engineer' -Client 'copilot-cli' -ContentPath $script:cliContentPath
+        }
+
+        It 'Should report the Copilot CLI home' {
+            $script:cliResult.CopilotCliHome | Should -Be $script:copilotCliHome
+        }
+
+        It 'Should hold in agents only the composed Copilot CLI variant, byte for byte' {
+            $agentFile = @(Get-ChildItem -LiteralPath (Join-Path -Path $script:copilotCliHome -ChildPath 'agents') -Force)
+
+            @($agentFile.Name) | Should -Be @($script:variant.FileName)
+            (Get-FileHash -LiteralPath $agentFile[0].FullName -Algorithm SHA256).Hash | Should -Be $script:variant.ArtifactSha256
+        }
+
+        It 'Should link <_> to the Canonical target' -ForEach @('instructions', 'hooks', 'skills') {
+            $link = Get-Item -LiteralPath (Join-Path -Path $script:copilotCliHome -ChildPath $_) -Force
+
+            $link.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) | Should -BeTrue
+            [System.IO.Path]::GetFullPath([string] @($link.Target)[0]).TrimEnd([char[]] '\/') |
+                Should -Be (Join-Path -Path $script:cliTargetPath -ChildPath $_)
+        }
+
+        It 'Should put nothing else into the Copilot CLI home than its manifest' {
+            $actual = @(Get-ChildItem -LiteralPath $script:copilotCliHome -Force | ForEach-Object -Process { $_.Name } | Sort-Object)
+            $expected = @('.copilot-atelier-cli-home.json', 'agents', 'hooks', 'instructions', 'skills' | Sort-Object)
+
+            $actual | Should -Be $expected
+        }
+
+        It 'Should write nothing into ~/.copilot itself' {
+            $copilotRoot = Join-Path -Path $script:cliHomePath -ChildPath '.copilot'
+            $child = @(Get-ChildItem -LiteralPath $copilotRoot -Force)
+
+            @($child | ForEach-Object -Process { $_.Name } | Sort-Object) | Should -Be @('agents', 'hooks', 'instructions', 'prompts', 'skills' | Sort-Object)
+            @($child | Where-Object -FilterScript { -not $_.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) }) | Should -HaveCount 0
+            @(Get-ChildItem -LiteralPath (Join-Path -Path $script:cliTargetPath -ChildPath 'agents') -Force | ForEach-Object -Process { $_.Name } | Sort-Object) |
+                Should -Be @('marker.md', 'software-engineer.agent.md' | Sort-Object)
+        }
+
+        It 'Should leave VS Code one software-engineer profile, the shipped one' {
+            $settingsText = Get-Content -LiteralPath $script:cliResult.SettingsPath -Raw
+            $agentFolder = [System.Collections.Generic.List[string]]::new()
+            $agentFolder.Add((Join-Path -Path $script:cliHomePath -ChildPath '.copilot/agents'))
+            $location = (ConvertFrom-Json -InputObject $settingsText).'chat.agentFilesLocations'
+            if ($location)
+            {
+                foreach ($entry in $location.PSObject.Properties | Where-Object -Property Value -EQ -Value $true)
+                {
+                    $agentFolder.Add(($entry.Name -replace '^~', $script:cliHomePath))
+                }
+            }
+
+            $discovered = @(
+                foreach ($folder in $agentFolder)
+                {
+                    Get-ChildItem -LiteralPath $folder -Filter '*.agent.md' -Force -ErrorAction SilentlyContinue |
+                        Where-Object -FilterScript { $_.Name -eq 'software-engineer.agent.md' }
+                }
+            )
+
+            $discovered | Should -HaveCount 1
+            (Get-FileHash -LiteralPath $discovered[0].FullName).Hash |
+                Should -Be (Get-FileHash -LiteralPath (Join-Path -Path $script:cliContentPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md')).Hash
+            $settingsText | Should -Not -Match ([regex]::Escape('.copilot-atelier-cli'))
+        }
+
+        It 'Should not set COPILOT_HOME' {
+            [System.Environment]::GetEnvironmentVariable('COPILOT_HOME', 'Process') | Should -Be $script:copilotHomeBefore.Process
+            [System.Environment]::GetEnvironmentVariable('COPILOT_HOME', 'User') | Should -Be $script:copilotHomeBefore.User
+        }
+    }
+
+    Context 'When the Copilot CLI home exists already' {
+        BeforeEach {
+            $stickyRoot = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            $script:stickyContentPath = Join-Path -Path $stickyRoot -ChildPath 'content'
+            $stickyHomePath = Join-Path -Path $stickyRoot -ChildPath 'home'
+
+            Initialize-CustomizationContent -Path $script:stickyContentPath
+            Add-SoftwareEngineerProfile -Path $script:stickyContentPath
+
+            $script:stickyCliHome = Join-Path -Path $stickyHomePath -ChildPath '.copilot-atelier-cli'
+            $script:stickyVariantPath = Join-Path -Path $script:stickyCliHome -ChildPath 'agents/software-engineer.agent.md'
+            $script:stickyOriginal = Enter-Sandbox -HomePath $stickyHomePath -ConfigPath (Join-Path -Path $stickyRoot -ChildPath 'config')
+        }
+
+        AfterEach {
+            Exit-Sandbox -Original $script:stickyOriginal
+        }
+
+        It 'Should refresh the variant on a later installation without the switch' {
+            Install-CopilotAtelier -ContentPath $script:stickyContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment | Out-Null
+            Add-Content -LiteralPath (Join-Path -Path $script:stickyContentPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md') -Value 'A line the next release adds.'
+            $expected = Get-CopilotAtelierClientAdapter -Name 'software-engineer' -Client 'copilot-cli' -ContentPath $script:stickyContentPath
+
+            $result = Install-CopilotAtelier -ContentPath $script:stickyContentPath -SkipCopilotCliEnvironment
+
+            $result.CopilotCliHome | Should -Be $script:stickyCliHome
+            (Get-FileHash -LiteralPath $script:stickyVariantPath -Algorithm SHA256).Hash | Should -Be $expected.ArtifactSha256
+            $manifest = Get-Content -LiteralPath (Join-Path -Path $script:stickyCliHome -ChildPath '.copilot-atelier-cli-home.json') -Raw | ConvertFrom-Json
+            @($manifest.files | Where-Object -Property path -EQ -Value 'agents/software-engineer.agent.md').sha256 | Should -Be $expected.ArtifactSha256
+        }
+
+        It 'Should keep a variant changed in the Copilot CLI home and say so' {
+            Install-CopilotAtelier -ContentPath $script:stickyContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment | Out-Null
+            Set-Content -LiteralPath $script:stickyVariantPath -Value 'my own variant'
+
+            Install-CopilotAtelier -ContentPath $script:stickyContentPath -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+
+            Get-Content -LiteralPath $script:stickyVariantPath -Raw | Should -Match 'my own variant'
+            (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*software-engineer.agent.md*'
+        }
+
+        It 'Should not adopt a variant it did not write there, <Case>' -ForEach @(
+            @{ Case = 'with other bytes'; Identical = $false }
+            @{ Case = 'even with matching bytes'; Identical = $true }
+        ) {
+            New-Item -ItemType Directory -Path (Split-Path -Path $script:stickyVariantPath -Parent) -Force | Out-Null
+            $foreign = if ($Identical)
+            {
+                (Get-CopilotAtelierClientAdapter -Name 'software-engineer' -Client 'copilot-cli' -ContentPath $script:stickyContentPath).Content
+            }
+            else
+            {
+                'a profile someone else put here'
+            }
+            [System.IO.File]::WriteAllText($script:stickyVariantPath, $foreign, [System.Text.UTF8Encoding]::new($false))
+            $foreignHash = (Get-FileHash -LiteralPath $script:stickyVariantPath -Algorithm SHA256).Hash
+
+            Install-CopilotAtelier -ContentPath $script:stickyContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+
+            (Get-FileHash -LiteralPath $script:stickyVariantPath -Algorithm SHA256).Hash | Should -Be $foreignHash
+            $manifest = Get-Content -LiteralPath (Join-Path -Path $script:stickyCliHome -ChildPath '.copilot-atelier-cli-home.json') -Raw | ConvertFrom-Json
+            @($manifest.files) | Where-Object -Property path -EQ -Value 'agents/software-engineer.agent.md' | Should -BeNullOrEmpty
+            (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*software-engineer.agent.md*not written by this module*'
         }
     }
 

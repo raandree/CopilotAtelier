@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-15
+last-verified: 2026-12-16
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -14,13 +14,16 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0015`, which CI published from #71 (`1a675c9`, run 49576625260) on 2026-12-15, after #70
-(`5a529f4`, run 49576576713) published `6.2.0-preview0014`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 49729239271) on 2026-12-16, after #71
+(`1a675c9`, run 49576625260) published `6.2.0-preview0015`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
+- **2026-12-16**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's ruling), on
+  `ai/cli-home-lifecycle`, not pushed: `Install-CopilotAtelier -IncludeCopilotCliHome`, removed by `Uninstall-CopilotAtelier`, test-first (18 cases red,
+  5 installer mutants and 2 layout mutants caught); C5 and C6 pass on CLI 1.0.125; grader v2 frozen after 32 of 32 known answers. Free, no paid run yet.
 - **2026-12-15**: Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant (`software-engineer`, owner's yes, no cap, owner's
-  rulings on model, plan, account, and home), on `ai/adapter-behavior-evals`, not pushed. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
+  rulings on model, plan, account, and home), merged as #72 (`33bbed6`) on 2026-12-16. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
   pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5
   (wording), B4 0/5 (`gpt-6.1-sol`, the account's server-managed model, edits through `apply_patch`), B5 0/5 (no lifecycle without the Instructions). New `Behavior` receipt kind.
 - **2026-12-13 to 2026-12-15**: Brief 08, the paid evals of `reviewed-learning-inbox` and `changed-file-validation` (16.99 USD), its
@@ -34,10 +37,6 @@ pre-release is `6.2.0-preview0015`, which CI published from #71 (`1a675c9`, run 
   lockfile fixed the high ones and Mermaid 12.4.1 (owner's yes; Node floor 22.12) the low KaTeX one, so none remains. A diagram's `%%{init}%%` or frontmatter
   could turn on HTML labels, which the page then stripped: Mermaid's `secure` list now holds `htmlLabels`. New CI job `Plan Review Package` (owner's yes).
   `npm test` 256 of 256 (Node 22.12, 25.6, 26.15), Edge 46 of 46; gate 6,154 passed, 0 failed, 91.61 %. The SDK 2.0 port merged as #68 (`45f3f85`).
-- **2026-11-16**: Brief 19, the publish step (`software-engineer`, three chats, every remote step the owner's): #59 to #65 merged as `10fd024`,
-  `a71f63f`, `f3f41ec`, `deca98d`, `ce189c5`, `5edc716` and `bd28133`, each squash tree equal to its rebased tip and each CI green on three
-  systems. #62's first CI failed one relay row off Windows (a fixture gap); a test-only fix, on the owner's ruling, rode in its squash; an
-  early read of the stack's top (`ai/stack-preview`) showed 14, 15 and 18 green first. `~/.copilot` redeployed from `bd28133`, 277 files equal.
 
 ## Stable capabilities
 
