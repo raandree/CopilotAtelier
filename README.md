@@ -1179,17 +1179,27 @@ sessions too, which is also why the home stays local, outside OneDrive.
 Each variant is recorded with its SHA-256 in `.copilot-atelier-cli-home.json`,
 together with the Canonical target the home serves. Once the home exists, every
 later `Install-CopilotAtelier` or `Update-CopilotAtelier` refreshes it without
-the switch, keeps a variant you edited and a link you put there yourself, and
-never adopts a file it did not write there. An installation into another
-Canonical target leaves the home alone unless it is given
-`-IncludeCopilotCliHome`, which points the home at that target. Without the
-switch, a home the installer cannot refresh safely, such as one whose manifest
-is invalid or whose `agents` folder is a link, is skipped with a warning that
-says how to recover, and the rest deploys; with the switch, it stops the
-installation before anything is written. `Uninstall-CopilotAtelier` removes the
-variants it wrote and the links to the Canonical target it removes, then the
-manifest, and keeps the files the CLI wrote there; its `-WhatIf` preview names
-the variants.
+the switch, keeps a variant you edited, a link you put in a variant's place,
+and a link you put in the home yourself, and never adopts a file it did not
+write there. An installation into another Canonical target leaves the home
+alone unless it is given `-IncludeCopilotCliHome`, which points the home at
+that target. The home and its `agents` folder must be plain folders: to move
+the home to another drive, move it and install again, rather than leaving a
+link in its place. Without the switch, a home the installer cannot refresh
+safely, such as one whose manifest is invalid or that is a link, is skipped
+with a warning that says how to recover, and the rest deploys; with the switch,
+it stops the installation before anything is written. The home is written
+last, so an error that only the write meets, such as a variant set read-only,
+names the file after the rest has deployed: as a warning without the switch,
+as an error with it. The next installation finishes the home.
+`Uninstall-CopilotAtelier` removes the variants it wrote and the links to the
+Canonical target it removes, then the manifest, and keeps the files the CLI
+wrote there; its `-WhatIf` preview names the variants. While the home keeps its
+manifest, because you edited a variant or a link of the home still reaches a
+Canonical folder that holds files of your own, the Deployment record stays
+too, so the next `Uninstall-CopilotAtelier` finishes the home. A home without a
+manifest that is a link, or whose `agents` folder is one, is left as it is with
+a warning.
 
 A `COPILOT_HOME` that holds a variant alone, as copying one by hand makes it,
 loads none of this repository's Instructions, hooks, or Skills. The lifecycle

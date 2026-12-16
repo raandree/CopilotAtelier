@@ -34,17 +34,24 @@ function Uninstall-CopilotAtelier
             until restarted.
 
             The Copilot CLI home that Install-CopilotAtelier -IncludeCopilotCliHome
-            created loses the variants whose bytes still match its manifest, and
-            its instructions, hooks, and skills links together with the other
-            Discovery links. Its manifest goes last, once nothing it records is
-            kept and no link of the home still reaches the Canonical target, so
-            a later uninstallation can finish the home. The files the Copilot
-            CLI wrote there itself, such as its configuration, sign-in state,
-            logs, and sessions, stay, and so does the home while they are in it.
-            A home that serves another Canonical target is left as it is. An
-            invalid manifest, or a home or agents folder that is a link, stops
-            the removal before anything changes and says how to recover. The
-            -WhatIf preview names the variants it would remove.
+            created loses the variants whose bytes still match its manifest, the
+            staging files an interrupted write left, and its instructions, hooks,
+            and skills links together with the other Discovery links. Its
+            manifest goes last, once nothing it records is kept and no link of
+            the home still reaches the Canonical target; while the manifest
+            stays, the Deployment record stays too, so a later uninstallation
+            can finish the home. A variant you edited, or a link in its place, is
+            kept and reported. The files the Copilot CLI wrote there itself, such
+            as its configuration, sign-in state, logs, and sessions, stay, and so
+            does the home while they are in it. A home that serves another
+            Canonical target is left as it is, and so, with a warning, is a home
+            without a manifest that is a link or has an agents folder that is
+            one. An invalid manifest, or a home that has a manifest but is a link
+            or has an agents folder that is one, stops the removal before
+            anything changes and says how to recover. When no Deployment record
+            is left but the home still serves the Canonical target, a warning
+            says how to remove both. The -WhatIf preview names the variants it
+            would remove.
 
         .PARAMETER TargetPath
             Explicit Canonical target. Defaults to the normal profile resolver,
@@ -87,7 +94,9 @@ function Uninstall-CopilotAtelier
     $removed = [System.Collections.Generic.List[string]]::new()
     $preserved = [System.Collections.Generic.List[string]]::new()
     $planned = [System.Collections.Generic.List[object]]::new()
-    $directories = [System.Collections.Generic.HashSet[string]]::new((Get-CopilotAtelierPathComparer -Path $path.TargetPath))
+    # One comparer decides which links reach the Canonical target, here and for the Copilot CLI home.
+    $targetComparer = Get-CopilotAtelierPathComparer -Path $path.TargetPath
+    $directories = [System.Collections.Generic.HashSet[string]]::new($targetComparer)
     $registration = $null
 
     if ($null -eq $record -or $record.SchemaVersion -ne 1)
@@ -95,6 +104,23 @@ function Uninstall-CopilotAtelier
         if ($null -ne $record)
         {
             Write-Warning -Message 'Legacy Deployment record has no file ownership. Nothing was removed.'
+        }
+        else
+        {
+            $homeManifest = $null
+            try
+            {
+                $homeManifest = Get-CopilotAtelierCliHomeManifest -Path $path.CopilotCliHome
+            }
+            catch
+            {
+                Write-Verbose -Message "Cannot read the Copilot CLI home manifest: $($_.Exception.Message)"
+            }
+
+            if ($null -ne $homeManifest -and $targetComparer.Equals($homeManifest.canonicalTarget, $path.TargetPath.TrimEnd([char[]] '\/')))
+            {
+                Write-Warning -Message "Found no Deployment record in '$($path.TargetPath)', but the Copilot CLI home '$($path.CopilotCliHome)' still serves it, so the home was left as it is. Run Install-CopilotAtelier and then Uninstall-CopilotAtelier to remove both."
+            }
         }
         return [pscustomobject]@{ TargetPath = $path.TargetPath; RemovedFiles = @(); PreservedFiles = @(); PlannedFiles = @() }
     }
@@ -229,37 +255,32 @@ function Uninstall-CopilotAtelier
                 {
                     Assert-CopilotAtelierRegularPath -LiteralPath $linkRoot -RootPath $linkRoot
                     $linkPath = Join-Path -Path $linkRoot -ChildPath $directoryName
-                    $link = Get-Item -LiteralPath $linkPath -Force -ErrorAction SilentlyContinue
-                    if ($null -eq $link -or -not $link.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) -or @($link.Target).Count -ne 1)
-                    {
-                        continue
-                    }
-                    $linkTarget = [string] @($link.Target)[0]
-                    if (-not [System.IO.Path]::IsPathRooted($linkTarget))
-                    {
-                        $linkTarget = Join-Path -Path $linkRoot -ChildPath $linkTarget
-                    }
-                    $comparison = if ($path.IsWindowsPlatform) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
-                    if ([string]::Equals([System.IO.Path]::GetFullPath($linkTarget).TrimEnd([char[]] '\/'), $destination.TrimEnd([char[]] '\/'), $comparison))
+                    $linkTarget = Resolve-CopilotAtelierLinkTarget -LinkPath $linkPath
+                    if ($linkTarget -and $targetComparer.Equals($linkTarget, $destination.TrimEnd([char[]] '\/')))
                     {
                         Remove-Item -LiteralPath $linkPath -Force -Confirm:$false
                     }
                 }
             }
 
-            if ($preserved.Count -eq 0)
+            # The Copilot CLI writes its own files into its home; while any is there, the home stays.
+            if ($null -ne $copilotCliHomePlan)
+            {
+                $copilotCliHomeResult = Remove-CopilotAtelierCliHome -Plan $copilotCliHomePlan -LinkComparer $targetComparer -Confirm:$false
+            }
+
+            # A home that keeps its manifest is reached again only through the record.
+            if ($null -ne $copilotCliHomeResult -and $copilotCliHomeResult.ManifestKept)
+            {
+                Write-Warning -Message "Kept the Deployment record in '$($path.TargetPath)': the Copilot CLI home '$($path.CopilotCliHome)' keeps its manifest, so a later Uninstall-CopilotAtelier can finish it."
+            }
+            elseif ($preserved.Count -eq 0)
             {
                 Remove-Item -LiteralPath $path.DeploymentManifestPath -Force -Confirm:$false
             }
             if ([System.IO.Directory]::Exists($path.TargetPath) -and [System.IO.Directory]::GetFileSystemEntries($path.TargetPath).Length -eq 0)
             {
                 [System.IO.Directory]::Delete($path.TargetPath, $false)
-            }
-
-            # The Copilot CLI writes its own files into its home; while any is there, the home stays.
-            if ($null -ne $copilotCliHomePlan)
-            {
-                $copilotCliHomeResult = Remove-CopilotAtelierCliHome -Plan $copilotCliHomePlan -Confirm:$false
             }
         }
         finally

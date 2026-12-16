@@ -33,12 +33,20 @@ function Resolve-CopilotAtelierLinkTarget
 
     $link = Get-Item -LiteralPath $LinkPath -Force -ErrorAction SilentlyContinue
 
-    if ($null -eq $link -or -not $link.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) -or @($link.Target).Count -ne 1)
+    if ($null -eq $link -or -not $link.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint))
     {
         return
     }
 
-    $target = [string] @($link.Target)[0]
+    # An app execution alias or a WSL link reports no target; @($null) would still count as one.
+    $targets = @(@($link.Target) | Where-Object -FilterScript { -not [string]::IsNullOrEmpty($_) })
+
+    if ($targets.Count -ne 1)
+    {
+        return
+    }
+
+    $target = [string] $targets[0]
 
     if (-not [System.IO.Path]::IsPathRooted($target))
     {

@@ -18,8 +18,11 @@ function Get-CopilotAtelierCliHomePlan
             SHA-256 or the pending one an interrupted run recorded before its
             write. A file with other bytes is kept: changed after this module
             wrote it, or never written by it, which is never adopted, even with
-            matching bytes. A recorded variant that is no longer composed is
-            planned for removal; the apply step hashes it again first.
+            matching bytes. A link in a variant's place is kept and reported,
+            and nothing is written or read through it. A recorded variant that is
+            no longer composed is planned for removal, unless a link is in its
+            place; the apply step hashes it again first. The staging files an
+            interrupted write left are planned for removal.
 
             Each of the instructions, hooks, and skills folders is planned as
             Create, Current, Repoint, or Foreign. Foreign is a link to somewhere
@@ -120,6 +123,7 @@ function Get-CopilotAtelierCliHomePlan
                 Variant        = @()
                 Retired        = @()
                 Link           = @()
+                Staging        = @()
             }
         }
 
@@ -157,7 +161,7 @@ function Get-CopilotAtelierCliHomePlan
         $byte = $encoding.GetBytes([string] $current.Content)
         $hash = & $getHash $byte
         $destination = Join-Path -Path $agentPath -ChildPath $current.FileName
-        Assert-CopilotAtelierRegularPath -LiteralPath $destination -RootPath $Path
+        $isLink = Test-CopilotAtelierLeafLink -LiteralPath $destination -RootPath $Path
 
         $entry = if ($recorded.ContainsKey($relativePath)) { $recorded[$relativePath] }
         $action = 'Write'
@@ -165,7 +169,13 @@ function Get-CopilotAtelierCliHomePlan
         $recordHash = $hash
         $reason = $null
 
-        if ([System.IO.Directory]::Exists($destination))
+        if ($isLink)
+        {
+            $action = 'Keep'
+            $recordHash = $null
+            $reason = "the Copilot CLI variant '$relativePath' is a link, so nothing is written through it. Remove the link and install again to get the current variant"
+        }
+        elseif ([System.IO.Directory]::Exists($destination))
         {
             $action = 'Keep'
             $recordHash = $null
@@ -217,7 +227,19 @@ function Get-CopilotAtelierCliHomePlan
         }
 
         $destination = Join-Path -Path $Path -ChildPath $relativePath
-        Assert-CopilotAtelierRegularPath -LiteralPath $destination -RootPath $Path
+
+        if (Test-CopilotAtelierLeafLink -LiteralPath $destination -RootPath $Path)
+        {
+            $retired.Add([pscustomobject] @{
+                    RelativePath = $relativePath
+                    Destination  = $destination
+                    Action       = 'Keep'
+                    Reason       = "the retired Copilot CLI variant '$relativePath' is a link, not the file this module wrote, so it is not removed. Remove the link yourself if you no longer need it"
+                    RecordHash   = $null
+                    PendingHash  = $null
+                })
+            continue
+        }
 
         if (-not [System.IO.File]::Exists($destination))
         {
@@ -227,6 +249,8 @@ function Get-CopilotAtelierCliHomePlan
         $retired.Add([pscustomobject] @{
                 RelativePath = $relativePath
                 Destination  = $destination
+                Action       = 'Remove'
+                Reason       = $null
                 RecordHash   = $recorded[$relativePath].sha256
                 PendingHash  = $recorded[$relativePath].pendingSha256
             })
@@ -307,5 +331,6 @@ function Get-CopilotAtelierCliHomePlan
         Variant        = @($variantPlan)
         Retired        = @($retired)
         Link           = @($linkPlan)
+        Staging        = @(Get-CopilotAtelierCliHomeStagingFile -Path $Path)
     }
 }

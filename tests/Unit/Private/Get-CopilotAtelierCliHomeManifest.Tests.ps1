@@ -57,6 +57,7 @@ Describe 'Get-CopilotAtelierCliHomeManifest' -Tag 'Unit' {
         @{ Case = 'another owner'; Text = '{"schema":1,"owner":"someone","files":[]}'; Message = '*names the owner*' }
         @{ Case = 'an owner written as an array'; Text = '{"schema":1,"owner":["CopilotAtelier/Install-CopilotAtelier"],"files":[]}'; Message = '*names the owner*' }
         @{ Case = 'no files list'; Text = '{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier"}'; Message = '*has no files list*' }
+        @{ Case = 'a files list that is null'; Text = '{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","files":null}'; Message = '*has no files list*' }
         @{ Case = 'files that are not an array'; Text = '{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","files":{}}'; Message = '*does not list its files as an array*' }
         @{ Case = 'a path outside the agents folder'; Text = ('{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","files":[{"path":"../outside.md","sha256":"' + ('a' * 64) + '"}]}'); Message = '*not an agents/<name>.agent.md path*' }
         @{ Case = 'an upper-case hash'; Text = ('{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","files":[{"path":"agents/x.agent.md","sha256":"' + ('A' * 64) + '"}]}'); Message = '*not an agents/<name>.agent.md path with a lowercase SHA-256*' }
@@ -64,6 +65,8 @@ Describe 'Get-CopilotAtelierCliHomeManifest' -Tag 'Unit' {
         @{ Case = 'a path listed twice'; Text = ('{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","files":[{"path":"agents/x.agent.md","sha256":"' + ('a' * 64) + '"},{"path":"agents/x.agent.md","sha256":"' + ('a' * 64) + '"}]}'); Message = '*more than once*' }
         @{ Case = 'no Canonical target'; Text = '{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","files":[]}'; Message = '*does not name the Canonical target it serves as a full path*' }
         @{ Case = 'a relative Canonical target'; Text = '{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","canonicalTarget":"CopilotAtelier","files":[]}'; Message = '*does not name the Canonical target it serves as a full path*' }
+        @{ Case = 'a Canonical target relative to a drive''s current folder'; Text = '{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","canonicalTarget":"C:CopilotAtelier","files":[]}'; Message = '*does not name the Canonical target it serves as a full path*' }
+        @{ Case = 'a Canonical target relative to the current drive'; Text = '{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","canonicalTarget":"\\CopilotAtelier","files":[]}'; Message = '*does not name the Canonical target it serves as a full path*' }
         @{ Case = 'a Canonical target written as an array'; Text = '{"schema":1,"owner":"CopilotAtelier/Install-CopilotAtelier","canonicalTarget":["/x"],"files":[]}'; Message = '*does not name the Canonical target it serves as a full path*' }
     ) {
         { Read-TestManifest -Text $Text } | Should -Throw -ExpectedMessage $Message

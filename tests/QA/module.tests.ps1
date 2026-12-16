@@ -1,6 +1,7 @@
 BeforeDiscovery {
     $script:projectPath = Convert-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '../..')
     $script:moduleName = 'CopilotAtelier'
+    $script:isWindowsHost = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
 
     # The subdirectory under output/ is a Sampler setting, so it is matched rather than hard-coded.
     $builtManifest = @(
@@ -214,6 +215,64 @@ Describe 'General module control' -Tag 'QA' {
         { Import-Module -Name $script:moduleName -Force -ErrorAction Stop } | Should -Not -Throw
 
         Get-Module -Name $script:moduleName | Should -Not -BeNullOrEmpty
+    }
+
+    # CI runs every leg in PowerShell 7, and the 5.1 parser rejects some text PowerShell 7 accepts.
+    It 'Should parse and import without errors in Windows PowerShell 5.1' -Skip:(-not $script:isWindowsHost) {
+        $windowsPowerShell = [System.IO.Path]::Combine([System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::System), 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+        $manifestPath = Join-Path -Path (Get-Module -Name $script:moduleName).ModuleBase -ChildPath "$script:moduleName.psd1"
+        $parsedPath = @(
+            Join-Path -Path $script:projectPath -ChildPath 'Setup-CopilotSettings.ps1'
+            Get-ChildItem -LiteralPath $script:sourcePath -Recurse -File -Include '*.ps1', '*.psm1' | ForEach-Object -Process { $_.FullName }
+        )
+
+        $probe = @'
+$ErrorActionPreference = 'Stop'
+$problem = @(
+    foreach ($file in $env:COPILOTATELIER_QA_PARSE.Split([char] '|'))
+    {
+        $tokens = $null
+        $parseErrors = $null
+        $null = [System.Management.Automation.Language.Parser]::ParseFile($file, [ref] $tokens, [ref] $parseErrors)
+        foreach ($parseError in $parseErrors) { '{0}:{1}: {2}' -f $file, $parseError.Extent.StartLineNumber, $parseError.Message }
+    }
+)
+if ($problem.Count -gt 0) { $problem; exit 2 }
+Import-Module -Name $env:COPILOTATELIER_QA_MANIFEST -Force
+if (-not (Get-Command -Name Install-CopilotAtelier -ErrorAction SilentlyContinue)) { 'Install-CopilotAtelier was not exported.'; exit 3 }
+'{0} parsed {1} files and imported the module.' -f $PSVersionTable.PSVersion, $env:COPILOTATELIER_QA_PARSE.Split([char] '|').Count
+'@
+
+        $startInfo = [System.Diagnostics.ProcessStartInfo]::new($windowsPowerShell)
+        foreach ($argument in '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', [System.Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($probe)))
+        {
+            $startInfo.ArgumentList.Add($argument)
+        }
+
+        $startInfo.UseShellExecute = $false
+        $startInfo.CreateNoWindow = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+        $startInfo.Environment['COPILOTATELIER_QA_PARSE'] = $parsedPath -join '|'
+        $startInfo.Environment['COPILOTATELIER_QA_MANIFEST'] = $manifestPath
+
+        $process = [System.Diagnostics.Process]::Start($startInfo)
+        try
+        {
+            $standardOutput = $process.StandardOutput.ReadToEndAsync()
+            $standardError = $process.StandardError.ReadToEndAsync()
+            if (-not $process.WaitForExit(120000))
+            {
+                $process.Kill($true)
+                throw 'Windows PowerShell 5.1 did not parse and import the module within 120 seconds.'
+            }
+
+            $process.ExitCode | Should -Be 0 -Because ('Windows PowerShell 5.1 reported: {0} {1}' -f $standardOutput.Result, $standardError.Result)
+        }
+        finally
+        {
+            $process.Dispose()
+        }
     }
 
     It 'Should export exactly the documented commands' {

@@ -951,6 +951,145 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             $paths | Should -Contain 'agents/edited.agent.md'
             (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*edited.agent.md*'
         }
+
+        It 'Should keep a variant that is a link, say how to recover, and refresh the rest, <Case>' -ForEach @(
+            @{ Case = 'without the switch'; Switch = $false }
+            @{ Case = 'with the switch'; Switch = $true }
+        ) {
+            $outside = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N') + '.md')
+            Set-Content -LiteralPath $outside -Value 'a file outside the home'
+            $outsideHash = (Get-FileHash -LiteralPath $outside -Algorithm SHA256).Hash
+            Remove-Item -LiteralPath $script:driftVariant -Force
+            try
+            {
+                New-Item -ItemType SymbolicLink -Path $script:driftVariant -Target $outside -ErrorAction Stop | Out-Null
+            }
+            catch
+            {
+                Set-ItResult -Skipped -Because "this account cannot create a symbolic link: $($_.Exception.Message)"
+                return
+            }
+
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -IncludeCopilotCliHome:$Switch -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+
+            (Get-FileHash -LiteralPath $outside -Algorithm SHA256).Hash | Should -Be $outsideHash
+            (Get-Item -LiteralPath $script:driftVariant -Force).Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) | Should -BeTrue
+            Test-Path -LiteralPath (Join-Path -Path $script:driftTarget -ChildPath 'instructions/later.md') -PathType Leaf | Should -BeTrue
+            @((Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json).files) | Where-Object -Property path -EQ -Value 'agents/software-engineer.agent.md' |
+                Should -BeNullOrEmpty -Because 'the rest of the home is refreshed, and a link is not a file this module wrote'
+            (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*software-engineer.agent.md*is a link*Remove the link*'
+        }
+
+        It 'Should remove the staging files an interrupted write left and keep a file that only looks like one' {
+            $agentStage = Join-Path -Path $script:driftCliHome -ChildPath ('agents/.copilot-atelier-cli-{0}.tmp' -f [guid]::NewGuid().ToString('N'))
+            $homeStage = Join-Path -Path $script:driftCliHome -ChildPath ('.copilot-atelier-cli-{0}.tmp' -f [guid]::NewGuid().ToString('N'))
+            $lookalike = Join-Path -Path $script:driftCliHome -ChildPath 'agents/.copilot-atelier-cli-notes.tmp'
+            foreach ($file in @($agentStage, $homeStage, $lookalike))
+            {
+                Set-Content -LiteralPath $file -Value 'half a write'
+            }
+
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningAction SilentlyContinue | Out-Null
+
+            Test-Path -LiteralPath $agentStage | Should -BeFalse
+            Test-Path -LiteralPath $homeStage | Should -BeFalse
+            Test-Path -LiteralPath $lookalike -PathType Leaf | Should -BeTrue -Because 'only the names this module stages under are its own'
+        }
+
+        It 'Should finish the installation and say what to do when the home cannot be written, <Case>' -ForEach @(
+            @{ Case = 'without the switch'; Switch = $false }
+            @{ Case = 'with the switch'; Switch = $true }
+        ) {
+            # The filter runs in the module's scope, which sees the process environment but not TestDrive:.
+            Mock -CommandName Set-CustomizationLink -ModuleName $script:moduleName -ParameterFilter {
+                $LinkPath -like '*.copilot-atelier-cli*' -and $env:COPILOT_ATELIER_TEST_INTERRUPT -eq '1'
+            } -MockWith { throw 'the link could not be created' }
+            [System.IO.Directory]::Delete((Join-Path -Path $script:driftCliHome -ChildPath 'hooks'), $false)
+            $keybindingsPath = (InModuleScope -ModuleName $script:moduleName { Get-CopilotAtelierPath }).KeybindingsPath
+            Remove-Item -LiteralPath $keybindingsPath -Force
+            $expected = '*Copilot CLI home*' + $script:driftCliHome + '*not refreshed completely*the link could not be created*install again*'
+
+            $env:COPILOT_ATELIER_TEST_INTERRUPT = '1'
+            try
+            {
+                if ($Switch)
+                {
+                    { Install-CopilotAtelier -ContentPath $script:driftContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment } | Should -Throw -ExpectedMessage $expected
+                }
+                else
+                {
+                    Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+                    (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike $expected
+                }
+            }
+            finally
+            {
+                Remove-Item -LiteralPath Env:COPILOT_ATELIER_TEST_INTERRUPT -ErrorAction SilentlyContinue
+            }
+
+            Test-Path -LiteralPath (Join-Path -Path $script:driftTarget -ChildPath 'instructions/later.md') -PathType Leaf | Should -BeTrue
+            Test-Path -LiteralPath $keybindingsPath -PathType Leaf | Should -BeTrue -Because 'the home is written last, so its failure skips nothing else'
+        }
+
+        It 'Should name the variant it could not write when the variant is read-only' {
+            if ([System.Environment]::OSVersion.Platform -ne [System.PlatformID]::Win32NT)
+            {
+                Set-ItResult -Skipped -Because 'only on Windows does a read-only file stop the replace'
+                return
+            }
+
+            # A stale variant the module still owns, as an earlier release leaves it.
+            [System.IO.File]::WriteAllText($script:driftVariant, "an earlier release's variant`n", [System.Text.UTF8Encoding]::new($false))
+            $manifest = Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json
+            $manifest.files[0].sha256 = (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash.ToLowerInvariant()
+            [System.IO.File]::WriteAllText($script:driftManifest, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
+            Set-ItemProperty -LiteralPath $script:driftVariant -Name IsReadOnly -Value $true
+            try
+            {
+                Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+            }
+            finally
+            {
+                Set-ItemProperty -LiteralPath $script:driftVariant -Name IsReadOnly -Value $false
+            }
+
+            Test-Path -LiteralPath (Join-Path -Path $script:driftTarget -ChildPath 'instructions/later.md') -PathType Leaf | Should -BeTrue
+            (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike ('*not refreshed completely*' + $script:driftVariant + '*')
+        }
+
+        It 'Should plan the home again under the lock and keep a link the user made after the first plan' {
+            $skillsLink = Join-Path -Path $script:driftCliHome -ChildPath 'skills'
+            [System.IO.Directory]::Delete($skillsLink, $false)
+            $ownSkills = New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))) -Force
+            $global:CopilotAtelierTestHomePlan = InModuleScope -ModuleName $script:moduleName { ${function:Get-CopilotAtelierCliHomePlan} }
+            $env:COPILOT_ATELIER_TEST_RACE = '{0}|{1}|{2}' -f $skillsLink, $ownSkills.FullName, $script:linkType
+            # The mock body runs in the module's scope, so its state travels in the process environment and a global.
+            Mock -CommandName Get-CopilotAtelierCliHomePlan -ModuleName $script:moduleName -MockWith {
+                $plan = & $global:CopilotAtelierTestHomePlan @PesterBoundParameters
+                if ($env:COPILOT_ATELIER_TEST_RACE)
+                {
+                    $linkPath, $linkTarget, $itemType = $env:COPILOT_ATELIER_TEST_RACE.Split('|')
+                    Remove-Item -LiteralPath Env:COPILOT_ATELIER_TEST_RACE
+                    $null = New-Item -ItemType $itemType -Path $linkPath -Target $linkTarget
+                }
+
+                $plan
+            }
+
+            try
+            {
+                Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+            }
+            finally
+            {
+                Remove-Variable -Name CopilotAtelierTestHomePlan -Scope Global -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath Env:COPILOT_ATELIER_TEST_RACE -ErrorAction SilentlyContinue
+            }
+
+            [System.IO.Path]::GetFullPath([string] @((Get-Item -LiteralPath $skillsLink -Force).Target)[0]).TrimEnd([char[]] '\/') |
+                Should -Be $ownSkills.FullName.TrimEnd([char[]] '\/') -Because 'the plan made under the lock sees the link, and the first plan did not'
+            (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*skills*stays*'
+        }
     }
 
     Context 'When the loaded module is a preview' {

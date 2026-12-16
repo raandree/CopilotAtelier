@@ -85,12 +85,12 @@ function Get-CopilotAtelierCliHomeManifest
         throw "The Copilot CLI home manifest '$manifestPath' names the owner '$($manifest.owner)', not CopilotAtelier/Install-CopilotAtelier. $recovery"
     }
 
-    if ($manifest.PSObject.Properties.Name -notcontains 'files')
+    if ($manifest.PSObject.Properties.Name -notcontains 'files' -or $null -eq $manifest.files)
     {
         throw "The Copilot CLI home manifest '$manifestPath' has no files list. $recovery"
     }
 
-    if ($null -ne $manifest.files -and $manifest.files -isnot [System.Array])
+    if ($manifest.files -isnot [System.Array])
     {
         throw "The Copilot CLI home manifest '$manifestPath' does not list its files as an array. $recovery"
     }
@@ -130,7 +130,19 @@ function Get-CopilotAtelierCliHomeManifest
 
     $canonicalTarget = $manifest.canonicalTarget
 
-    if ($canonicalTarget -isnot [System.String] -or [string]::IsNullOrWhiteSpace($canonicalTarget) -or -not [System.IO.Path]::IsPathRooted($canonicalTarget))
+    # IsPathRooted accepts C:folder and \folder, which GetFullPath resolves against the current directory.
+    $isFullPath = $canonicalTarget -is [System.String] -and $(
+        if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT)
+        {
+            $canonicalTarget -match '\A(?:[A-Za-z]:[\\/]|[\\/]{2})'
+        }
+        else
+        {
+            $canonicalTarget.StartsWith('/')
+        }
+    )
+
+    if (-not $isFullPath)
     {
         throw "The Copilot CLI home manifest '$manifestPath' does not name the Canonical target it serves as a full path. $recovery"
     }

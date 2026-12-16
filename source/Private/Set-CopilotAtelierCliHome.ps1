@@ -9,23 +9,24 @@ function Set-CopilotAtelierCliHome
             The Copilot CLI and VS Code both read ~/.copilot/agents, so the
             composed Copilot CLI variant of a Custom agent cannot sit there
             beside the VS Code profile without a second discovery entry. This
-            command gives the variants a home of their own, which only a CLI
-            started with COPILOT_HOME pointing at it reads. Its agents folder
+            command gives the variants a home of their own, which the Copilot
+            CLI reads only when COPILOT_HOME points at it. Its agents folder
             holds the composed variants alone; instructions, hooks, and skills
             are links to the Canonical target, the same folders ~/.copilot links
             to, so the CLI there loads the Pre-flight and Post-flight
             Instructions and runs the push guard. The hook lines find their
             scripts under ~/.copilot/hooks/scripts, never under COPILOT_HOME.
 
-            It applies what Get-CopilotAtelierCliHomePlan decided. Before the
-            first variant is written, the manifest records the hash each write
-            is about to leave, so a run that stops halfway leaves files a later
-            run still recognises as its own. A file is hashed again right before
-            it is overwritten or removed, and kept when it changed meanwhile.
-            The final manifest names the Canonical target and each variant with
-            its SHA-256. A link that is not this module's stays as it is and is
-            reported, because without the hooks link no push guard runs there.
-            Nothing here sets COPILOT_HOME.
+            It applies what Get-CopilotAtelierCliHomePlan decided. The staging
+            files an interrupted write left go first. Before the first variant
+            is written, the manifest records the hash each write is about to
+            leave, so a run that stops halfway leaves files a later run still
+            recognises as its own. A file is hashed again right before it is
+            overwritten or removed, and kept when it changed meanwhile. A write
+            that fails names the file. The final manifest names the Canonical
+            target and each variant with its SHA-256. A link that is not this
+            module's stays as it is and is reported, because without the hooks
+            link no push guard runs there. Nothing here sets COPILOT_HOME.
 
         .PARAMETER Plan
             The plan Get-CopilotAtelierCliHomePlan returned, with Action Apply.
@@ -102,6 +103,10 @@ function Set-CopilotAtelierCliHome
                 [System.IO.File]::Move($stagePath, $Destination)
             }
         }
+        catch
+        {
+            throw "Could not write '$Destination': $($_.Exception.GetBaseException().Message)"
+        }
         finally
         {
             if ($stream)
@@ -151,6 +156,18 @@ function Set-CopilotAtelierCliHome
 
     Assert-CopilotAtelierCliHomeLayout -Path $Path
 
+    # Named by $writeFile alone and created with CreateNew, so they are this module's.
+    foreach ($stagePath in @($Plan.Staging))
+    {
+        Assert-CopilotAtelierRegularPath -LiteralPath $stagePath -RootPath $Path
+
+        if ([System.IO.File]::Exists($stagePath))
+        {
+            Remove-Item -LiteralPath $stagePath -Force -Confirm:$false
+            Write-Verbose -Message "Removed a staging file an interrupted write left: $stagePath"
+        }
+    }
+
     #region Record the intent before the first variant write.
     if (@($Plan.Variant | Where-Object -Property Action -EQ -Value 'Write').Count -gt 0)
     {
@@ -183,6 +200,11 @@ function Set-CopilotAtelierCliHome
 
         foreach ($entry in $Plan.Retired)
         {
+            if ($entry.Action -eq 'Keep')
+            {
+                continue
+            }
+
             $record = [ordered] @{ path = $entry.RelativePath; sha256 = $entry.RecordHash }
             if ($entry.PendingHash)
             {
@@ -246,6 +268,13 @@ function Set-CopilotAtelierCliHome
 
     foreach ($entry in $Plan.Retired)
     {
+        if ($entry.Action -eq 'Keep')
+        {
+            $preserved.Add($entry.RelativePath)
+            Write-Warning -Message "Preserved '$($entry.Destination)': $($entry.Reason)."
+            continue
+        }
+
         Assert-CopilotAtelierRegularPath -LiteralPath $entry.Destination -RootPath $Path
 
         if (-not [System.IO.File]::Exists($entry.Destination))

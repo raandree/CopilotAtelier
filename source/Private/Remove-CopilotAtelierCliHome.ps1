@@ -8,26 +8,34 @@ function Remove-CopilotAtelierCliHome
 
         .DESCRIPTION
             Runs after Uninstall-CopilotAtelier removed the home's links to the
-            Canonical target together with the other Discovery links. Each
-            planned variant is hashed again right before it goes and kept when
-            it changed meanwhile. The manifest goes last, and only when nothing
-            it records was kept and no instructions, hooks, or skills link of the
-            home still reaches the Canonical target, so a later uninstallation
-            still finds the home it has to finish. The agents folder and the
-            home go when they are empty. A home that serves another Canonical
-            target is left as it is. The files the Copilot CLI writes there
-            itself, such as its configuration, sign-in state, logs, and
-            sessions, are personal content, so the home stays while any is in it.
+            Canonical target together with the other Discovery links, and before
+            it removes the Deployment record. Each planned variant is hashed
+            again right before it goes and kept when it changed meanwhile. The
+            staging files an interrupted write left go too. The manifest goes
+            last, and only when nothing it records was kept and no instructions,
+            hooks, or skills link of the home still reaches the Canonical target,
+            decided under the comparer Uninstall-CopilotAtelier removed the links
+            with. ManifestKept in the result tells Uninstall-CopilotAtelier to
+            keep the Deployment record as well, so a later uninstallation still
+            finds the home it has to finish. The agents folder and the home go
+            when they are empty. A home that serves another Canonical target is
+            left as it is. The files the Copilot CLI writes there itself, such as
+            its configuration, sign-in state, logs, and sessions, are personal
+            content, so the home stays while any is in it.
 
         .PARAMETER Plan
             The plan Get-CopilotAtelierCliHomeRemovalPlan returned before the
             removal started.
 
+        .PARAMETER LinkComparer
+            The filename comparer Uninstall-CopilotAtelier decided with which
+            links reach the Canonical target.
+
         .OUTPUTS
             System.Management.Automation.PSCustomObject
 
         .EXAMPLE
-            Remove-CopilotAtelierCliHome -Plan (Get-CopilotAtelierCliHomeRemovalPlan -Path ~/.copilot-atelier-cli -TargetPath ~/CopilotAtelier)
+            Remove-CopilotAtelierCliHome -Plan (Get-CopilotAtelierCliHomeRemovalPlan -Path ~/.copilot-atelier-cli -TargetPath ~/CopilotAtelier) -LinkComparer ([System.StringComparer]::OrdinalIgnoreCase)
 
             Removes the unchanged variants and reports the ones it kept.
     #>
@@ -37,7 +45,11 @@ function Remove-CopilotAtelierCliHome
     (
         [Parameter(Mandatory = $true)]
         [System.Management.Automation.PSObject]
-        $Plan
+        $Plan,
+
+        [Parameter(Mandatory = $true)]
+        [System.Collections.Generic.IEqualityComparer[System.String]]
+        $LinkComparer
     )
 
     $ErrorActionPreference = 'Stop'
@@ -82,13 +94,12 @@ function Remove-CopilotAtelierCliHome
     {
         if ($Plan.Applies -and $preserved.Count -eq 0)
         {
-            $comparer = Get-CopilotAtelierPathComparer -Path $Path
             $linkLeft = @(
                 foreach ($directoryName in @('instructions', 'hooks', 'skills'))
                 {
                     $resolved = Resolve-CopilotAtelierLinkTarget -LinkPath (Join-Path -Path $Path -ChildPath $directoryName)
 
-                    if ($resolved -and $comparer.Equals($resolved, (Join-Path -Path $Plan.TargetPath -ChildPath $directoryName)))
+                    if ($resolved -and $LinkComparer.Equals($resolved, (Join-Path -Path $Plan.TargetPath -ChildPath $directoryName)))
                     {
                         $directoryName
                     }
@@ -103,6 +114,17 @@ function Remove-CopilotAtelierCliHome
                 {
                     Remove-Item -LiteralPath $manifestPath -Force -Confirm:$false
                 }
+            }
+        }
+
+        # Named by Set-CopilotAtelierCliHome alone and created with CreateNew, so they are this module's.
+        foreach ($stagePath in @($Plan.Staging))
+        {
+            Assert-CopilotAtelierRegularPath -LiteralPath $stagePath -RootPath $Path
+
+            if ([System.IO.File]::Exists($stagePath))
+            {
+                Remove-Item -LiteralPath $stagePath -Force -Confirm:$false
             }
         }
 
@@ -127,6 +149,7 @@ function Remove-CopilotAtelierCliHome
         PlannedFiles   = @($Plan.Remove | ForEach-Object -Process { $_.RelativePath })
         RemovedFiles   = @($removed)
         PreservedFiles = @($preserved)
+        ManifestKept   = [System.Boolean] ($Plan.Applies -and [System.IO.File]::Exists($manifestPath))
         HomeRemoved    = $homeRemoved
     }
 }
