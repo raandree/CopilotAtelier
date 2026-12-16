@@ -173,7 +173,7 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
             never license a behavioral claim. A B case is verified only when the
             receipt bound to the variant's exact bytes records it as a Behavior
             case whose runs carry it: at least five, every one passed, or for
-            the paired B7 at least two more passed than without the profile. A
+            the paired B7 at least four more passed than without the profile. A
             behavioral case the receipt records as failed is never claimed, and
             a runtime claim stays bound to the variant's exact bytes.
         #>
