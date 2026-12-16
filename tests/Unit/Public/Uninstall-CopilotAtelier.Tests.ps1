@@ -197,10 +197,9 @@ Describe 'Uninstall-CopilotAtelier with a Copilot CLI home' -Tag 'Unit' {
 
         Test-Path -LiteralPath (Join-Path $script:cliHome 'config.json') -PathType Leaf | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $session.FullName 'events.jsonl') -PathType Leaf | Should -BeTrue
-        foreach ($name in 'agents', 'instructions', 'hooks', 'skills', '.copilot-atelier-cli-home.json')
-        {
-            Test-Path -LiteralPath (Join-Path $script:cliHome $name) | Should -BeFalse -Because "$name belongs to this module"
-        }
+        # Listed rather than tested with Test-Path, which follows a link and so misses one left dangling.
+        @(Get-ChildItem -LiteralPath $script:cliHome -Force | ForEach-Object -Process { $_.Name } | Sort-Object) |
+            Should -Be @('config.json', 'session-state') -Because 'everything else in the home belongs to this module'
     }
 
     It 'Should preserve a variant changed in the Copilot CLI home, with its manifest' {
@@ -213,13 +212,73 @@ Describe 'Uninstall-CopilotAtelier with a Copilot CLI home' -Tag 'Unit' {
         $result.CopilotCliHome.PreservedFiles | Should -Contain 'agents/software-engineer.agent.md'
     }
 
-    It 'Should reject an invalid Copilot CLI home manifest before removing anything' {
-        '{"schema":1,"files":[{"path":"../outside.md","sha256":"00"}]}' | Set-Content -LiteralPath $script:cliManifest
+    It 'Should reject a Copilot CLI home manifest with a path outside its agents folder before removing anything' {
+        $manifest = Get-Content -LiteralPath $script:cliManifest -Raw | ConvertFrom-Json
+        $manifest.files[0].path = '../outside.md'
+        [System.IO.File]::WriteAllText($script:cliManifest, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
         $before = Get-OwnedFileState -TargetPath $script:profile.TargetPath
 
-        { Uninstall-CopilotAtelier -Confirm:$false } | Should -Throw -ExpectedMessage '*Copilot CLI home*'
+        { Uninstall-CopilotAtelier -Confirm:$false } | Should -Throw -ExpectedMessage '*not an agents/<name>.agent.md path*'
 
         Get-OwnedFileState -TargetPath $script:profile.TargetPath | Should -Be $before
+        Test-Path -LiteralPath $script:cliVariant -PathType Leaf | Should -BeTrue
+    }
+
+    It 'Should refuse an agents folder that is a link before removing anything' {
+        $elsewhere = New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -Force
+        Remove-Item -LiteralPath $script:cliVariant -Force
+        [System.IO.Directory]::Delete((Split-Path $script:cliVariant -Parent), $false)
+        $linkType = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'Junction' } else { 'SymbolicLink' }
+        New-Item -ItemType $linkType -Path (Split-Path $script:cliVariant -Parent) -Target $elsewhere.FullName | Out-Null
+        $before = Get-OwnedFileState -TargetPath $script:profile.TargetPath
+
+        { Uninstall-CopilotAtelier -Confirm:$false } | Should -Throw -ExpectedMessage '*plain folder*'
+
+        Get-OwnedFileState -TargetPath $script:profile.TargetPath | Should -Be $before
+        Test-Path -LiteralPath (Join-Path $script:profile.CopilotRoot 'instructions') | Should -BeTrue
+    }
+
+    It 'Should remove the links and the home on a later Uninstall after keeping a link for a preserved file' {
+        $edited = Join-Path $script:profile.TargetPath 'instructions/marker.md'
+        Set-Content -LiteralPath $edited -Value 'my own instruction'
+
+        Uninstall-CopilotAtelier -Confirm:$false -WarningAction SilentlyContinue | Out-Null
+        Test-Path -LiteralPath (Join-Path $script:cliHome 'instructions') | Should -BeTrue -Because 'the link still reaches the preserved file'
+        Test-Path -LiteralPath $script:cliManifest -PathType Leaf | Should -BeTrue -Because 'a link of the home still reaches the Canonical target, so a later run must still find the home'
+        Remove-Item -LiteralPath $edited -Force
+        Uninstall-CopilotAtelier -Confirm:$false | Out-Null
+
+        Test-Path -LiteralPath $script:cliHome | Should -BeFalse
+    }
+
+    It 'Should remove the links of a home whose manifest is gone and keep the variant no manifest records' {
+        Remove-Item -LiteralPath $script:cliManifest -Force
+
+        $result = Uninstall-CopilotAtelier -Confirm:$false
+
+        @(Get-ChildItem -LiteralPath $script:cliHome -Force | ForEach-Object -Process { $_.Name }) |
+            Should -Be @('agents') -Because 'the links reached the removed Canonical target, and the unrecorded variant is not this module''s to remove'
+        Test-Path -LiteralPath $script:cliVariant -PathType Leaf | Should -BeTrue
+        @($result.CopilotCliHome.RemovedFiles) | Should -HaveCount 0
+    }
+
+    It 'Should leave a home that links to another Canonical target alone' {
+        $secondTarget = Join-Path $script:profile.HomePath 'SecondTarget'
+        Install-CopilotAtelier -ContentPath $script:profile.ContentPath -TargetPath $secondTarget -IncludeCopilotCliHome -SkipCopilotCliEnvironment | Out-Null
+
+        $result = Uninstall-CopilotAtelier -Confirm:$false
+
+        Test-Path -LiteralPath $script:cliVariant -PathType Leaf | Should -BeTrue
+        Test-Path -LiteralPath $script:cliManifest -PathType Leaf | Should -BeTrue
+        [System.IO.Path]::GetFullPath([string] @((Get-Item -LiteralPath (Join-Path $script:cliHome 'hooks') -Force).Target)[0]).TrimEnd([char[]] '\/') |
+            Should -Be (Join-Path $secondTarget 'hooks')
+        @($result.CopilotCliHome.RemovedFiles) | Should -HaveCount 0
+    }
+
+    It 'Should name the Copilot CLI variants in its preview without removing them' {
+        $preview = Uninstall-CopilotAtelier -WhatIf
+
+        $preview.CopilotCliHome.PlannedFiles | Should -Contain 'agents/software-engineer.agent.md'
         Test-Path -LiteralPath $script:cliVariant -PathType Leaf | Should -BeTrue
     }
 }

@@ -100,7 +100,13 @@ function Install-CopilotAtelier
             ~/.copilot, which VS Code also reads, is not touched. Each variant is
             recorded with its SHA-256; once the home exists, every later
             installation refreshes it without this switch, keeps a variant
-            edited in place, and never adopts a file it did not write. The home
+            edited in place, keeps a link put in the home by hand, and never
+            adopts a file it did not write. Without this switch, a home this
+            module cannot refresh safely, or one that serves another Canonical
+            target, is skipped with a warning that says how to recover, and the
+            rest deploys. With it, a home this module cannot refresh safely
+            stops the installation before anything is written, and one that
+            serves another Canonical target is pointed at this one. The home
             stays local, never in OneDrive, because the CLI keeps its sign-in
             state and session logs there. COPILOT_HOME is never set: set it in
             the shell that starts the CLI. Uninstall-CopilotAtelier removes what
@@ -264,16 +270,46 @@ function Install-CopilotAtelier
 
     <#
         An existing Copilot CLI home is refreshed without the switch, so an
-        update never leaves a stale variant there. Its manifest is validated and
-        the variants are composed before anything is written, so a variant that
-        cannot be composed stops the installation intact.
+        update never leaves a stale variant there. The variants are composed
+        and the whole home is planned before anything is written: with the
+        switch, a home this module cannot refresh safely stops the installation
+        intact; without it, the home is skipped with the reason and the
+        deployment goes ahead, so a damaged home never blocks an update.
     #>
-    $copilotCliHomeManifest = Get-CopilotAtelierCliHomeManifest -Path $path.CopilotCliHome
-    $copilotCliHomeRequested = $IncludeCopilotCliHome -or $null -ne $copilotCliHomeManifest
+    $copilotCliHomeManifestPath = Join-Path -Path $path.CopilotCliHome -ChildPath '.copilot-atelier-cli-home.json'
     $copilotCliVariant = @()
-    if ($copilotCliHomeRequested)
+    $copilotCliHomePlan = $null
+    $getCopilotCliHomePlan = {
+        try
+        {
+            $plan = Get-CopilotAtelierCliHomePlan -Path $path.CopilotCliHome -TargetPath $path.TargetPath -Variant $copilotCliVariant -Retarget:$IncludeCopilotCliHome
+        }
+        catch
+        {
+            if ($IncludeCopilotCliHome)
+            {
+                throw
+            }
+
+            Write-Warning -Message "Skipped the Copilot CLI home '$($path.CopilotCliHome)': $($_.Exception.Message)"
+
+            return
+        }
+
+        if ($plan.Action -eq 'Skip')
+        {
+            Write-Warning -Message "Skipped the Copilot CLI home '$($path.CopilotCliHome)': $($plan.Reason)"
+
+            return
+        }
+
+        $plan
+    }
+
+    if ($IncludeCopilotCliHome -or (Test-Path -LiteralPath $copilotCliHomeManifestPath))
     {
         $copilotCliVariant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $ContentPath)
+        $copilotCliHomePlan = & $getCopilotCliHomePlan
     }
 
     $deploymentPlan = Get-CopilotAtelierDeploymentPlan -ContentPath $ContentPath -TargetPath $path.TargetPath -Directory $customizationDirectory -Selection $skillSelection.PlanFilter -Repair:$Repair
@@ -293,7 +329,7 @@ function Install-CopilotAtelier
             Deployed = $presentDirectory
             InstallationProfile = $skillSelection.Profile
             SelectedSkills = @($skillSelection.Skill)
-            CopilotCliHome = if ($copilotCliHomeRequested) { $path.CopilotCliHome } else { $null }
+            CopilotCliHome = if ($null -ne $copilotCliHomePlan) { $path.CopilotCliHome } else { $null }
         }
     }
     $deploymentLock = Enter-CopilotAtelierDeploymentLock -TargetPath $path.TargetPath
@@ -477,16 +513,15 @@ function Install-CopilotAtelier
         }
 
         $copilotCliHome = $null
-        if ($copilotCliHomeRequested)
+        if ($null -ne $copilotCliHomePlan)
         {
-            $setCopilotCliHome = @{
-                Path         = $path.CopilotCliHome
-                TargetPath   = $path.TargetPath
-                Variant      = $copilotCliVariant
-                LinkItemType = $path.LinkItemType
-            }
+            # Planned again, so the apply acts on the home as it is now, not as the preview saw it.
+            $copilotCliHomePlan = & $getCopilotCliHomePlan
 
-            $copilotCliHome = (Set-CopilotAtelierCliHome @setCopilotCliHome).Path
+            if ($null -ne $copilotCliHomePlan)
+            {
+                $copilotCliHome = (Set-CopilotAtelierCliHome -Plan $copilotCliHomePlan -LinkItemType $path.LinkItemType).Path
+            }
         }
 
         <#

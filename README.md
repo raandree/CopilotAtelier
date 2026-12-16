@@ -1132,33 +1132,62 @@ because `output/` is not tracked. Placing a second profile for one agent in
 duplicate discovery entry rather than fix a compatibility gap: the variant
 carries no `target` field, so nothing in it keeps VS Code from loading it as a
 second profile. To run the Copilot CLI variant, install the Copilot CLI home and
-point `COPILOT_HOME` at it in the shell that starts the CLI:
+point `COPILOT_HOME` at it for the one command that starts the CLI:
 
 ```powershell
 Install-CopilotAtelier -IncludeCopilotCliHome
-$env:COPILOT_HOME = "$HOME/.copilot-atelier-cli"
-copilot --agent software-engineer
+
+function Start-CopilotCliHome
+{
+    $previous = $env:COPILOT_HOME
+    $env:COPILOT_HOME = Join-Path -Path $HOME -ChildPath '.copilot-atelier-cli'
+    try { copilot --agent software-engineer @args }
+    finally { $env:COPILOT_HOME = $previous }
+}
+
+Start-CopilotCliHome
 ```
 
-Only a CLI started with `COPILOT_HOME` pointing at `~/.copilot-atelier-cli`
-reads it. Its `agents` folder holds the composed variants alone, composed by the
+The function restores the variable when the CLI exits. Set in the shell
+itself, it would stay set, and a `code` started from that shell would inherit
+it; whether VS Code's agent host then reads the Copilot CLI home is untested.
+The Copilot CLI reads `~/.copilot-atelier-cli` only when `COPILOT_HOME` points
+at it. Its `agents` folder holds the composed variants alone, composed by the
 installer from the module it runs, so the CLI lists one `software-engineer`.
 Its `instructions`, `hooks`, and `skills` folders link to the Canonical target,
 the folders `~/.copilot` links to, so the CLI there sends the model the
-Pre-flight and Post-flight Instructions and the SessionStart context, and the
-push guard denies a push (cases C5 and C6 of
-[docs/client-adapter-evals.md](docs/client-adapter-evals.md)). In the first
-request of a session the CLI sent only the Instructions whose `applyTo` is
-`**`, and it warned that 27 of the 55 Skills it found exceeded its
-30,000-character Skill budget and were shortened, which the Skill index
-Instruction makes up for. `~/.copilot` is not touched, and the installer never
+Pre-flight and Post-flight Instructions and the SessionStart context (case C6
+of [docs/client-adapter-evals.md](docs/client-adapter-evals.md)), and the push
+guard runs: in case C5 it denied a tool call that carried a push, made through
+the Copilot SDK. A push through the CLI's own shell tool, in `copilot -p` or
+interactively, is not shown yet. The guard blocks remote-mutating `git` and
+`gh` commands only, and the home is not contained: `Install-CopilotAtelier`
+pre-approves the CLI's tools by setting `COPILOT_ALLOW_ALL` to `1`, network
+egress is open, and the CLI's own path check and sandbox are as limited there
+as in a home that holds a variant alone, described below. In the first request
+of a session the CLI sent only the
+Instructions whose `applyTo` is `**`, and it warned that 27 of the 55 Skills it
+found "exceeded the 30,000-character skill prompt budget and were partially or
+completely redacted", naming `SKILL_CHAR_BUDGET` as the setting that adjusts
+the budget. Whether the Skill index Instruction, which names every Skill, makes
+up for that is untested. `~/.copilot` is not touched, and the installer never
 sets `COPILOT_HOME`: setting it moves the CLI's sign-in state, settings, and
-sessions too, which is also why the home stays local, outside OneDrive. Each
-variant is recorded with its SHA-256 in `.copilot-atelier-cli-home.json`; once
-the home exists, every later `Install-CopilotAtelier` or `Update-CopilotAtelier`
-refreshes it without the switch, keeps a variant you edited, and never adopts a
-file it did not write there. `Uninstall-CopilotAtelier` removes the variants it
-wrote, the links, and the manifest, and keeps the files the CLI wrote there.
+sessions too, which is also why the home stays local, outside OneDrive.
+
+Each variant is recorded with its SHA-256 in `.copilot-atelier-cli-home.json`,
+together with the Canonical target the home serves. Once the home exists, every
+later `Install-CopilotAtelier` or `Update-CopilotAtelier` refreshes it without
+the switch, keeps a variant you edited and a link you put there yourself, and
+never adopts a file it did not write there. An installation into another
+Canonical target leaves the home alone unless it is given
+`-IncludeCopilotCliHome`, which points the home at that target. Without the
+switch, a home the installer cannot refresh safely, such as one whose manifest
+is invalid or whose `agents` folder is a link, is skipped with a warning that
+says how to recover, and the rest deploys; with the switch, it stops the
+installation before anything is written. `Uninstall-CopilotAtelier` removes the
+variants it wrote and the links to the Canonical target it removes, then the
+manifest, and keeps the files the CLI wrote there; its `-WhatIf` preview names
+the variants.
 
 A `COPILOT_HOME` that holds a variant alone, as copying one by hand makes it,
 loads none of this repository's Instructions, hooks, or Skills. The lifecycle
@@ -1242,11 +1271,19 @@ opt-in Copilot CLI home. To roll back the adapter, remove
 `Build_Client_Adapter_Variants` from the `build` workflow in
 [`build.yaml`](build.yaml) and delete `output/clientAdapters/`; no deployed
 file, discovery link, or deployment record is affected. To drop the Copilot CLI
-home, run `Uninstall-CopilotAtelier` and then `Install-CopilotAtelier` without
-`-IncludeCopilotCliHome`. Do not delete `~/.copilot-atelier-cli` with
-`Remove-Item -Recurse`: its `instructions`, `hooks`, and `skills` entries are
-junctions, and Windows PowerShell 5.1 follows a junction and deletes the
-Canonical target's folders behind it.
+home, delete its manifest, `~/.copilot-atelier-cli/.copilot-atelier-cli-home.json`,
+first: without it, no installation without `-IncludeCopilotCliHome` touches the
+home again. Then remove its
+`instructions`, `hooks`, and `skills` links one at a time and without
+recursion, for example with
+`[System.IO.Directory]::Delete("$HOME/.copilot-atelier-cli/hooks", $false)`,
+and delete the folder once they are gone. `Uninstall-CopilotAtelier` removes the
+home too, but only together with the whole deployment, and it keeps a variant
+you edited, with the manifest. Never delete the home recursively while the links
+are in it: some tools, and possibly older builds of Windows PowerShell, follow a
+junction and delete the Canonical target's folders behind it. On Windows
+PowerShell 5.1.26100 and PowerShell 7.6, `Remove-Item -Recurse` removed only the
+links.
 
 ## Troubleshooting Skills
 

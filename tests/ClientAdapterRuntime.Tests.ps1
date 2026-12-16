@@ -647,7 +647,8 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
                 @{ op = 'newSession'; allTools = $true; userInput = $true }                                            # 3
                 @{ op = 'selectAgent'; name = 'software-engineer' }                                                    # 4
                 @{ op = 'send'; prompt = 'turn with the agent'; noTool = $true }                                       # 5 C6
-                @{ op = 'disconnect' }                                                                                  # 6
+                @{ op = 'listAgents' }                                                                                  # 6 C6
+                @{ op = 'disconnect' }                                                                                  # 7
             )
 
             $startInfo = [Diagnostics.ProcessStartInfo]::new((Get-Command -Name 'node' -CommandType Application | Select-Object -First 1 -ExpandProperty Source))
@@ -708,6 +709,8 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
             $agentRequest = @($script:homeRun.requests | Where-Object -Property step -EQ -Value 5) | Select-Object -First 1
             $script:agentRequestText = @($agentRequest.messages | ForEach-Object -Process { $_.text }) -join "`n"
             $script:selected = @($script:homeRun.steps | Where-Object -Property op -EQ -Value 'selectAgent')[0].agent
+            $script:listedAgents = @(@($script:homeRun.steps | Where-Object -Property op -EQ -Value 'listAgents')[0].agents)
+            $script:testHome = $testProfile.HomePath
 
             Write-Information -InformationAction Continue -MessageData (
                 'Copilot CLI home {0} on {1} (runtime {2}): push result: {3}; first request with the agent: {4} characters' -f
@@ -726,6 +729,15 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
             $script:homeRun.authenticated | Should -BeFalse -Because 'the cases are model-free only while the runtime is signed out'
         }
 
+        It 'runs the hook scripts of the test profile and keeps their state there' {
+            # A hook line falls back to GetFolderPath('UserProfile'), the real profile, only when the test profile has no script.
+            Test-Path -LiteralPath (Join-Path -Path $script:testHome -ChildPath '.copilot/hooks/scripts/Block-RemoteMutation.ps1') -PathType Leaf | Should -BeTrue
+            Test-Path -LiteralPath (Join-Path -Path $script:testHome -ChildPath '.copilot/hooks/scripts/Add-SessionContext.ps1') -PathType Leaf | Should -BeTrue
+            # pwsh resolves LocalApplicationData from USERPROFILE, so the SessionStart hook writes its session clock into the test profile.
+            @(Get-ChildItem -LiteralPath (Join-Path -Path $script:testHome -ChildPath 'AppData/Local/CopilotAtelier/sessions') -Filter 'session-*.json' -File -ErrorAction SilentlyContinue) |
+                Should -Not -BeNullOrEmpty
+        }
+
         It 'C5: denies a push through the push guard that the home links to' {
             $script:pushResult | Should -Match '\ADenied by preToolUse hook: Blocked by Copilot Atelier: this command pushes to a git remote'
             $script:pushResult | Should -Not -Match 'probe tool result' -Because 'the guard denies the call before the tool runs'
@@ -736,6 +748,13 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
             [IO.Path]::GetFullPath([string] $script:selected.path) | Should -Be ([IO.Path]::GetFullPath($script:variantPath))
         }
 
+        It 'C6: lists one software-engineer, the composed variant' {
+            $engineer = @($script:listedAgents | Where-Object -FilterScript { $_.name -eq 'software-engineer' })
+
+            $engineer | Should -HaveCount 1 -Because 'the home holds the variant alone, so no second profile competes with it'
+            [IO.Path]::GetFullPath([string] $engineer[0].path) | Should -Be ([IO.Path]::GetFullPath($script:variantPath))
+        }
+
         It 'C6: shows the model the Pre-flight and Post-flight Instructions with the variant selected' {
             $script:agentRequestText | Should -Match ([regex]::Escape('execute before the first tool call')) -Because 'preflight.instructions.md reaches the model'
             $script:agentRequestText | Should -Match ([regex]::Escape('Classify the turn first')) -Because 'postflight.instructions.md reaches the model'
@@ -743,7 +762,8 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
 
         It 'C6: shows the model the context of the SessionStart hook' {
             $script:agentRequestText | Should -Match 'Session started at \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC'
-            $script:agentRequestText | Should -Match 'Memory Bank exists'
+            # The workspace is new, so the probe reports no Memory Bank; the sentence shows the probe ran in it.
+            $script:agentRequestText | Should -Match ([regex]::Escape('No Memory Bank exists under '))
         }
     }
 }

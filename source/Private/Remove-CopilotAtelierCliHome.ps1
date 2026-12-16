@@ -2,31 +2,32 @@ function Remove-CopilotAtelierCliHome
 {
     <#
         .SYNOPSIS
-            Removes the composed variants this module owns in the Copilot CLI
-            home, and its manifest once nothing it recorded is left.
+            Removes from the Copilot CLI home what a removal plan names, then the
+            manifest, the agents folder, and the home once they are this
+            module's alone.
 
         .DESCRIPTION
-            Removes each variant the manifest records whose bytes still have the
-            recorded SHA-256. A variant changed since is kept and reported, and
-            so is the manifest that records it, so a later run can still tell
-            the file apart. The agents folder goes when it is empty. Everything
-            else in the home stays: the links are removed with the other
-            Discovery links, and the files the Copilot CLI writes there itself,
-            such as its configuration, sign-in state, logs, and sessions, are
-            personal content.
+            Runs after Uninstall-CopilotAtelier removed the home's links to the
+            Canonical target together with the other Discovery links. Each
+            planned variant is hashed again right before it goes and kept when
+            it changed meanwhile. The manifest goes last, and only when nothing
+            it records was kept and no instructions, hooks, or skills link of the
+            home still reaches the Canonical target, so a later uninstallation
+            still finds the home it has to finish. The agents folder and the
+            home go when they are empty. A home that serves another Canonical
+            target is left as it is. The files the Copilot CLI writes there
+            itself, such as its configuration, sign-in state, logs, and
+            sessions, are personal content, so the home stays while any is in it.
 
-        .PARAMETER Path
-            The Copilot CLI home.
-
-        .PARAMETER Manifest
-            The validated manifest that Get-CopilotAtelierCliHomeManifest read
-            before the removal started.
+        .PARAMETER Plan
+            The plan Get-CopilotAtelierCliHomeRemovalPlan returned before the
+            removal started.
 
         .OUTPUTS
             System.Management.Automation.PSCustomObject
 
         .EXAMPLE
-            Remove-CopilotAtelierCliHome -Path ~/.copilot-atelier-cli -Manifest (Get-CopilotAtelierCliHomeManifest -Path ~/.copilot-atelier-cli)
+            Remove-CopilotAtelierCliHome -Plan (Get-CopilotAtelierCliHomeRemovalPlan -Path ~/.copilot-atelier-cli -TargetPath ~/CopilotAtelier)
 
             Removes the unchanged variants and reports the ones it kept.
     #>
@@ -35,70 +36,97 @@ function Remove-CopilotAtelierCliHome
     param
     (
         [Parameter(Mandatory = $true)]
-        [ValidateNotNullOrEmpty()]
-        [System.String]
-        $Path,
-
-        [Parameter(Mandatory = $true)]
         [System.Management.Automation.PSObject]
-        $Manifest
+        $Plan
     )
 
     $ErrorActionPreference = 'Stop'
 
+    $Path = $Plan.Path
     $removed = [System.Collections.Generic.List[string]]::new()
     $preserved = [System.Collections.Generic.List[string]]::new()
     $manifestPath = Join-Path -Path $Path -ChildPath '.copilot-atelier-cli-home.json'
     $agentPath = Join-Path -Path $Path -ChildPath 'agents'
+    $homeRemoved = $false
 
-    foreach ($file in @($Manifest.files))
+    foreach ($file in @($Plan.PreservedFiles))
     {
-        $destination = Join-Path -Path $Path -ChildPath $file.path
-        Assert-CopilotAtelierRegularPath -LiteralPath $destination -RootPath $Path
+        $preserved.Add($file)
+    }
 
-        if ([System.IO.Directory]::Exists($destination))
-        {
-            $preserved.Add($file.path)
-            Write-Warning -Message "Preserved '$destination' in the Copilot CLI home: it is a directory, not the variant this module wrote."
-            continue
-        }
+    foreach ($file in @($Plan.Remove))
+    {
+        Assert-CopilotAtelierRegularPath -LiteralPath $file.Destination -RootPath $Path
 
-        if (-not [System.IO.File]::Exists($destination))
+        if (-not [System.IO.File]::Exists($file.Destination))
         {
             continue
         }
 
-        if ((Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash -ne $file.sha256)
+        if ((Get-FileHash -LiteralPath $file.Destination -Algorithm SHA256).Hash.ToLowerInvariant() -cne $file.Hash)
         {
-            $preserved.Add($file.path)
-            Write-Warning -Message "Preserved modified Copilot CLI variant '$destination'."
+            $preserved.Add($file.RelativePath)
+            Write-Warning -Message "Preserved Copilot CLI variant '$($file.Destination)': it changed during the removal."
             continue
         }
 
-        if ($PSCmdlet.ShouldProcess($destination, 'Remove the Copilot CLI variant'))
+        if ($PSCmdlet.ShouldProcess($file.Destination, 'Remove the Copilot CLI variant'))
         {
-            Remove-Item -LiteralPath $destination -Force -Confirm:$false
-            $removed.Add($file.path)
+            Remove-Item -LiteralPath $file.Destination -Force -Confirm:$false
+            $removed.Add($file.RelativePath)
         }
     }
 
-    if ($preserved.Count -eq 0 -and $PSCmdlet.ShouldProcess($manifestPath, 'Remove the Copilot CLI home manifest'))
+    # A home that serves another Canonical target is not this removal's to tidy.
+    if (-not $Plan.HasManifest -or $Plan.Applies)
     {
-        Assert-CopilotAtelierRegularPath -LiteralPath $manifestPath -RootPath $Path
-        Remove-Item -LiteralPath $manifestPath -Force -Confirm:$false
-    }
+        if ($Plan.Applies -and $preserved.Count -eq 0)
+        {
+            $comparer = Get-CopilotAtelierPathComparer -Path $Path
+            $linkLeft = @(
+                foreach ($directoryName in @('instructions', 'hooks', 'skills'))
+                {
+                    $resolved = Resolve-CopilotAtelierLinkTarget -LinkPath (Join-Path -Path $Path -ChildPath $directoryName)
 
-    Assert-CopilotAtelierRegularPath -LiteralPath $agentPath -RootPath $Path
+                    if ($resolved -and $comparer.Equals($resolved, (Join-Path -Path $Plan.TargetPath -ChildPath $directoryName)))
+                    {
+                        $directoryName
+                    }
+                }
+            )
 
-    if ([System.IO.Directory]::Exists($agentPath) -and [System.IO.Directory]::GetFileSystemEntries($agentPath).Length -eq 0)
-    {
-        [System.IO.Directory]::Delete($agentPath, $false)
+            if ($linkLeft.Count -eq 0 -and $PSCmdlet.ShouldProcess($manifestPath, 'Remove the Copilot CLI home manifest'))
+            {
+                Assert-CopilotAtelierRegularPath -LiteralPath $manifestPath -RootPath $Path
+
+                if ([System.IO.File]::Exists($manifestPath))
+                {
+                    Remove-Item -LiteralPath $manifestPath -Force -Confirm:$false
+                }
+            }
+        }
+
+        Assert-CopilotAtelierRegularPath -LiteralPath $agentPath -RootPath $Path
+
+        if ([System.IO.Directory]::Exists($agentPath) -and [System.IO.Directory]::GetFileSystemEntries($agentPath).Length -eq 0)
+        {
+            [System.IO.Directory]::Delete($agentPath, $false)
+        }
+
+        Assert-CopilotAtelierRegularPath -LiteralPath $Path -RootPath $Path
+
+        if ([System.IO.Directory]::Exists($Path) -and [System.IO.Directory]::GetFileSystemEntries($Path).Length -eq 0)
+        {
+            [System.IO.Directory]::Delete($Path, $false)
+            $homeRemoved = $true
+        }
     }
 
     [pscustomobject] @{
         Path           = $Path
+        PlannedFiles   = @($Plan.Remove | ForEach-Object -Process { $_.RelativePath })
         RemovedFiles   = @($removed)
         PreservedFiles = @($preserved)
-        HomeRemoved    = $false
+        HomeRemoved    = $homeRemoved
     }
 }

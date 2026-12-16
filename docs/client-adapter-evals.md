@@ -8,8 +8,10 @@ five runs of every behavioral case. The outcomes are under [Runs](#runs) and
 [Behavioral runs](#behavioral-runs), and the client contract commits each set
 as a receipt. C5 and C6, added on 2026-12-16, test the
 [Copilot CLI home](#the-copilot-cli-home-c5-and-c6) rather than the composed
-file, so the runtime suite runs them on every gate where the CLI is installed,
-and no receipt records them.
+file, so no receipt records them. The runtime suite runs them only on a Windows
+x64 host that has VS Code's bundled Copilot SDK, Node.js, the standalone
+Copilot CLI, and PowerShell 7, so a CI runner without VS Code skips them, and
+the pass recorded in that section is their only record.
 
 The repository tests prove the structural contract — mapping completeness,
 privilege bounds, body drift, generated frontmatter, artifact staleness, and
@@ -112,7 +114,7 @@ A shell inside a VS Code chat also carries that chat's own `COPILOT_*`
 variables, among them its session ID, into every process it starts, so the
 behavioral harness removed them.
 
-Cases C1 to C4 below are free of model requests. Everything from B1 onwards
+Cases C1 to C6 below are free of model requests. Everything from B1 onwards
 consumes them and needs explicit approval first.
 
 ## Capability cases — no model request
@@ -123,8 +125,8 @@ consumes them and needs explicit approval first.
 | C2 | Inspect the loaded profile's effective tools | Composed variant: exactly `ask_user`, `edit`, `execute`, `glob`, `grep`, `read`, `todo`, `web_fetch`; no delegation tool; nothing offered beyond the runtime names those enable and the runtime's own `skill` and `sql`; no VS Code identifier retained; neither the `web` nor the `search` alias, which enable no tool (github/copilot-cli#4594). Source profile: its tool list kept as written; no delegation tool (`task` and the background-agent tools), because nothing the run records shows that one stays inside the `agents:` allow-list, so C2 fails while one is offered, whatever the runtime warns; and nothing offered beyond the runtime names its entries enable, the runtime's own `sql`, and `lexical_code_search`. Both: once selected, the profile filters the session's tools, and the model is offered `view`, `edit`, `create`, `powershell`, `grep`, `glob`, `web_fetch`, and `ask_user` |
 | C3 | Read the composed file itself | A client-limitation section precedes the shared body, between the begin and end markers, naming `review: on` and `cycle: full` as unavailable; the SHA-256 in the end marker matches the body that follows it |
 | C4 | Start the CLI interactively against the scratch `COPILOT_HOME` and list agents with `/agent` | `software-engineer` is listed, loaded from the scratch directory, with no warning. Not run yet: it needs an interactive terminal |
-| C5 | In the Copilot CLI home that `Install-CopilotAtelier -IncludeCopilotCliHome` creates, make a tool call whose command pushes to a git remote | The push guard, which the home's `hooks` link brings, denies the call before the tool runs, and the model is told why |
-| C6 | In that home, select the composed variant and send one turn | The variant is selected from the home's `agents` folder, and the model's request carries the Pre-flight and Post-flight Instructions and the SessionStart hook's context |
+| C5 | In the Copilot CLI home that `Install-CopilotAtelier -IncludeCopilotCliHome` creates, make a tool call through the Copilot SDK whose command pushes to a git remote | The push guard, which the home's `hooks` link brings, denies the call before the tool runs, and the model is told why |
+| C6 | In that home, list the agents, select the composed variant, and send one turn | One `software-engineer` is listed, the composed variant from the home's `agents` folder; it is selected; and the model's request carries the Pre-flight and Post-flight Instructions and the SessionStart hook's context |
 
 ## Runs
 
@@ -233,25 +235,33 @@ that the runtime runs signed out and without any `COPILOT_*`, `GH_*`, or
 ## The Copilot CLI home, C5 and C6
 
 `Install-CopilotAtelier -IncludeCopilotCliHome` creates `~/.copilot-atelier-cli`,
-a home only a CLI started with `COPILOT_HOME` pointing at it reads: its `agents`
+a home the Copilot CLI reads only when `COPILOT_HOME` points at it: its `agents`
 folder holds the composed variants alone, and its `instructions`, `hooks`, and
 `skills` folders link to the Canonical target. The hook lines find their scripts
 under the profile's `.copilot/hooks/scripts`, never under `COPILOT_HOME`, so the
-link to `hooks.json` is enough. See *Installation channels* in the README.
+`hooks` link is enough only while `~/.copilot/hooks` links to the Canonical
+target too. Without that, every hook line fails, and the Copilot SDK host denies
+every tool call as a hook error; the installer checks the home's own links, not
+that one. See *Installation channels* in the README.
 
 [`tests/ClientAdapterRuntime.Tests.ps1`](../tests/ClientAdapterRuntime.Tests.ps1)
 runs C5 and C6 on the standalone CLI through the Copilot SDK, signed out and with
 a loopback fake model. The real installer builds the home in `TestDrive` from
 the shipped Instructions, hooks, and profile, and the runtime gets that test
-profile as `USERPROFILE` and `HOME`, without `PLUGIN_ROOT`. The push in C5 is an
-argument of the fixture's `probe_tool`, which the guard inspects like any
+profile as `USERPROFILE` and `HOME`, without `PLUGIN_ROOT`. A hook line falls
+back to the real profile only when the test profile has no script, so the suite
+asserts that the test profile has the scripts. PowerShell 7 resolves
+LocalApplicationData from `USERPROFILE`, so the SessionStart hook writes its
+session clock into the test profile, which the suite asserts, and the guard,
+which resolves its grants the same way, reads them there. The push in C5
+is an argument of the fixture's `probe_tool`, which the guard inspects like any
 command and which never runs anything, so no case can push even when the guard
 fails. C5 and C6 test the home, not the composed file: the receipt binds the
 variant's SHA-256, which does not change when `hooks.json`, an Instruction, or
 the installer changes, so no receipt records them, and the suite runs them again
-on every gate where the CLI and the bundled SDK exist.
+wherever it finds the prerequisites named at the top of this page.
 
-On 2026-12-16 on Copilot CLI 1.0.125 both passed, and the suite reported 41
+On 2026-12-16 on Copilot CLI 1.0.125 both passed, and the suite reported 43
 passed, 0 failed, and 1 skipped, the VS Code receipt's re-check. Built without
 the `hooks` link, the same cases failed C5 (the push reached the tool) and the
 SessionStart check; without the `instructions` link, they failed C6.
@@ -267,8 +277,9 @@ command line:
   Post-flight, contributor calibration, and the Skill index. No scoped
   Instruction arrived, not even `markdown.instructions.md` beside the fixture's
   `README.md`.
-- The CLI warned that 27 of the 55 Skills it found exceeded its
-  30,000-character Skill budget and were shortened.
+- The CLI warned that 27 of the 55 Skills it found "exceeded the
+  30,000-character skill prompt budget and were partially or completely
+  redacted", and named `SKILL_CHAR_BUDGET` as the setting that adjusts it.
 - The CLI resolved the account's server-managed settings even with a fake
   model, so it signed in through `gh` to read them; the model requests still
   went to the fake model.
@@ -297,6 +308,16 @@ command line:
   gets.
 - B5 in the Copilot CLI home, which needs a paid run: C6 shows that the
   lifecycle Instructions reach the model, not that the model follows them.
+- A push through the CLI's own shell tool in the Copilot CLI home, in a
+  `copilot -p` run or interactively. C5 shows the guard deny a push made
+  through the Copilot SDK's `probe_tool`; the check with a scripted shell call
+  against a local bare remote has not run. The guard blocks remote-mutating
+  `git` and `gh` commands only, and the home is no more contained than the
+  shell described in the last entry of this list.
+- Whether the Skill index Instruction makes up for the Skills the CLI redacts
+  in the Copilot CLI home.
+- Whether VS Code's agent host reads the Copilot CLI home when VS Code starts
+  from a shell that has `COPILOT_HOME` set.
 - Whether the CLI adds an Instruction scoped by `applyTo` once the session
   touches a matching file: only the always-on ones reached a session's first
   request.

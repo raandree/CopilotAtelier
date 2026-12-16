@@ -2,9 +2,8 @@ function Set-CopilotAtelierCliHome
 {
     <#
         .SYNOPSIS
-            Creates or refreshes the Copilot CLI home that carries the composed
-            client variants together with the lifecycle Instructions, hooks, and
-            Skills.
+            Applies a Copilot CLI home plan: writes the composed client variants
+            and links the home to the lifecycle Instructions, hooks, and Skills.
 
         .DESCRIPTION
             The Copilot CLI and VS Code both read ~/.copilot/agents, so the
@@ -18,26 +17,18 @@ function Set-CopilotAtelierCliHome
             Instructions and runs the push guard. The hook lines find their
             scripts under ~/.copilot/hooks/scripts, never under COPILOT_HOME.
 
-            Each variant is written byte for byte as the adapter composes it and
-            recorded with its SHA-256 in .copilot-atelier-cli-home.json. A later
-            run rewrites only a file that still has the recorded hash, so a
-            variant edited in place is kept and reported, and a file this module
-            did not write there is never adopted, even when its bytes match. A
-            recorded variant that is no longer composed is removed when
-            unchanged. A link that cannot be created is reported with a warning,
-            because without the hooks link no push guard runs there. Nothing here
-            sets COPILOT_HOME.
+            It applies what Get-CopilotAtelierCliHomePlan decided. Before the
+            first variant is written, the manifest records the hash each write
+            is about to leave, so a run that stops halfway leaves files a later
+            run still recognises as its own. A file is hashed again right before
+            it is overwritten or removed, and kept when it changed meanwhile.
+            The final manifest names the Canonical target and each variant with
+            its SHA-256. A link that is not this module's stays as it is and is
+            reported, because without the hooks link no push guard runs there.
+            Nothing here sets COPILOT_HOME.
 
-        .PARAMETER Path
-            The Copilot CLI home.
-
-        .PARAMETER TargetPath
-            The Canonical target whose instructions, hooks, and skills the home
-            links to.
-
-        .PARAMETER Variant
-            The composed variants to place in the agents folder. Each needs
-            FileName and Content, as Get-CopilotAtelierClientAdapter returns them.
+        .PARAMETER Plan
+            The plan Get-CopilotAtelierCliHomePlan returned, with Action Apply.
 
         .PARAMETER LinkItemType
             Junction on Windows, SymbolicLink elsewhere.
@@ -46,7 +37,7 @@ function Set-CopilotAtelierCliHome
             System.Management.Automation.PSCustomObject
 
         .EXAMPLE
-            Set-CopilotAtelierCliHome -Path ~/.copilot-atelier-cli -TargetPath ~/CopilotAtelier -Variant (Get-CopilotAtelierClientAdapter -Client copilot-cli) -LinkItemType Junction
+            Set-CopilotAtelierCliHome -Plan (Get-CopilotAtelierCliHomePlan -Path ~/.copilot-atelier-cli -TargetPath ~/CopilotAtelier -Variant (Get-CopilotAtelierClientAdapter -Client copilot-cli)) -LinkItemType Junction
 
             Writes the composed Copilot CLI variants and links the home to the Canonical target.
     #>
@@ -55,19 +46,8 @@ function Set-CopilotAtelierCliHome
     param
     (
         [Parameter(Mandatory = $true)]
-        [ValidateNotNullOrEmpty()]
-        [System.String]
-        $Path,
-
-        [Parameter(Mandatory = $true)]
-        [ValidateNotNullOrEmpty()]
-        [System.String]
-        $TargetPath,
-
-        [Parameter(Mandatory = $true)]
-        [AllowEmptyCollection()]
-        [psobject[]]
-        $Variant,
+        [System.Management.Automation.PSObject]
+        $Plan,
 
         [Parameter(Mandatory = $true)]
         [ValidateSet('Junction', 'SymbolicLink')]
@@ -77,26 +57,21 @@ function Set-CopilotAtelierCliHome
 
     $ErrorActionPreference = 'Stop'
 
+    if ($Plan.Action -ne 'Apply')
+    {
+        throw "The Copilot CLI home plan for '$($Plan.Path)' is '$($Plan.Action)', not Apply."
+    }
+
+    $Path = $Plan.Path
     $manifestPath = Join-Path -Path $Path -ChildPath '.copilot-atelier-cli-home.json'
     $agentPath = Join-Path -Path $Path -ChildPath 'agents'
     $encoding = [System.Text.UTF8Encoding]::new($false)
-    $isWindowsHost = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
-    $comparer = if ($isWindowsHost) { [System.StringComparer]::OrdinalIgnoreCase } else { [System.StringComparer]::Ordinal }
-    $comparison = if ($isWindowsHost) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    $comparer = Get-CopilotAtelierPathComparer -Path $Path
 
-    $getHash = {
-        param ([System.Byte[]] $Byte)
+    $getFileHash = {
+        param ([System.String] $LiteralPath)
 
-        $sha256 = [System.Security.Cryptography.SHA256]::Create()
-
-        try
-        {
-            [System.BitConverter]::ToString($sha256.ComputeHash($Byte)).Replace('-', '').ToLowerInvariant()
-        }
-        finally
-        {
-            $sha256.Dispose()
-        }
+        (Get-FileHash -LiteralPath $LiteralPath -Algorithm SHA256).Hash.ToLowerInvariant()
     }
 
     # Stages next to the destination, then replaces it, so a reader never sees half a file.
@@ -141,116 +116,23 @@ function Set-CopilotAtelierCliHome
         }
     }
 
-    Assert-CopilotAtelierRegularPath -LiteralPath $agentPath -RootPath $Path
+    $writeManifest = {
+        param ([System.String] $CanonicalTarget, [System.Collections.IDictionary[]] $File)
 
-    $manifest = Get-CopilotAtelierCliHomeManifest -Path $Path
-    $recorded = [System.Collections.Generic.Dictionary[string, string]]::new($comparer)
-
-    foreach ($entry in @($manifest.files))
-    {
-        if ($entry)
-        {
-            $recorded[$entry.path] = $entry.sha256
+        $content = [ordered] @{
+            schema          = 1
+            owner           = 'CopilotAtelier/Install-CopilotAtelier'
+            canonicalTarget = $CanonicalTarget
+            files           = @($File | Sort-Object -Property { $_.path })
         }
+
+        & $writeFile $manifestPath ($encoding.GetBytes((ConvertTo-Json -InputObject $content -Depth 5)))
     }
-
-    #region Decide every variant before the first write.
-    $plan = [System.Collections.Generic.List[psobject]]::new()
-    $composed = [System.Collections.Generic.HashSet[string]]::new($comparer)
-
-    foreach ($current in $Variant)
-    {
-        if ([string] $current.FileName -cnotmatch '\A[A-Za-z][A-Za-z0-9._-]*\.agent\.md\z')
-        {
-            throw "The Copilot CLI variant file name '$($current.FileName)' is not a plain Custom agent file name."
-        }
-
-        $relativePath = 'agents/' + $current.FileName
-
-        if (-not $composed.Add($relativePath))
-        {
-            throw "Two Copilot CLI variants would both be written to '$relativePath'."
-        }
-
-        $byte = $encoding.GetBytes([string] $current.Content)
-        $hash = & $getHash $byte
-        $destination = Join-Path -Path $agentPath -ChildPath $current.FileName
-        Assert-CopilotAtelierRegularPath -LiteralPath $destination -RootPath $Path
-
-        $action = 'Write'
-        $recordHash = $hash
-        $reason = $null
-
-        if ([System.IO.Directory]::Exists($destination))
-        {
-            $action = 'Keep'
-            $recordHash = $null
-            $reason = "a directory is in the way of the Copilot CLI variant '$relativePath'"
-        }
-        elseif ([System.IO.File]::Exists($destination))
-        {
-            $currentHash = & $getHash ([System.IO.File]::ReadAllBytes($destination))
-
-            if (-not $recorded.ContainsKey($relativePath))
-            {
-                $action = 'Keep'
-                $recordHash = $null
-                $reason = "the Copilot CLI variant '$relativePath' was not written by this module, so it is not adopted, even with matching bytes. Remove it and install again to let this module own it"
-            }
-            elseif ($currentHash -ceq $hash)
-            {
-                # Already current: either unchanged or written by a run that stopped before its manifest.
-                $action = 'Current'
-            }
-            elseif ($currentHash -cne $recorded[$relativePath])
-            {
-                $action = 'Keep'
-                $recordHash = $recorded[$relativePath]
-                $reason = "the Copilot CLI variant '$relativePath' was changed after this module wrote it, so it is not refreshed. Remove it and install again to get the current variant"
-            }
-        }
-
-        $plan.Add([pscustomobject] @{
-                RelativePath = $relativePath
-                Destination  = $destination
-                Byte         = $byte
-                Action       = $action
-                RecordHash   = $recordHash
-                Reason       = $reason
-            })
-    }
-
-    $retired = [System.Collections.Generic.List[psobject]]::new()
-
-    foreach ($relativePath in @($recorded.Keys))
-    {
-        if ($composed.Contains($relativePath))
-        {
-            continue
-        }
-
-        $destination = Join-Path -Path $Path -ChildPath $relativePath
-        Assert-CopilotAtelierRegularPath -LiteralPath $destination -RootPath $Path
-
-        if (-not [System.IO.File]::Exists($destination))
-        {
-            continue
-        }
-
-        $unchanged = (& $getHash ([System.IO.File]::ReadAllBytes($destination))) -ceq $recorded[$relativePath]
-        $retired.Add([pscustomobject] @{
-                RelativePath = $relativePath
-                Destination  = $destination
-                Unchanged    = $unchanged
-                RecordHash   = $recorded[$relativePath]
-            })
-    }
-    #endregion
 
     $written = [System.Collections.Generic.List[string]]::new()
     $preserved = [System.Collections.Generic.List[string]]::new()
     $removed = [System.Collections.Generic.List[string]]::new()
-    $nextFile = [System.Collections.Generic.List[psobject]]::new()
+    $nextFile = [System.Collections.Generic.List[System.Collections.IDictionary]]::new()
 
     if (-not $PSCmdlet.ShouldProcess($Path, 'Write the Copilot CLI variants and link the Copilot CLI home to the Canonical target'))
     {
@@ -267,9 +149,81 @@ function Set-CopilotAtelierCliHome
         $null = New-Item -ItemType Directory -Path $agentPath -Force
     }
 
-    foreach ($entry in $plan)
+    Assert-CopilotAtelierCliHomeLayout -Path $Path
+
+    #region Record the intent before the first variant write.
+    if (@($Plan.Variant | Where-Object -Property Action -EQ -Value 'Write').Count -gt 0)
     {
-        switch ($entry.Action)
+        $intent = [System.Collections.Generic.List[System.Collections.IDictionary]]::new()
+
+        foreach ($entry in $Plan.Variant)
+        {
+            switch ($entry.Action)
+            {
+                'Write'
+                {
+                    if ($null -eq $entry.CurrentHash)
+                    {
+                        $intent.Add([ordered] @{ path = $entry.RelativePath; sha256 = $entry.Hash })
+                    }
+                    else
+                    {
+                        $intent.Add([ordered] @{ path = $entry.RelativePath; sha256 = $entry.CurrentHash; pendingSha256 = $entry.Hash })
+                    }
+                }
+                default
+                {
+                    if ($entry.RecordHash)
+                    {
+                        $intent.Add([ordered] @{ path = $entry.RelativePath; sha256 = $entry.RecordHash })
+                    }
+                }
+            }
+        }
+
+        foreach ($entry in $Plan.Retired)
+        {
+            $record = [ordered] @{ path = $entry.RelativePath; sha256 = $entry.RecordHash }
+            if ($entry.PendingHash)
+            {
+                $record.pendingSha256 = $entry.PendingHash
+            }
+
+            $intent.Add($record)
+        }
+
+        # The recorded target stays until the links follow, so a run that stops here can still re-point them.
+        $intentTarget = if ($Plan.RecordedTarget) { $Plan.RecordedTarget } else { $Plan.TargetPath }
+        & $writeManifest $intentTarget @($intent)
+    }
+    #endregion
+
+    foreach ($entry in $Plan.Variant)
+    {
+        $action = $entry.Action
+        $reason = $entry.Reason
+        $recordHash = $entry.RecordHash
+
+        if ($action -eq 'Write')
+        {
+            $nowHash = if ([System.IO.File]::Exists($entry.Destination)) { & $getFileHash $entry.Destination }
+
+            if ($null -ne $nowHash -and $nowHash -cne $entry.CurrentHash -and $nowHash -cne $entry.Hash)
+            {
+                $action = 'Keep'
+                $recordHash = $entry.CurrentHash
+                $reason = if ($null -eq $entry.CurrentHash)
+                {
+                    "the Copilot CLI variant '$($entry.RelativePath)' appeared while this installation ran, so it is not adopted. Remove it and install again to let this module own it"
+                }
+                else
+                {
+                    "the Copilot CLI variant '$($entry.RelativePath)' changed while this installation ran, so it is not refreshed. Remove it and install again to get the current variant"
+                }
+            }
+        }
+
+        switch ($action)
         {
             'Write'
             {
@@ -280,21 +234,29 @@ function Set-CopilotAtelierCliHome
             'Keep'
             {
                 $preserved.Add($entry.RelativePath)
-                Write-Warning -Message "Preserved '$($entry.Destination)': $($entry.Reason)."
+                Write-Warning -Message "Preserved '$($entry.Destination)': $reason."
             }
         }
 
-        if ($entry.RecordHash)
+        if ($recordHash)
         {
-            $nextFile.Add([pscustomobject] @{ path = $entry.RelativePath; sha256 = $entry.RecordHash })
+            $nextFile.Add([ordered] @{ path = $entry.RelativePath; sha256 = $recordHash })
         }
     }
 
-    foreach ($entry in $retired)
+    foreach ($entry in $Plan.Retired)
     {
-        if ($entry.Unchanged)
+        Assert-CopilotAtelierRegularPath -LiteralPath $entry.Destination -RootPath $Path
+
+        if (-not [System.IO.File]::Exists($entry.Destination))
         {
-            Assert-CopilotAtelierRegularPath -LiteralPath $entry.Destination -RootPath $Path
+            continue
+        }
+
+        $nowHash = & $getFileHash $entry.Destination
+
+        if ($nowHash -ceq $entry.RecordHash -or ($entry.PendingHash -and $nowHash -ceq $entry.PendingHash))
+        {
             Remove-Item -LiteralPath $entry.Destination -Force -Confirm:$false
             $removed.Add($entry.RelativePath)
             Write-Information -MessageData "Removed retired Copilot CLI variant: $($entry.Destination)"
@@ -302,44 +264,35 @@ function Set-CopilotAtelierCliHome
         else
         {
             $preserved.Add($entry.RelativePath)
-            $nextFile.Add([pscustomobject] @{ path = $entry.RelativePath; sha256 = $entry.RecordHash })
+            $nextFile.Add([ordered] @{ path = $entry.RelativePath; sha256 = $entry.RecordHash })
             Write-Warning -Message "Preserved '$($entry.Destination)': the retired Copilot CLI variant was changed after this module wrote it."
         }
     }
 
-    foreach ($directoryName in @('instructions', 'hooks', 'skills'))
+    foreach ($link in $Plan.Link)
     {
-        $linkPath = Join-Path -Path $Path -ChildPath $directoryName
-        $linkTarget = Join-Path -Path $TargetPath -ChildPath $directoryName
+        $consequence = "the Copilot CLI there runs without the $($link.Name) this module deploys$(if ($link.Name -eq 'hooks') { ', and no hook guards a push' })"
 
-        Set-CustomizationLink -LinkPath $linkPath -TargetPath $linkTarget -LinkItemType $LinkItemType
-
-        $link = Get-Item -LiteralPath $linkPath -Force -ErrorAction SilentlyContinue
-        $resolved = if ($link -and $link.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) -and @($link.Target).Count -eq 1)
+        if ($link.Action -eq 'Foreign')
         {
-            $target = [string] @($link.Target)[0]
-            if (-not [System.IO.Path]::IsPathRooted($target))
-            {
-                $target = Join-Path -Path $Path -ChildPath $target
-            }
-
-            [System.IO.Path]::GetFullPath($target).TrimEnd([char[]] '\/')
+            Write-Warning -Message "The Copilot CLI home's '$($link.Name)' is not a link to '$($link.LinkTarget)' (it $($link.Reason)), so it stays as it is, and $consequence. Remove '$($link.LinkPath)' and install again to link it."
+            continue
         }
 
-        if (-not [string]::Equals($resolved, $linkTarget.TrimEnd([char[]] '\/'), $comparison))
+        if ($link.Action -in @('Create', 'Repoint'))
         {
-            Write-Warning -Message "The Copilot CLI home's '$directoryName' is not linked to '$linkTarget', so the Copilot CLI there runs without the $directoryName this module deploys$(if ($directoryName -eq 'hooks') { ', and no hook guards a push' }). Make '$linkPath' an empty folder or remove it, then install again."
+            Set-CustomizationLink -LinkPath $link.LinkPath -TargetPath $link.LinkTarget -LinkItemType $LinkItemType
+        }
+
+        $resolved = Resolve-CopilotAtelierLinkTarget -LinkPath $link.LinkPath
+
+        if (-not $resolved -or -not $comparer.Equals($resolved, $link.LinkTarget))
+        {
+            Write-Warning -Message "The Copilot CLI home's '$($link.Name)' is not linked to '$($link.LinkTarget)', so $consequence. Make '$($link.LinkPath)' an empty folder or remove it, then install again."
         }
     }
 
-    $nextManifest = [ordered] @{
-        schema          = 1
-        owner           = 'CopilotAtelier/Install-CopilotAtelier'
-        canonicalTarget = $TargetPath
-        files           = @($nextFile | Sort-Object -Property path)
-    }
-
-    & $writeFile $manifestPath ($encoding.GetBytes((ConvertTo-Json -InputObject $nextManifest -Depth 5)))
+    & $writeManifest $Plan.TargetPath @($nextFile)
 
     Write-Information -MessageData "Copilot CLI home: $Path"
     Write-Information -MessageData "  Start the Copilot CLI with COPILOT_HOME set to '$Path' to use it; this command never sets COPILOT_HOME."
