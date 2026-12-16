@@ -13,9 +13,11 @@ function Test-CopilotAtelierReceiptCasePassed
             while its run counts carry the outcome: at least five runs, because
             fewer is not a result, and every one passed (pass^k). A paired case,
             which records BaselinePassedRuns for as many runs without the
-            profile, counts only with at least two more passed runs than that
-            arm. A count written as text, as a fraction, or out of range fails
-            closed, so a mistyped outcome cannot raise a claim.
+            profile, counts only with at least four more passed runs than that
+            arm: of five runs, 5 against 0, 5 against 1, or 4 against 0, each a
+            one-sided Fisher p of 0.024 or less, the margin brief 20
+            pre-registered. A count written as text, as a fraction, or out of
+            range fails closed, so a mistyped outcome cannot raise a claim.
 
         .PARAMETER Case
             One entry of a receipt's Case list. $null is accepted and does not
@@ -87,7 +89,7 @@ function Test-CopilotAtelierReceiptCasePassed
             return $false
         }
 
-        return ($passedRuns - $baseline) -ge 2
+        return ($passedRuns - $baseline) -ge 4
     }
 
     return $passedRuns -eq $runs

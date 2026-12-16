@@ -38,7 +38,7 @@ function Get-CopilotAtelierClientAdapter
             behavioral case also records its model and how many of its runs
             passed, and counts as passed only with at least five runs, all
             passed, or for a case paired with runs without the profile, at
-            least two more passed. While
+            least four more passed. While
             ArtifactSha256 matches the receipt, RuntimeReceiptStatus is Bound
             and VerifiedCase lists the cases the receipt records as passed. The
             result reports RuntimeVerified only when every case the receipt

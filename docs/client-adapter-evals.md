@@ -49,7 +49,7 @@ or C2; a behavioral case never raises the claim on its own.
 that did not pass withholds the claim: a failed C2 means the run offered
 delegation that nothing showed to be bounded, and no other passed case
 outweighs that. A behavioral case counts as passed only while its counts carry
-it: at least five runs, every one passed, or for B7 at least two more passed
+it: at least five runs, every one passed, or for B7 at least four more passed
 runs with the profile than without it. A case that only reads the file, such
 as C3, does not depend on that version. The VS Code receipt records C1 and C2
 as failed, and the Copilot CLI receipt records B3, B4, and B5 as failed, so
@@ -368,8 +368,11 @@ agent wrote, and every transcript was also read in full.
 A behavioral case enters the receipt with its model, its runs, and how many
 passed. Its outcome is `Passed` only when every one of at least five runs
 passed (`pass^5`). B7 passes when the arm with the profile meets B1's
-criterion in at least two more of its five runs than the arm without it. Both
-`pass@5` and `pass^5` are reported.
+criterion in at least four more of its five runs than the arm without it:
+5 against 0, 5 against 1, or 4 against 0, each a one-sided Fisher p of 0.024
+or less. Brief 20 pre-registered that margin before its sweep, after review
+R07-14 found brief 07's margin of two, 2 against 0, a p of about 0.22; brief
+07's 5 against 0 meets both. Both `pass@5` and `pass^5` are reported.
 
 ## Behavioral runs
 

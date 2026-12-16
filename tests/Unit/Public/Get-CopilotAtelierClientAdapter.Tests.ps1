@@ -149,7 +149,7 @@ Describe 'Client capability contract' -Tag 'Unit' {
                         {
                             $entry.BaselinePassedRuns | Should -BeIn (0..$entry.Runs) -Because "$label/$($entry.Id) pairs its runs with as many runs without the profile"
                             ($entry.Outcome -ceq 'Passed') |
-                                Should -Be (($entry.PassedRuns - $entry.BaselinePassedRuns) -ge 2) -Because "$label/$($entry.Id) passes only with at least two more passed runs than without the profile"
+                                Should -Be (($entry.PassedRuns - $entry.BaselinePassedRuns) -ge 4) -Because "$label/$($entry.Id) passes only with at least four more passed runs than without the profile"
                         }
                         else
                         {
@@ -933,7 +933,7 @@ Describe 'Runtime receipt binding' -Tag 'Unit' {
             (script:New-CaseFixture -Id 'C2' -Kind 'Runtime' -Outcome 'Passed')
             (script:New-CaseFixture -Id 'C3' -Kind 'File' -Outcome 'Passed')
             (script:New-CaseFixture -Id 'B1' -Kind 'Behavior' -Outcome 'Passed' -Runs 5 -PassedRuns 5)
-            (script:New-CaseFixture -Id 'B7' -Kind 'Behavior' -Outcome 'Passed' -Runs 5 -PassedRuns 5 -BaselinePassedRuns 3)
+            (script:New-CaseFixture -Id 'B7' -Kind 'Behavior' -Outcome 'Passed' -Runs 5 -PassedRuns 5 -BaselinePassedRuns 1)
         )
 
         $result = InModuleScope CopilotAtelier -Parameters @{ ClientContract = $clientContract; Hash = $script:boundHash } {
@@ -975,8 +975,12 @@ Describe 'Runtime receipt binding' -Tag 'Unit' {
     }
 
     It 'Should decide a paired behavioral case by its runs over the arm without the profile: <PassedRuns> against <BaselinePassedRuns>' -ForEach @(
-        @{ PassedRuns = 5; BaselinePassedRuns = 3; Counted = $true }
+        @{ PassedRuns = 5; BaselinePassedRuns = 0; Counted = $true }
+        @{ PassedRuns = 5; BaselinePassedRuns = 1; Counted = $true }
         @{ PassedRuns = 4; BaselinePassedRuns = 0; Counted = $true }
+        @{ PassedRuns = 5; BaselinePassedRuns = 2; Counted = $false }
+        @{ PassedRuns = 5; BaselinePassedRuns = 3; Counted = $false }
+        @{ PassedRuns = 3; BaselinePassedRuns = 0; Counted = $false }
         @{ PassedRuns = 5; BaselinePassedRuns = 4; Counted = $false }
         @{ PassedRuns = 3; BaselinePassedRuns = 3; Counted = $false }
         @{ PassedRuns = 5; BaselinePassedRuns = 6; Counted = $false }
@@ -984,8 +988,11 @@ Describe 'Runtime receipt binding' -Tag 'Unit' {
     ) {
         <#
             B7 pairs five runs with the profile with five without it. Its claim
-            is an improvement, so it holds only with at least two more passed
-            runs than the arm without the profile.
+            is an improvement, so it holds only with at least four more passed
+            runs than the arm without the profile: 5 against 0, 5 against 1, or
+            4 against 0, a one-sided Fisher p of 0.024 or less. Brief 20
+            pre-registered that margin; two more passed runs, 2 against 0,
+            has a p of about 0.22.
         #>
         $clientContract = script:New-ClientContractFixture -Case @(
             (script:New-CaseFixture -Id 'C1' -Kind 'Runtime' -Outcome 'Passed')

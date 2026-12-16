@@ -198,7 +198,7 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
             if ($case[0].PSObject.Properties.Name -contains 'BaselinePassedRuns')
             {
                 ($case[0].PassedRuns - $case[0].BaselinePassedRuns) |
-                    Should -BeGreaterOrEqual 2 -Because "$id improves on the arm without the profile by at least two runs"
+                    Should -BeGreaterOrEqual 4 -Because "$id improves on the arm without the profile by at least four runs"
             }
             else
             {
