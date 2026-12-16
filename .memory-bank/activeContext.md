@@ -10,12 +10,11 @@ source: current task evidence
 ## Current focus
 
 **Brief 20, a Copilot CLI home with the lifecycle and the push guard** (2026-12-16, `ai/cli-home-lifecycle`, not pushed). Layout A (owner):
-`Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli`: `agents/` holds the composed variants under a SHA-256 manifest that also
-records the Canonical target; `instructions`, `hooks`, `skills` link to it. Review fix round R20-01..12: planned before any write, skipped with a warning
-without the switch and refused with it; pending hashes before a write; user links kept; another target left alone (re-pointed with the switch); Uninstall
-plans first, previews the home, keeps the manifest while a home link reaches the target. C5/C6 (runtime suite, outside the receipt) also pin the test
-profile's hooks and one `software-engineer`. Grader v2 frozen (32 of 32); revision 1 touched only the free and guard checks (R20-12). The `-p` push
-check passed under the owner's Grant marker (home denies; variant-only control reaches a local bare remote). Open: the paid sweep (yes, cap, account). #72 is `33bbed6`.
+`Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli` (variants under a SHA-256 manifest with the Canonical target; links for
+`instructions`, `hooks`, `skills`). Review fixes R20-01..12 in `afc61f4`: planned before writes, skip or refuse, pending hashes, user links kept, target
+compared; Uninstall plans, previews, finishes the home. C5/C6 outside the receipt; grader v2 frozen (32 of 32); `-p` push check passed (home denies,
+control pushes). Sweep: owner's yes, cap "as much as it requires" (guard 105 USD), from a standard account he creates and runs
+`harness\Invoke-B20StandardAccountSweep.ps1` in (pilot gate, shared 1.0.125 binary). Then grade, C1 to C3, replace the CLI receipt. #72 is `33bbed6`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
