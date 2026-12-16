@@ -14,20 +14,19 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0010`, which CI published from #66 (`db1e779`, run 43962311087) on 2026-11-16
-at 22:23 UTC; the merge runs of #67 (49081302165) and #68 (49083072842) had not finished at this record. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `6.2.0-preview0015`, which CI published from #71 (`1a675c9`, run 49576625260) on 2026-12-15, after #70
+(`5a529f4`, run 49576576713) published `6.2.0-preview0014`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
-- **2026-12-15**: Brief 08's concerns addressed (`software-engineer`, owner's go, no paid run), on `ai/skill-evals`, not pushed. An independent
-  review (Fail; R08-01 to R08-15) led to grader version 2, which re-graded all 100 runs offline: user outcomes 15/15 against 10/15 (inbox) and
-  30/30 against 27/30 (validation, cfv-007 excluded as non-discriminating; cfv-008 authored). Harness versioned in `tools/skill-evals` with a
-  fail-closed host guard (it would have refused only the three unrequested `npx --yes` downloads of 314 recorded calls), a decoy profile, process
-  and integrity checks, and a spending cap; graders fixed by scripted poles. Six PS 5.1 test failures traced to KB5143580 and fixed test-only on
-  `ai/ps51-working-directory-lookup` (`4b3ae7a`).
-- **2026-12-13**: Brief 08, the paid evals of `reviewed-learning-inbox` and `changed-file-validation` (`software-engineer`, owner's yes, no cap):
-  both trigger sets on `claude-opus-5.5` (6/6 train, 6/6 validation, no false trigger) and `claude-haiku-4.5`; every authored case five times
-  with and without its Skill on Opus. Its first graders' 0/15 and 5/35 without the Skill were superseded on 2026-12-15; 16.99 USD.
+- **2026-12-15**: Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant (`software-engineer`, owner's yes, no cap, owner's
+  rulings on model, plan, account, and home), on `ai/adapter-behavior-evals`, not pushed. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
+  pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5
+  (wording), B4 0/5 (`gpt-6.1-sol`, the account's server-managed model, edits through `apply_patch`), B5 0/5 (no lifecycle without the Instructions). New `Behavior` receipt kind.
+- **2026-12-13 to 2026-12-15**: Brief 08, the paid evals of `reviewed-learning-inbox` and `changed-file-validation` (16.99 USD), its
+  concerns addressed after an independent review (Fail; R08-01 to R08-15) with grader version 2 (user outcomes 15/15 against 10/15 and
+  30/30 against 27/30), the harness versioned in `tools/skill-evals`, and the six PS 5.1 failures (KB5143580) fixed test-only; merged
+  as #70 (`5a529f4`) and #71 (`1a675c9`), each green on three systems.
 - **2026-12-13**: Branch cleanup on the owner's rulings: the agent opened #67 and #68 under a Remote grant and squash-merged each only after its CI
   passed on three systems, each squash tree checked; `ai/brief-19-records` deleted here and on GitHub; the never-pushed research of 2026-11-11 moved
   unchanged onto `ai/obsolescence-research`, without its stale `activeContext.md` and `progress.md` edits; the SDK worktree and merged branches removed.
@@ -39,13 +38,6 @@ at 22:23 UTC; the merge runs of #67 (49081302165) and #68 (49083072842) had not 
   `a71f63f`, `f3f41ec`, `deca98d`, `ce189c5`, `5edc716` and `bd28133`, each squash tree equal to its rebased tip and each CI green on three
   systems. #62's first CI failed one relay row off Windows (a fixture gap); a test-only fix, on the owner's ruling, rode in its squash; an
   early read of the stack's top (`ai/stack-preview`) showed 14, 15 and 18 green first. `~/.copilot` redeployed from `bd28133`, 277 files equal.
-- **2026-11-14**: Brief 18, the module path of every hook line (`software-engineer`, a controller run), on `ai/guard-module-shadowing`, stacked
-  on brief 15, not pushed. Option 3 under the owner's delegation: all 18 PowerShell hook lines set `PSModulePath` to their own `Modules` folder
-  through .NET types before any command, and `HookContract` holds a line to that pin and plants a tripwire module (R12-02, R12-08). Red first;
-  12 and then 25 mutants caught. Request changes, then Approve with changes (R18-09, records); gate 6,231 passed, 0 failed, 91.61 %. Verifier `32558cf0…2842`.
-- **2026-11-14**: Briefs 15, 14, and 12 (`software-engineer`, controller runs, stacked): a retried dependency step in CI (gate 6,073 passed);
-  the profile's `runId`, required of every validated ledger record (gate 6,064); every place PowerShell loads modules from measured in
-  `WritableRoots`, 64 mutants (gate 5,989). Each red first, reviewed to Approve, 0 failed, 91.61 %.
 
 ## Stable capabilities
 
@@ -81,7 +73,9 @@ at 22:23 UTC; the merge runs of #67 (49081302165) and #68 (49083072842) had not 
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- Optionally record both runtime receipts again on runtime 1.0.122 and CLI 1.0.125; their outcomes match the committed ones (`docs/client-adapter-evals.md`).
+- Brief 20 (handoff folder) carries brief 07's follow-ups: a Copilot CLI home with the Instructions and the push guard (B5), and a held-out
+  rerun of B3 and B4 with the grader's word list and write tools widened and frozen first. Still open beside it: C4 in an interactive
+  terminal, and the VS Code receipt again on runtime 1.0.125-1 (its outcomes held).
 - Rule on the nine-step plan of the research dossier of 2026-11-11 (`investigation-customization-obsolescence-risk.md`); its step 1, the hook backstop, holds
   since #68 and the guard's denial of a live push on 2026-12-12.
 - Probe VS Code Local's hook input for the Skill and file tools (tool names, payload, `matcher`) before

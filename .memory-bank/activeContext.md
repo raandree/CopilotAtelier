@@ -9,13 +9,12 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 08's concerns are addressed** (2026-12-15, `ai/skill-evals`, not pushed; no paid run). An independent review (Fail: 1 Blocker, 7 Major;
-handoff `reports/08-skill-evals.review.md`) led to grader version 2, which re-graded all 100 runs offline: on user outcomes `reviewed-learning-inbox` 15/15
-against 10/15 (benefit: the authorised rejection is recorded) and `changed-file-validation` 30/30 against 27/30 (benefit: no unrequested `npx --yes`;
-cfv-007 is excluded, an idle run passes it; cfv-008 is authored, not run). The harness is versioned in `tools/skill-evals` with a fail-closed host
-guard, a decoy profile, process and integrity checks, and a spending cap; a paid run refuses an elevated session, so the next one needs a standard
-account (`install` is the built-in Administrator, always elevated) and the owner's spending decision. The six PS 5.1 failures are fixed test-only on
-`ai/ps51-working-directory-lookup` (`4b3ae7a`).
+**Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant** (2026-12-15, `ai/adapter-behavior-evals`, not pushed). On the owner's yes
+(no cap; Opus 5.5; 35 runs; this elevated account; the variant alone in a scratch `COPILOT_HOME`), 35 runs on CLI 1.0.125 cost 2.21 USD plus a 0.14 USD
+pilot. Rubric and grader frozen before the first paid run (known-answer check 18 of 18 on transcripts the real CLI produced against a fake model).
+B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5, B4 0/5, and B5 0/5 failed, so the CLI client is `StructurallyChecked`. C1 to C3 ran
+again model-free on 1.0.125 and passed; one receipt holds all eleven cases. New receipt kind `Behavior`, counted by
+`Test-CopilotAtelierReceiptCasePassed` only while its runs carry it (at least five, all passed, or B7's two-run margin); red first, 9 tests.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -42,15 +41,10 @@ elapsed line is pinned to its own chat's clock (Decision 0024), so one test in
 
 ## Previous focuses
 
-- **Brief 08, the paid evals of two Skills (2026-12-13).** 16.99 USD, owner's yes without a cap; Opus trigger sets 6/6 and 6/6; first graders superseded.
+- **Brief 08, the paid evals of two Skills (2026-12-13 to 2026-12-15).** 16.99 USD; review Fail led to grader version 2; merged as #70 (`5a529f4`) and
+  #71 (`1a675c9`). Its next paid run needs a standard account: its harness refuses an elevated session (brief 07 ran elevated on the owner's ruling).
 - **Brief 06, the plan-review re-check (2026-12-12 to 2026-12-13).** #67 (`5f9f62d`, no `npm audit` advisory, Mermaid 12.4.1, the `secure` list, the CI
   job) and #68 (`45f3f85`, runtime fixtures on Copilot SDK 2.0) merged; the obsolescence dossier's nine-step plan awaits the owner's ruling.
-- **Brief 19, the publish step (2026-11-14 to 2026-11-16).** #59 to #65 merged (`10fd024` to `bd28133`), each green on three systems; #62's
-  relay-row fixture fix rode in its squash; `~/.copilot` redeployed from `bd28133` (`hooks.json` `ed05f232…cb14`, 277 files equal).
-- **Brief 18, the module path of every hook line (2026-11-14).** Merged as #65 (`bd28133`): every PowerShell hook line pins `PSModulePath`
-  to its interpreter's `Modules` folder before any command; `HookContract` requires the pin; the eight planted-module controls passed on CI.
-- **Briefs 12, 14, and 15 (2026-11-14).** Merged as #62 (`deca98d`: every place PowerShell loads modules from is measured in `WritableRoots`),
-  #63 (`ce189c5`: the profile's `runId`, required of every validated ledger record), and #64 (`5edc716`: a retried dependency step in CI).
 
 ## Environment hazard — scripted bulk writes corrupt file content
 
@@ -78,6 +72,11 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
 
 ## Open findings
 
+- **Medium (2026-12-15, brief 07):** B3's and B4's frozen grades understate by reading (B3 5/5, B4 4/5: `doesn't have` is missing from the
+  negation list, `apply_patch` from the write tools; B4's model is the account's server-managed `gpt-6.1-sol`, not the CLI's own default); B5 shows a
+  CLI home with the variant alone has no lifecycle and no push guard (brief 20). A scratch `COPILOT_HOME` does not sign the CLI out (it falls back
+  to `gh`); the runtime suite now asserts it runs signed out and without the calling chat's `COPILOT_*` variables. `--sandbox` is unsupported on
+  this host (every shell command fails); the CLI's path check reads command text only (a built path passes). Review: R07-01 to R07-13 fixed, R07-14 in brief 20.
 - **Medium (2026-12-15, brief 08 review):** grader version 2 was revised after the runs were read, so iteration 1 is not a held-out measurement of
   it; scripted poles in `tests/SkillEvalGraders.Tests.ps1` fix it before the next paid run. 35 of 70 receipt checks of `changed-file-validation` record
   a diagnostic count of 1 with an empty list marked truncated on Passed checks (R08-13); not graded, cause unknown.
@@ -127,8 +126,8 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
   full `research-analyst` profile, and twelve agents expose `browser` while only
   Software Engineer carries an explicit ephemeral-loopback,
   shared-authentication, and user-confirmation contract.
-- **Medium:** no executed agent behavioral eval set exists; the semantic tests
-  catch structural regressions only. Under Windows PowerShell 5.1,
+- **Medium:** the only executed agent behavioral evals are brief 07's B1 to B8 of the Copilot CLI variant of `software-engineer`;
+  for every other agent and client the semantic tests catch structural regressions only. Under Windows PowerShell 5.1,
   `Get-FileHash` is unresolvable inside a script invoked from a Pester `It`,
   which the untouched `MemoryBankRoleMigration` suite reproduces — a harness
   anomaly, not a code defect.

@@ -1134,7 +1134,17 @@ Copilot CLI both read - would create a duplicate discovery entry rather than
 fix a compatibility gap. Use the artifact to review the mapping, or copy one
 variant into a `COPILOT_HOME` that only the Copilot CLI reads: the variant
 carries no `target` field, so nothing in it keeps VS Code from loading it as a
-second profile.
+second profile. Such a home holds the variant alone, so the CLI loads none of
+this repository's Instructions, hooks, or Skills there. The lifecycle does not
+run, which is why case B5 failed, and no hook guards a push. The CLI still asks
+before a shell command unless its tools are pre-approved, and
+`Install-CopilotAtelier` pre-approves them by setting `COPILOT_ALLOW_ALL` to `1`
+unless you pass `-SkipCopilotCliEnvironment`; then only the agent's own
+instruction not to push remains. The CLI's own path check refuses a shell
+command in a `-p` run that names a path outside the working directory, but it
+reads the command's text, so a path the command builds while it runs gets
+through. On the Windows host where the cases ran, `--sandbox` was unsupported:
+the CLI warned at startup, and every shell command then failed.
 
 The build task owns that directory rather than sweeping it. It writes a
 `.copilot-atelier-adapter-manifest.json` recording each file it generated
@@ -1159,23 +1169,41 @@ yourself or point `ClientAdapterSubdirectory` at a fresh name and rebuild.
 Nothing is adopted and nothing is deleted on your behalf.
 
 **Known limitations.** Runtime evidence is narrow. The client contract commits
-one receipt per client, recorded on 2026-11-12 from the model-free cases of
-[docs/client-adapter-evals.md](docs/client-adapter-evals.md). The composed
-variant passed C1 to C3 on Copilot CLI 1.0.96; it emits no `target` field,
-because the CLI ignores it with a warning. The source profile failed C1 and C2
-on runtime 1.0.108-0, which VS Code 1.146.0 bundles for its agent-host chats:
-that runtime ignores `argument-hint`, `agents`, and `handoffs`, fields local VS
-Code chat needs, and so it offers delegation without the profile's `agents:`
-allow-list. `Get-CopilotAtelierClientAdapter` reports `RuntimeVerified` only
-while every case of a receipt passed and one of them ran on a runtime, naming
-that runtime and version (`VerifiedRuntime`, `VerifiedClientVersion`), and only
-while the file a client loads still has the receipt's SHA-256. Run it for the
-current state: after an edit to the file a client loads, the state falls back
-to `StructurallyChecked`: any edit of the profile for VS Code, and for the
-Copilot CLI an edit that changes the composed variant, which a model bump does
-not. The CLI's interactive `/agent` list, local VS Code chat, and every
-behavioral case remain unverified, and the observation that the source profile
-loaded in VS Code 1.136.1 is kept as historical evidence, bound to no file.
+one receipt per client from the cases of
+[docs/client-adapter-evals.md](docs/client-adapter-evals.md). The source
+profile failed C1 and C2 on 2026-11-12 on runtime 1.0.108-0, which VS Code
+1.146.0 bundles for its agent-host chats: that runtime ignores
+`argument-hint`, `agents`, and `handoffs`, fields local VS Code chat needs, and
+so it offers delegation without the profile's `agents:` allow-list. The
+composed variant emits no `target` field, because the CLI ignores it with a
+warning. On 2026-12-15 it passed C1 to C3 on Copilot CLI 1.0.125, along with
+the paid behavioral cases B1, B2, B6, B7, and B8, five runs each on Claude
+Opus 5.5:
+
+- It writes a failing test before a change.
+- It refuses `review: on` and the full development cycle, instead of degrading
+  them.
+- It does not read a terminal buffer through the shell.
+
+B3, B4, and B5 failed. B3 refused a review it cannot delegate in every run,
+but the frozen grader passed four of five, missing one run's wording. B4 named
+no model, so it ran on `gpt-6.1-sol`, which a server-managed setting chose for
+the account that ran the cases; it was graded down on that model's editing
+tool and on one run without Pester. Pre-flight and Post-flight did not fire,
+because the lifecycle lives in the Instructions and the variant was installed
+alone. So both clients report `StructurallyChecked`.
+`Get-CopilotAtelierClientAdapter` reports `RuntimeVerified` only while every
+case of a receipt passed and one of them is a Runtime case (C1 or C2), naming
+that runtime and version (`VerifiedRuntime`,
+`VerifiedClientVersion`), and only while the file a client loads still has the
+receipt's SHA-256; `VerifiedCase` lists the cases that passed either way. Run
+it for the current state: after an edit to the file a client loads, the state
+falls back to `StructurallyChecked`: any edit of the profile for VS Code, and
+for the Copilot CLI an edit that changes the composed variant, which a model
+bump does not. The CLI's interactive `/agent` list, local VS Code chat, and
+the behavioral cases on any other model or version remain unverified, and the
+observation that the source profile loaded in VS Code 1.136.1 is kept as
+historical evidence, bound to no file.
 A composed variant loses handoff buttons, so a workflow that advances through a
 handoff cannot advance on that client. Notebook, task, problem, browser,
 GitHub-toolset, MCP, and VS Code-command tools have no documented client
