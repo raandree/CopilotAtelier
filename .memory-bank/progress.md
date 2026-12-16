@@ -22,7 +22,8 @@ pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 
 - **2026-12-16**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's ruling), on
   `ai/cli-home-lifecycle`, not pushed: `Install-CopilotAtelier -IncludeCopilotCliHome`, removed by `Uninstall-CopilotAtelier`, test-first (18 cases red,
   5 installer mutants and 2 layout mutants caught); C5 and C6 pass on CLI 1.0.125; grader v2 frozen after 32 of 32 known answers. Free, no paid run yet.
-  Its review (0 Blocker, 1 Major, 6 Minor, 5 Nit) fixed in a second commit: 28 new cases red on a build of `cb873d4`, 3 more mutants caught.
+  Its review (0 Blocker, 1 Major, 6 Minor, 5 Nit) fixed in a second commit: 28 new cases red on a build of `cb873d4`, 3 more mutants caught; full gate
+  6462 passed, 0 failed. The `-p` push check passed under the owner's Grant marker: the home's guard denied the shell push, the control's reached its bare remote.
 - **2026-12-15**: Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant (`software-engineer`, owner's yes, no cap, owner's
   rulings on model, plan, account, and home), merged as #72 (`33bbed6`) on 2026-12-16. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
   pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5

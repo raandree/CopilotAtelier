@@ -1158,9 +1158,11 @@ Its `instructions`, `hooks`, and `skills` folders link to the Canonical target,
 the folders `~/.copilot` links to, so the CLI there sends the model the
 Pre-flight and Post-flight Instructions and the SessionStart context (case C6
 of [docs/client-adapter-evals.md](docs/client-adapter-evals.md)), and the push
-guard runs: in case C5 it denied a tool call that carried a push, made through
-the Copilot SDK. A push through the CLI's own shell tool, in `copilot -p` or
-interactively, is not shown yet. The guard blocks remote-mutating `git` and
+guard denies a push. In a `copilot -p` run with `--allow-all-tools` and no
+`--deny-tool`, it denied the CLI's own shell tool a scripted `git push`, which
+reached a local bare remote from a home that holds the variant alone; in case
+C5 it denied one made through the Copilot SDK. An interactive session is not
+tested. The guard blocks remote-mutating `git` and
 `gh` commands only, and the home is not contained: `Install-CopilotAtelier`
 pre-approves the CLI's tools by setting `COPILOT_ALLOW_ALL` to `1`, network
 egress is open, and the CLI's own path check and sandbox are as limited there

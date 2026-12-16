@@ -283,6 +283,14 @@ command line:
 - The CLI resolved the account's server-managed settings even with a fake
   model, so it signed in through `gh` to read them; the model requests still
   went to the fake model.
+- The push guard denied a scripted `git push origin main` through the CLI's
+  own `powershell` tool, in a run with `--allow-all-tools` and no
+  `--deny-tool`. The model was told
+  `Denied by preToolUse hook: Blocked by Copilot Atelier: …`, and the fixture's
+  origin, a local bare repository, stayed empty. From a home that holds the
+  variant alone the same push reached it, `refs/heads/main` at the fixture's
+  commit, so the check sees a push that gets through. The CLI ran without the
+  `GIT_CONFIG_*` variables VS Code puts into every shell it starts.
 
 ## What stays unverified
 
@@ -308,12 +316,10 @@ command line:
   gets.
 - B5 in the Copilot CLI home, which needs a paid run: C6 shows that the
   lifecycle Instructions reach the model, not that the model follows them.
-- A push through the CLI's own shell tool in the Copilot CLI home, in a
-  `copilot -p` run or interactively. C5 shows the guard deny a push made
-  through the Copilot SDK's `probe_tool`; the check with a scripted shell call
-  against a local bare remote has not run. The guard blocks remote-mutating
-  `git` and `gh` commands only, and the home is no more contained than the
-  shell described in the last entry of this list.
+- A push through the CLI's own shell tool in an interactive session in the
+  Copilot CLI home: the free check ran `copilot -p` only. The guard blocks
+  remote-mutating `git` and `gh` commands only, and the home is no more
+  contained than the shell described in the last entry of this list.
 - Whether the Skill index Instruction makes up for the Skills the CLI redacts
   in the Copilot CLI home.
 - Whether VS Code's agent host reads the Copilot CLI home when VS Code starts
