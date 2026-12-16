@@ -11,10 +11,10 @@ source: current task evidence
 
 **Brief 20, a Copilot CLI home with the lifecycle and the push guard** (2026-12-16, `ai/cli-home-lifecycle`, not pushed). Layout A (owner):
 `Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli` (variants under a SHA-256 manifest with the Canonical target; links for
-`instructions`, `hooks`, `skills`). Review fixes R20-01..12 in `afc61f4`: planned before writes, skip or refuse, pending hashes, user links kept, target
-compared; Uninstall plans, previews, finishes the home. C5/C6 outside the receipt; grader v2 frozen (32 of 32); `-p` push check passed (home denies,
-control pushes). Sweep: owner's yes, cap "as much as it requires" (guard 105 USD), from a standard account he creates and runs
-`harness\Invoke-B20StandardAccountSweep.ps1` in (pilot gate, shared 1.0.125 binary). Then grade, C1 to C3, replace the CLI receipt. #72 is `33bbed6`.
+`instructions`, `hooks`, `skills`); review fixes in `afc61f4`; `-p` push check passed. Paid sweep from the owner's standard account `ca-sweep`
+(9.91 + 0.47 USD, grader v2): B2, B3, B6 passed; B1, B4, B5, B7, B8 failed, B1/B7/B8 on rubric artifacts (a Memory Bank write quoting the source file,
+plain-word handoffs), B5 on order (PRE-FLIGHT in the final reply). New CLI receipt `53c37ed`; B7 margin 4 `2a4e16b`. `copilot -p` refuses paths outside
+the working directory: scoped Instructions and the session clock are unreachable there. Next: owner review, push, pull request. #72 is `33bbed6`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
