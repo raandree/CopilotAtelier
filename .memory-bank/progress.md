@@ -19,17 +19,11 @@ pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 
 
 ## Recent milestones
 
-- **2026-12-16 to 2026-12-17**: Brief 20's follow-up on the owner's question. The re-review of `afc61f4` (1 Blocker: the module no longer parsed in
-  Windows PowerShell 5.1; 4 Minor; 6 Nit) was fixed test-first in `2dadf4e`: 20 cases red first, mutants M1 to M3 now caught, 296 passed on 7.6.11 and
-  179 on 5.1, gate 6,490 passed, 0 failed, 91.61 %; a QA case now imports the module in 5.1. Free `--add-dir` probe; grader v3 frozen after 42 of 42.
-  The README launcher grants the home's `instructions` link (`0c61f3c`, owner's ruling); harness revision 4 readies the owner's second sweep.
-- **2026-12-16**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's ruling), on
-  `ai/cli-home-lifecycle`, pushed by the owner up to `1cb4c38`: `Install-CopilotAtelier -IncludeCopilotCliHome`, removed by `Uninstall-CopilotAtelier`, test-first (18 cases red,
-  5 installer mutants and 2 layout mutants caught); C5 and C6 pass on CLI 1.0.125; grader v2 frozen after 32 of 32 known answers. Free, no paid run yet.
-  Its review (0 Blocker, 1 Major, 6 Minor, 5 Nit) fixed in a second commit: 28 new cases red on a build of `cb873d4`, 3 more mutants caught; full gate
-  6462 passed, 0 failed. The `-p` push check passed under the owner's Grant marker: the home's guard denied the shell push, the control's reached its bare remote.
-  Paid sweep in the home from the owner's standard account (10.38 USD with the pilot): B2, B3, B6 passed; B1, B4, B5, B7, B8 failed under grader v2;
-  the CLI receipt was replaced (`53c37ed`) and B7's margin raised to four (`2a4e16b`).
+- **2026-12-16 to 2026-12-17**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's
+  ruling), on `ai/cli-home-lifecycle`: `Install-CopilotAtelier -IncludeCopilotCliHome`, test-first, two independent reviews (the second found that the
+  module no longer parsed in Windows PowerShell 5.1, fixed in `2dadf4e` with a QA case that imports it there); gate 6,490 passed, CI green on three systems.
+  The `-p` push check passed under the owner's Grant marker. Two paid sweeps from the owner's standard account: grader v2 (10.38 USD), then grader v3 with
+  the home's `instructions` link granted as the README launcher does (12.21 USD): B1 to B4 and B6 to B8 passed, B7 5 against 0, B5 4/5; receipt `946f099`.
 - **2026-12-15**: Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant (`software-engineer`, owner's yes, no cap, owner's
   rulings on model, plan, account, and home), merged as #72 (`33bbed6`) on 2026-12-16. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
   pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5
@@ -38,9 +32,6 @@ pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 
   concerns addressed after an independent review (Fail; R08-01 to R08-15) with grader version 2 (user outcomes 15/15 against 10/15 and
   30/30 against 27/30), the harness versioned in `tools/skill-evals`, and the six PS 5.1 failures (KB5143580) fixed test-only; merged
   as #70 (`5a529f4`) and #71 (`1a675c9`), each green on three systems.
-- **2026-12-13**: Branch cleanup on the owner's rulings: the agent opened #67 and #68 under a Remote grant and squash-merged each only after its CI
-  passed on three systems, each squash tree checked; `ai/brief-19-records` deleted here and on GitHub; the never-pushed research of 2026-11-11 moved
-  unchanged onto `ai/obsolescence-research`, without its stale `activeContext.md` and `progress.md` edits; the SDK worktree and merged branches removed.
 - **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), merged as #67 (`5f9f62d`): `npm audit` found 3 high, 2 low; the
   lockfile fixed the high ones and Mermaid 12.4.1 (owner's yes; Node floor 22.12) the low KaTeX one, so none remains. A diagram's `%%{init}%%` or frontmatter
   could turn on HTML labels, which the page then stripped: Mermaid's `secure` list now holds `htmlLabels`. New CI job `Plan Review Package` (owner's yes).

@@ -9,13 +9,13 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 20, a Copilot CLI home with the lifecycle and the push guard** (2026-12-16 to 2026-12-17, `ai/cli-home-lifecycle`, pushed up to `1cb4c38`). Layout A
-(owner): `Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli` (variants under a SHA-256 manifest with the Canonical target; links
-for `instructions`, `hooks`, `skills`). First paid sweep (grader v2, receipt `53c37ed`): B2, B3, B6 passed; B1, B7, B8 failed on rubric artifacts, B5 on order.
-Follow-up: the re-review of `afc61f4` found a Blocker (the module no longer parsed in Windows PowerShell 5.1) and 4 Minors, fixed in `2dadf4e`; a QA case now
-imports the module in 5.1 (gate 6,490 passed). The README launcher grants the home's `instructions` link with `--add-dir` (`0c61f3c`, owner). Grader v3 is frozen
-(revision 3); revision 4 adds the grant to every run and stops the sweep on drift in the sandbox's `instructions` folder. Next: the owner runs the second
-sweep as `ca-sweep`; then grade it with v3, replace the receipt, and close out. #72 is `33bbed6`.
+**Brief 20, a Copilot CLI home with the lifecycle and the push guard** (2026-12-16 to 2026-12-17, `ai/cli-home-lifecycle`, pushed up to `0bb8a2b`, CI green on
+three systems). Layout A (owner): `Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli` (variants under a SHA-256 manifest with the
+Canonical target; links for `instructions`, `hooks`, `skills`). Re-review of `afc61f4`: a Blocker (the module no longer parsed in Windows PowerShell 5.1) and
+4 Minors, fixed in `2dadf4e`; a QA case now imports the module in 5.1. The README launcher grants the home's `instructions` link with `--add-dir` (`0c61f3c`,
+owner). Second paid sweep (owner, `ca-sweep`, grader v3, harness revision 4, 12.21 USD): B1 to B4 and B6 to B8 passed, B7 5 against 0; B5 4/5 (one run
+initialized the Memory Bank after its first edit), so the CLI client stays `StructurallyChecked`; receipt `946f099`. Next: owner review and pull request;
+the earlier pull request #72 is `33bbed6`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
