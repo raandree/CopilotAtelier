@@ -889,6 +889,8 @@ Describe 'Add-SessionContext' -Tag 'Unit' {
 
         $result.ExitCode | Should -Be 0 -Because $result.Output
         $result.Output | Should -Match 'No Memory Bank exists'
+        # The Pre-flight Instruction's timing, so an agent does not put the first edit first (case B5).
+        $result.Output | Should -Match ([regex]::Escape('For durable work, create one with the memory-bank Skill before your first edit.'))
     }
 
     It 'emits the SessionStart output contract as valid JSON' {
