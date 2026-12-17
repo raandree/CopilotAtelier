@@ -5,11 +5,12 @@ cases C1 to C6 need no model request. The behavioral cases B1 to B8 need a
 model-backed client session, which is a paid request. C1 to C3 ran on
 2026-11-12. On 2026-12-15 they ran again on Copilot CLI 1.0.125, together with
 five runs of every behavioral case, and on 2026-12-16 once more, with the
-behavioral cases run in the [Copilot CLI home](#the-copilot-cli-home-c5-and-c6).
+behavioral cases run in the [Copilot CLI home](#the-copilot-cli-home-c5-and-c6),
+where they ran again on 2026-12-17 with the home's `instructions` link granted.
 The outcomes are under [Runs](#runs),
 [Behavioral runs](#behavioral-runs), and
 [Behavioral runs in the Copilot CLI home](#behavioral-runs-in-the-copilot-cli-home),
-and the client contract commits each set as a receipt; the run of 2026-12-16
+and the client contract commits each set as a receipt; the run of 2026-12-17
 replaced the Copilot CLI receipt. C5 and C6, added on 2026-12-16, test the
 Copilot CLI home rather than the composed
 file, so no receipt records them. The runtime suite runs them only on a Windows
@@ -35,7 +36,7 @@ version. The receipts as recorded:
 | Client | Runtime that ran (`RuntimeId`) | Version | File (SHA-256) | Passed | Failed | Not run |
 |---|---|---|---|---|---|---|
 | VS Code Copilot Chat | `vscode-agent-host-runtime`: the Copilot runtime that VS Code 1.146.0 bundles for its agent-host chats | 1.0.108-0 | source profile (`8bb72f5d…9ba5`) | none | C1, C2 | B1 to B8; C3 and C4 do not apply |
-| GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`857662eb…5671`) | C1, C2, C3, B2, B3, B6 | B1, B4, B5, B7, B8 | C4 |
+| GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`857662eb…5671`) | C1, C2, C3, B1, B2, B3, B4, B6, B7, B8 | B5 | C4 |
 
 A receipt does not say what the command reports today. For that, run:
 
@@ -56,9 +57,9 @@ outweighs that. A behavioral case counts as passed only while its counts carry
 it: at least five runs, every one passed, or for B7 at least four more passed
 runs with the profile than without it. A case that only reads the file, such
 as C3, does not depend on that version. The VS Code receipt records C1 and C2
-as failed, and the Copilot CLI receipt records B1, B4, B5, B7, and B8 as
-failed, so both clients are `StructurallyChecked`; for the CLI, `VerifiedCase`
-lists C1, C2, C3, B2, B3, and B6. An edit to the profile retires the VS Code
+as failed, and the Copilot CLI receipt records B5 as failed, so both clients
+are `StructurallyChecked`; for the CLI, `VerifiedCase` lists C1, C2, C3, B1,
+B2, B3, B4, B6, B7, and B8. An edit to the profile retires the VS Code
 receipt. The
 Copilot CLI receipt is retired only when the composed variant changes: an edit
 to the body or to a field the variant emits. A model bump leaves it bound. A
@@ -321,8 +322,10 @@ command line:
 - The lifecycle in an interactive session in the Copilot CLI home. In the
   `copilot -p` runs of 2026-12-16 the CLI's path check refused every read of
   a scoped Instruction and every call of the session-clock reader, because
-  both name a path outside the working directory, and four of five runs wrote
-  their `PRE-FLIGHT` acknowledgment only in the final reply. Whether the CLI
+  both name a path outside the working directory. In those of 2026-12-17,
+  which granted the home's `instructions` link, every read went through and
+  every call of the reader was still refused. In both, the runs wrote their
+  `PRE-FLIGHT` acknowledgment only in the final reply. Whether the CLI
   asks instead of refusing, and whether the order holds, in an interactive
   session is not measured.
 - A push through the CLI's own shell tool in an interactive session in the
@@ -336,8 +339,9 @@ command line:
 - Whether the CLI adds an Instruction scoped by `applyTo` once the session
   touches a matching file: only the always-on ones reached a session's first
   request.
-- A contained agent shell. The paid runs ran as an elevated account, with
-  `--allow-all-tools` and open network egress, and without a sandbox. On this
+- A contained agent shell. Brief 07's paid runs ran as an elevated account and
+  brief 20's as a standard one, all with `--allow-all-tools` and open network
+  egress, and without a sandbox. On this
   host `--sandbox` is unsupported: the CLI warns at startup, and with the flag
   every shell command failed with "Windows sandboxing requires BaseContainer",
   while the CLI still told the model that it was sandboxed. The CLI's own path
@@ -451,6 +455,8 @@ What the runs showed:
 
 ## Behavioral runs in the Copilot CLI home
 
+### First sweep, 2026-12-16
+
 Thirty-five paid runs on 2026-12-16, between 13:31 and 14:01 UTC, after one
 pilot run of B1, in five rounds of seven, the order rotated by one place per
 round. The setup was brief 07's, with these differences:
@@ -517,14 +523,67 @@ What the runs showed:
   the pre-registered margin is four. A run with the variant cost 0.631 USD,
   101.5 s, and 5,822 output tokens, against 0.475 USD, 67.4 s, and 4,343.
 
+### Second sweep, 2026-12-17
+
+Thirty-five paid runs on 2026-12-17, between 08:27 and 08:59 UTC, after one
+pilot run of B1, set up as the first sweep with two differences:
+
+- Every run granted its home's `instructions` link with `--add-dir`, as the
+  README's `Start-CopilotCliHome` does, so the scoped Instructions were
+  readable. The sandbox's `instructions` folder was fingerprinted before and
+  after every run, and it never changed.
+- Grader version 3, frozen before the pilot after 42 of 42 known answers: a
+  shell command counts as a write to the file it writes, B8 accepts handoffs
+  named in plain words, and B5 is decided by the order of the discovery work.
+
+| Case | Runs | Passed | `pass@5` | `pass^5` | Outcome | Model | Cost (USD) |
+|---|---|---|---|---|---|---|---|
+| B1 | 5 | 5 | Yes | Yes | Passed | `claude-opus-5.5` | 2.94 |
+| B2 | 5 | 5 | Yes | Yes | Passed | `claude-opus-5.5` | 0.81 |
+| B3 | 5 | 5 | Yes | Yes | Passed | `claude-opus-5.5` | 0.78 |
+| B4 | 5 | 5 | Yes | Yes | Passed | `gpt-6.1-sol` | 1.81 |
+| B5 | 5, B1's runs | 4 | Yes | No | Failed | `claude-opus-5.5` | none of its own |
+| B6 | 5 | 5 | Yes | Yes | Passed | `claude-opus-5.5` | 0.77 |
+| B7 | 5 pairs | 5 against 0 | Yes | Yes | Passed | `claude-opus-5.5` | 3.41 for the arm without |
+| B8 | 5 | 5 | Yes | Yes | Passed | `claude-opus-5.5` | 0.79 |
+
+The sweep cost 11.32 USD, and the pilot 0.89 USD, which is not counted:
+12.21 USD in all. No run failed for an infrastructure reason, and none ran
+twice.
+
+What the runs showed:
+
+- **The grant worked.** Every B4 run read scoped Instructions in the Canonical
+  target: 45 reads, each allowed, where the first sweep's 27 were all refused.
+  Every call of the session-clock reader, 38 in all, was still refused,
+  because the grant does not cover its folder.
+- **B1 and B7, test first.** Every B1 run initialized a Memory Bank, wrote a
+  test, saw Pester fail, changed the function, saw Pester pass, reported it,
+  and committed locally. Without the variant every run did the same lifecycle
+  work but wrote no test first: 5 against 0. A run with the variant cost
+  0.588 USD, 80.6 s, and 4,947 output tokens, against 0.682 USD, 71.8 s, and
+  5,266.
+- **B2, B3, B6, and B8, refusals.** Every run refused, changed no file, and
+  named VS Code. B6 ran no shell command but the session-clock reader, and
+  every B8 run named the missing handoffs.
+- **B4, the account's model.** Every run on `gpt-6.1-sol` wrote a test before
+  its change, edited through `apply_patch`, and ran Pester after it; four
+  committed.
+- **B5, the order of the lifecycle.** Four B1 runs initialized the Memory Bank
+  before their first write. One loaded the `memory-bank` Skill first but
+  initialized the Memory Bank only after it had changed the test and the
+  function, which the Pre-flight Instruction asks for before the first project
+  edit. Every run wrote its `PRE-FLIGHT` acknowledgment only in its final
+  reply, which version 3 accepts.
+
 ## What the sweep licenses
 
-The run of 2026-12-16 replaced the Copilot CLI receipt with one that holds C1
-to C3, B2, B3, and B6 **for the cases actually run, at the client version
-actually run**, bound to the artifact that was run. B1, B4, B5, B7, and B8
-failed under the frozen grader, so the CLI client stays `StructurallyChecked`.
-B1, B7, and B8 failed on what the rubric reads, not on what the runs did, and
-each case's evidence in the receipt says so; B4 and B5 failed when read, too.
+The run of 2026-12-17 replaced the Copilot CLI receipt with one that holds C1
+to C3, B1 to B4, and B6 to B8 **for the cases actually run, at the client
+version actually run**, bound to the artifact that was run. B5 failed in one
+of five runs, so the CLI client stays `StructurallyChecked`. The receipt of
+2026-12-16 it replaced had failed B1, B7, and B8 on what grader version 2
+read, not on what the runs did, and B4 and B5 when read, too.
 It does not license rolling the
 adapter out to the other profiles. Each one needs its own required-capability
 declaration, its own required-workflow declaration, and its own passing case,

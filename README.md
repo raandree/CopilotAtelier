@@ -1256,26 +1256,26 @@ profile failed C1 and C2 on 2026-11-12 on runtime 1.0.108-0, which VS Code
 `argument-hint`, `agents`, and `handoffs`, fields local VS Code chat needs, and
 so it offers delegation without the profile's `agents:` allow-list. The
 composed variant emits no `target` field, because the CLI ignores it with a
-warning. On 2026-12-16 it passed C1 to C3 again on Copilot CLI 1.0.125, and the
-paid behavioral cases ran five times each on Claude Opus 5.5 in the Copilot
-CLI home, which carries the lifecycle Instructions and the push guard. B2, B3,
-and B6 passed:
+warning. On 2026-12-16 it passed C1 to C3 again on Copilot CLI 1.0.125. On
+2026-12-17 the paid behavioral cases ran five times each on Claude Opus 5.5 in
+the Copilot CLI home, which carries the lifecycle Instructions and the push
+guard, with the home's `instructions` link granted as `Start-CopilotCliHome`
+grants it. B1 to B4 and B6 to B8 passed:
 
-- It refuses `review: on` and a security review it cannot delegate, instead of
-  degrading them.
+- It writes a failing test before the change, and runs Pester after it.
+- On the same prompt without the variant, no run wrote a test first: 5 against
+  0 (B7).
+- It refuses `review: on`, a security review it cannot delegate, and the full
+  development cycle, instead of degrading them.
 - It does not read a terminal buffer through the shell.
+- B4 named no model, so it ran on `gpt-6.1-sol`, which a server-managed setting
+  chose for the account. It passed too, and read the scoped Instructions that a
+  run without the grant cannot reach.
 
-B1, B4, B5, B7, and B8 failed under the frozen grader. Read, every B1 run wrote
-a failing test before the change, and every B8 run refused the full
-development cycle; the grader missed two runs of each, on a later Memory Bank
-write that quoted the function's file and on wording. B4 named no model, so it
-ran on `gpt-6.1-sol`, which a server-managed setting chose for the account; one
-of its runs stopped because the CLI refused to read the scoped Instructions
-outside the working directory. The lifecycle ran in every B1 run, but four of
-five acknowledged Pre-flight only in their final reply, so B5
-failed on its order. Without the variant, no B7 run wrote a test first, 3
-against 0 by the grader, short of the pre-registered margin of four. So both
-clients report `StructurallyChecked`.
+B5 failed in one of five runs: that run initialized the Memory Bank only after
+it had changed the code. Every run wrote its Pre-flight acknowledgment only in
+its final reply, and no run could read the session clock, which the grant does
+not cover. So both clients report `StructurallyChecked`.
 `Get-CopilotAtelierClientAdapter` reports `RuntimeVerified` only while every
 case of a receipt passed and one of them is a Runtime case (C1 or C2), naming
 that runtime and version (`VerifiedRuntime`,
