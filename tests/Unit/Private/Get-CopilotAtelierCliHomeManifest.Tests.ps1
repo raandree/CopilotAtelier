@@ -49,6 +49,23 @@ Describe 'Get-CopilotAtelierCliHomeManifest' -Tag 'Unit' {
         $manifest.canonicalTarget | Should -BeExactly $target -Because 'the target is compared as a full path without a trailing separator'
     }
 
+    It 'Should keep only the kept links it can read, <Case>' -ForEach @(
+        @{ Case = 'an instructions or skills link with its reason as text'; Kept = [ordered] @{ skills = "links to 'X'"; hooks = "links to 'Y'"; instructions = 7 }; Expected = @('skills') }
+        @{ Case = 'none when they are not an object'; Kept = 'skills'; Expected = @() }
+    ) {
+        $text = [ordered] @{
+            schema          = 1
+            owner           = $script:owner
+            canonicalTarget = Join-Path $TestDrive 'Target'
+            files           = @()
+            keptLinks       = $Kept
+        } | ConvertTo-Json -Depth 5
+
+        $manifest = Read-TestManifest -Text $text
+
+        @($manifest.keptLinks.Keys) | Should -Be $Expected -Because 'a hooks link is warned about every time, and an entry this cannot read is dropped, so its warning comes again'
+    }
+
     It 'Should refuse <Case> and say why' -ForEach @(
         @{ Case = 'a top-level array'; Text = '[{"schema":1}]'; Message = '*is not a JSON object*' }
         @{ Case = 'text that is not JSON'; Text = '{ "schema": 1, '; Message = '*is not valid JSON*' }

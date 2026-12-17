@@ -1192,7 +1192,10 @@ together with the Canonical target the home serves. Once the home exists, every
 later `Install-CopilotAtelier` or `Update-CopilotAtelier` refreshes it without
 the switch, keeps a variant you edited, a link you put in a variant's place,
 and a link you put in the home yourself, and never adopts a file it did not
-write there. An installation into another Canonical target leaves the home
+write there. It warns about an `instructions` or `skills` link of your own once
+and then reports it as information while the link stays the same; it warns
+about a `hooks` link of your own every time, because no hook guards a push
+there. An installation into another Canonical target leaves the home
 alone unless it is given `-IncludeCopilotCliHome`, which points the home at
 that target. The home and its `agents` folder must be plain folders at that
 path: a link in place of either, for example one left after moving the home to

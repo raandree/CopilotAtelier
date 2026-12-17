@@ -11,7 +11,12 @@ function Get-CopilotAtelierCliHomeManifest
             only those still byte for byte what it wrote. An entry may also carry
             pendingSha256, the hash of a variant a run was about to write: a run
             records it before the write, so a file that run left behind is still
-            recognised as the module's when the run was interrupted.
+            recognised as the module's when the run was interrupted. It may also
+            carry keptLinks: each instructions or skills link of the user's own
+            that an installation already reported, with the reason it gave, so
+            the next installation reports the same link as information instead
+            of warning again. An entry of keptLinks that is not one of those
+            names with a reason as text is ignored, so its warning comes again.
 
             Returns nothing when the home has no manifest. A manifest that is not
             a single object, has another schema or owner, has no files list,
@@ -161,10 +166,25 @@ function Get-CopilotAtelierCliHomeManifest
         $canonicalTarget = $canonicalTarget.TrimEnd([char[]] '\/')
     }
 
+    # keptLinks only turns a repeated warning into information, so an entry this cannot read is dropped rather than refused.
+    $keptLink = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+
+    if ($manifest.PSObject.Properties.Name -contains 'keptLinks' -and $manifest.keptLinks -is [System.Management.Automation.PSCustomObject])
+    {
+        foreach ($property in $manifest.keptLinks.PSObject.Properties)
+        {
+            if ($property.Name -cin @('instructions', 'skills') -and $property.Value -is [System.String])
+            {
+                $keptLink[$property.Name] = $property.Value
+            }
+        }
+    }
+
     [pscustomobject] @{
         schema          = 1
         owner           = $manifest.owner
         canonicalTarget = $canonicalTarget
         files           = @($file)
+        keptLinks       = $keptLink
     }
 }

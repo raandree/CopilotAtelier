@@ -76,6 +76,79 @@ Describe 'The Copilot CLI home steps with a plan made before the home changed' -
         Test-Path -LiteralPath $script:cliManifest -PathType Leaf | Should -BeTrue
         $outcome.Warning -join "`n" | Should -BeLike '*changed during the removal*'
     }
+
+    It 'Should keep a link the user made after the plan, where the plan <Case>, and say so' -ForEach @(
+        @{ Case = 'created one'; Retarget = $false }
+        @{ Case = 're-pointed one'; Retarget = $true }
+    ) {
+        $skillsLink = Join-Path $script:cliHome 'skills'
+        $ownSkills = New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -Force
+        $targetPath = $script:profile.TargetPath
+        if ($Retarget)
+        {
+            # A second Canonical target, so the plan re-points the links that reach the first one.
+            $targetPath = Join-Path $script:profile.HomePath 'SecondTarget'
+            foreach ($name in @('instructions', 'hooks', 'skills'))
+            {
+                New-Item -ItemType Directory -Path (Join-Path $targetPath $name) -Force | Out-Null
+            }
+        }
+        else
+        {
+            [System.IO.Directory]::Delete($skillsLink, $false)
+        }
+
+        $variant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $script:profile.ContentPath)
+        $plan = InModuleScope CopilotAtelier -Parameters @{ HomePath = $script:cliHome; TargetPath = $targetPath; Variant = $variant; Retarget = $Retarget } {
+            param ($HomePath, $TargetPath, $Variant, $Retarget)
+            Get-CopilotAtelierCliHomePlan -Path $HomePath -TargetPath $TargetPath -Variant $Variant -Retarget:$Retarget
+        }
+        @($plan.Link | Where-Object -Property Name -EQ -Value 'skills').Action | Should -Be $(if ($Retarget) { 'Repoint' } else { 'Create' })
+        if ($Retarget)
+        {
+            [System.IO.Directory]::Delete($skillsLink, $false)
+        }
+        New-Item -ItemType $script:linkType -Path $skillsLink -Target $ownSkills.FullName | Out-Null
+
+        $warning = InModuleScope CopilotAtelier -Parameters @{ Plan = $plan; LinkType = $script:linkType } {
+            param ($Plan, $LinkType)
+            $null = Set-CopilotAtelierCliHome -Plan $Plan -LinkItemType $LinkType -Confirm:$false -WarningVariable homeWarning -WarningAction SilentlyContinue
+            @($homeWarning | ForEach-Object -Process { $_.Message })
+        }
+
+        [System.IO.Path]::GetFullPath([string] @((Get-Item -LiteralPath $skillsLink -Force).Target)[0]).TrimEnd([char[]] '\/') |
+            Should -Be $ownSkills.FullName.TrimEnd([char[]] '\/')
+        $warning -join "`n" | Should -BeLike '*skills*changed while this installation ran*'
+        [System.IO.Path]::GetFullPath([string] @((Get-Item -LiteralPath (Join-Path $script:cliHome 'hooks') -Force).Target)[0]).TrimEnd([char[]] '\/') |
+            Should -Be (Join-Path $targetPath 'hooks') -Because 'a link the user left alone is still created or re-pointed'
+    }
+
+    It 'Should decide whether a link still reaches the Canonical target with the comparer it is given, <Case>' -ForEach @(
+        @{ Case = 'ignoring letter case'; IgnoreCase = $true }
+        @{ Case = 'matching letter case'; IgnoreCase = $false }
+    ) {
+        # Uninstall decides with this comparer which links reach the target, so the manifest follows the same decision (RR20-10).
+        $comparer = if ($IgnoreCase) { [System.StringComparer]::OrdinalIgnoreCase } else { [System.StringComparer]::Ordinal }
+        $plan = [pscustomobject] @{
+            Path           = $script:cliHome
+            TargetPath     = $script:profile.TargetPath.ToUpperInvariant()
+            HasManifest    = $true
+            RecordedTarget = $script:profile.TargetPath
+            Applies        = $true
+            Remove         = @()
+            PreservedFiles = @()
+            Staging        = @()
+        }
+        $plan.TargetPath | Should -Not -BeExactly $script:profile.TargetPath -Because 'the plan spells the target in other letters'
+
+        $result = InModuleScope CopilotAtelier -Parameters @{ Plan = $plan; Comparer = $comparer } {
+            param ($Plan, $Comparer)
+            Remove-CopilotAtelierCliHome -Plan $Plan -LinkComparer $Comparer -Confirm:$false
+        }
+
+        $result.ManifestKept | Should -Be $IgnoreCase
+        Test-Path -LiteralPath $script:cliManifest -PathType Leaf | Should -Be $IgnoreCase
+    }
 }
 
 Describe 'Resolve-CopilotAtelierLinkTarget' -Tag 'Unit' {

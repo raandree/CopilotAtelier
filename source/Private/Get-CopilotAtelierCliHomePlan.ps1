@@ -27,7 +27,11 @@ function Get-CopilotAtelierCliHomePlan
             Each of the instructions, hooks, and skills folders is planned as
             Create, Current, Repoint, or Foreign. Foreign is a link to somewhere
             else, a folder with content, or a file: it stays as it is, because it
-            is the user's.
+            is the user's. A Foreign instructions or skills folder that the
+            manifest records as already reported, with the same reason, is
+            marked Reported; a Foreign hooks folder never is, because no hook
+            guards a push there. A link planned as Repoint records the target it
+            resolved to, so the apply step can check it again.
 
             Refusals name what is wrong and how to recover. Nothing here writes.
 
@@ -267,6 +271,7 @@ function Get-CopilotAtelierCliHomePlan
         $action = 'Create'
         $reason = $null
         $attributes = $null
+        $resolved = $null
 
         try
         {
@@ -312,12 +317,17 @@ function Get-CopilotAtelierCliHomePlan
             }
         }
 
+        $reported = $action -eq 'Foreign' -and $directoryName -ne 'hooks' -and $null -ne $manifest -and
+            $manifest.keptLinks.ContainsKey($directoryName) -and $manifest.keptLinks[$directoryName] -ceq $reason
+
         $linkPlan.Add([pscustomobject] @{
-                Name       = $directoryName
-                LinkPath   = $linkPath
-                LinkTarget = $linkTarget
-                Action     = $action
-                Reason     = $reason
+                Name          = $directoryName
+                LinkPath      = $linkPath
+                LinkTarget    = $linkTarget
+                Action        = $action
+                Reason        = $reason
+                CurrentTarget = $resolved
+                Reported      = [System.Boolean] $reported
             })
     }
     #endregion

@@ -891,6 +891,37 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*skills*stays*'
         }
 
+        It 'Should warn about a skills link of the user''s own once, then report it as information until it changes' {
+            $skillsLink = Join-Path -Path $script:driftCliHome -ChildPath 'skills'
+            [System.IO.Directory]::Delete($skillsLink, $false)
+            New-Item -ItemType $script:linkType -Path $skillsLink -Target (New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))) -Force).FullName | Out-Null
+
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable firstWarning -WarningAction SilentlyContinue | Out-Null
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable secondWarning -WarningAction SilentlyContinue -InformationVariable secondInformation | Out-Null
+
+            (@($firstWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*skills*stays*'
+            (@($secondWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -Not -BeLike '*skills*' -Because 'the same link was reported by the run before'
+            (@($secondInformation) | ForEach-Object -Process { "$($_.MessageData)" }) -join "`n" | Should -BeLike '*skills*stays*'
+
+            [System.IO.Directory]::Delete($skillsLink, $false)
+            New-Item -ItemType $script:linkType -Path $skillsLink -Target (New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))) -Force).FullName | Out-Null
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable thirdWarning -WarningAction SilentlyContinue | Out-Null
+
+            (@($thirdWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*skills*stays*' -Because 'a link that now points elsewhere is reported again'
+        }
+
+        It 'Should warn about a hooks link of the user''s own on every installation, because no hook guards a push there' {
+            $hooksLink = Join-Path -Path $script:driftCliHome -ChildPath 'hooks'
+            [System.IO.Directory]::Delete($hooksLink, $false)
+            New-Item -ItemType $script:linkType -Path $hooksLink -Target (New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))) -Force).FullName | Out-Null
+
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable firstWarning -WarningAction SilentlyContinue | Out-Null
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable secondWarning -WarningAction SilentlyContinue | Out-Null
+
+            (@($firstWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*hooks*no hook guards a push*'
+            (@($secondWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*hooks*no hook guards a push*'
+        }
+
         It 'Should own a variant that an interrupted run recorded as pending' {
             $manifest = Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json
             $written = (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash.ToLowerInvariant()

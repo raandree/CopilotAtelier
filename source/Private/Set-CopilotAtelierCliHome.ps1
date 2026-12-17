@@ -22,11 +22,15 @@ function Set-CopilotAtelierCliHome
             is written, the manifest records the hash each write is about to
             leave, so a run that stops halfway leaves files a later run still
             recognises as its own. A file is hashed again right before it is
-            overwritten or removed, and kept when it changed meanwhile. A write
-            that fails names the file. The final manifest names the Canonical
-            target and each variant with its SHA-256. A link that is not this
-            module's stays as it is and is reported, because without the hooks
-            link no push guard runs there. Nothing here sets COPILOT_HOME.
+            overwritten or removed, and a link is checked again right before it
+            is created or re-pointed; either is kept when it changed meanwhile.
+            A write that fails names the file. The final manifest names the
+            Canonical target and each variant with its SHA-256. A link that is
+            not this module's stays as it is and is reported, because without
+            the hooks link no push guard runs there: an instructions or skills
+            link with a warning once and then as information while it stays the
+            same, which the manifest records as keptLinks, and a hooks link with
+            a warning every time. Nothing here sets COPILOT_HOME.
 
         .PARAMETER Plan
             The plan Get-CopilotAtelierCliHomePlan returned, with Action Apply.
@@ -122,7 +126,7 @@ function Set-CopilotAtelierCliHome
     }
 
     $writeManifest = {
-        param ([System.String] $CanonicalTarget, [System.Collections.IDictionary[]] $File)
+        param ([System.String] $CanonicalTarget, [System.Collections.IDictionary[]] $File, [System.Collections.IDictionary] $KeptLink)
 
         $content = [ordered] @{
             schema          = 1
@@ -131,7 +135,36 @@ function Set-CopilotAtelierCliHome
             files           = @($File | Sort-Object -Property { $_.path })
         }
 
+        if ($null -ne $KeptLink -and $KeptLink.Count -gt 0)
+        {
+            $content.keptLinks = $KeptLink
+        }
+
         & $writeFile $manifestPath ($encoding.GetBytes((ConvertTo-Json -InputObject $content -Depth 5)))
+    }
+
+    # Whether a link is still as the plan saw it, so one the user put there since stays theirs.
+    $isAsPlanned = {
+        param ([System.Management.Automation.PSObject] $Link)
+
+        try
+        {
+            $attributes = [System.IO.File]::GetAttributes($Link.LinkPath)
+        }
+        catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException]
+        {
+            return $Link.Action -eq 'Create'
+        }
+
+        if ($attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint))
+        {
+            $resolved = Resolve-CopilotAtelierLinkTarget -LinkPath $Link.LinkPath
+
+            return $Link.Action -eq 'Repoint' -and $resolved -and $comparer.Equals($resolved, $Link.CurrentTarget)
+        }
+
+        return $Link.Action -eq 'Create' -and $attributes.HasFlag([System.IO.FileAttributes]::Directory) -and
+            [System.IO.Directory]::GetFileSystemEntries($Link.LinkPath).Length -eq 0
     }
 
     $written = [System.Collections.Generic.List[string]]::new()
@@ -216,7 +249,13 @@ function Set-CopilotAtelierCliHome
 
         # The recorded target stays until the links follow, so a run that stops here can still re-point them.
         $intentTarget = if ($Plan.RecordedTarget) { $Plan.RecordedTarget } else { $Plan.TargetPath }
-        & $writeManifest $intentTarget @($intent)
+        $intentKeptLink = [ordered] @{}
+        foreach ($link in @($Plan.Link | Where-Object -Property Reported -EQ -Value $true))
+        {
+            $intentKeptLink[$link.Name] = $link.Reason
+        }
+
+        & $writeManifest $intentTarget @($intent) $intentKeptLink
     }
     #endregion
 
@@ -298,18 +337,42 @@ function Set-CopilotAtelierCliHome
         }
     }
 
+    $keptLink = [ordered] @{}
+
     foreach ($link in $Plan.Link)
     {
         $consequence = "the Copilot CLI there runs without the $($link.Name) this module deploys$(if ($link.Name -eq 'hooks') { ', and no hook guards a push' })"
 
         if ($link.Action -eq 'Foreign')
         {
-            Write-Warning -Message "The Copilot CLI home's '$($link.Name)' is not a link to '$($link.LinkTarget)' (it $($link.Reason)), so it stays as it is, and $consequence. Remove '$($link.LinkPath)' and install again to link it."
+            $message = "The Copilot CLI home's '$($link.Name)' is not a link to '$($link.LinkTarget)' (it $($link.Reason)), so it stays as it is, and $consequence. Remove '$($link.LinkPath)' and install again to link it."
+
+            # A hooks link of the user's own is warned about every time, because no hook guards a push there.
+            if ($link.Name -ne 'hooks')
+            {
+                $keptLink[$link.Name] = $link.Reason
+            }
+
+            if ($link.Reported)
+            {
+                Write-Information -MessageData $message
+            }
+            else
+            {
+                Write-Warning -Message $message
+            }
+
             continue
         }
 
         if ($link.Action -in @('Create', 'Repoint'))
         {
+            if (-not (& $isAsPlanned $link))
+            {
+                Write-Warning -Message "The Copilot CLI home's '$($link.Name)' changed while this installation ran, so it stays as it is, and $consequence. Remove '$($link.LinkPath)' and install again to link it."
+                continue
+            }
+
             Set-CustomizationLink -LinkPath $link.LinkPath -TargetPath $link.LinkTarget -LinkItemType $LinkItemType
         }
 
@@ -321,7 +384,7 @@ function Set-CopilotAtelierCliHome
         }
     }
 
-    & $writeManifest $Plan.TargetPath @($nextFile)
+    & $writeManifest $Plan.TargetPath @($nextFile) $keptLink
 
     Write-Information -MessageData "Copilot CLI home: $Path"
     Write-Information -MessageData "  Start the Copilot CLI with COPILOT_HOME set to '$Path' to use it; this command never sets COPILOT_HOME."
