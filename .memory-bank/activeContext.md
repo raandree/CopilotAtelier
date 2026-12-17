@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-16
+last-verified: 2026-12-17
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,12 +9,13 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 20, a Copilot CLI home with the lifecycle and the push guard** (2026-12-16, `ai/cli-home-lifecycle`, not pushed). Layout A (owner):
-`Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli` (variants under a SHA-256 manifest with the Canonical target; links for
-`instructions`, `hooks`, `skills`); review fixes in `afc61f4`; `-p` push check passed. Paid sweep from the owner's standard account `ca-sweep`
-(9.91 + 0.47 USD, grader v2): B2, B3, B6 passed; B1, B4, B5, B7, B8 failed, B1/B7/B8 on rubric artifacts (a Memory Bank write quoting the source file,
-plain-word handoffs), B5 on order (PRE-FLIGHT in the final reply). New CLI receipt `53c37ed`; B7 margin 4 `2a4e16b`. `copilot -p` refuses paths outside
-the working directory: scoped Instructions and the session clock are unreachable there. Next: owner review, push, pull request. #72 is `33bbed6`.
+**Brief 20, a Copilot CLI home with the lifecycle and the push guard** (2026-12-16 to 2026-12-17, `ai/cli-home-lifecycle`, pushed up to `1cb4c38`). Layout A
+(owner): `Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli` (variants under a SHA-256 manifest with the Canonical target; links
+for `instructions`, `hooks`, `skills`). First paid sweep (grader v2, receipt `53c37ed`): B2, B3, B6 passed; B1, B7, B8 failed on rubric artifacts, B5 on order.
+Follow-up: the re-review of `afc61f4` found a Blocker (the module no longer parsed in Windows PowerShell 5.1) and 4 Minors, fixed in `2dadf4e`; a QA case now
+imports the module in 5.1 (gate 6,490 passed). The README launcher grants the home's `instructions` link with `--add-dir` (`0c61f3c`, owner). Grader v3 is frozen
+(revision 3); revision 4 adds the grant to every run and stops the sweep on drift in the sandbox's `instructions` folder. Next: the owner runs the second
+sweep as `ca-sweep`; then grade it with v3, replace the receipt, and close out. #72 is `33bbed6`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can

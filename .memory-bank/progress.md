@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-16
+last-verified: 2026-12-17
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -19,8 +19,12 @@ pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 
 
 ## Recent milestones
 
+- **2026-12-16 to 2026-12-17**: Brief 20's follow-up on the owner's question. The re-review of `afc61f4` (1 Blocker: the module no longer parsed in
+  Windows PowerShell 5.1; 4 Minor; 6 Nit) was fixed test-first in `2dadf4e`: 20 cases red first, mutants M1 to M3 now caught, 296 passed on 7.6.11 and
+  179 on 5.1, gate 6,490 passed, 0 failed, 91.61 %; a QA case now imports the module in 5.1. Free `--add-dir` probe; grader v3 frozen after 42 of 42.
+  The README launcher grants the home's `instructions` link (`0c61f3c`, owner's ruling); harness revision 4 readies the owner's second sweep.
 - **2026-12-16**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's ruling), on
-  `ai/cli-home-lifecycle`, not pushed: `Install-CopilotAtelier -IncludeCopilotCliHome`, removed by `Uninstall-CopilotAtelier`, test-first (18 cases red,
+  `ai/cli-home-lifecycle`, pushed by the owner up to `1cb4c38`: `Install-CopilotAtelier -IncludeCopilotCliHome`, removed by `Uninstall-CopilotAtelier`, test-first (18 cases red,
   5 installer mutants and 2 layout mutants caught); C5 and C6 pass on CLI 1.0.125; grader v2 frozen after 32 of 32 known answers. Free, no paid run yet.
   Its review (0 Blocker, 1 Major, 6 Minor, 5 Nit) fixed in a second commit: 28 new cases red on a build of `cb873d4`, 3 more mutants caught; full gate
   6462 passed, 0 failed. The `-p` push check passed under the owner's Grant marker: the home's guard denied the shell push, the control's reached its bare remote.
