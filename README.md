@@ -1139,10 +1139,16 @@ Install-CopilotAtelier -IncludeCopilotCliHome
 
 function Start-CopilotCliHome
 {
+    param
+    (
+        # Lets a copilot -p run read the scoped Instructions, and write their shared folder: read the paragraph below first.
+        [switch] $GrantInstructions
+    )
+
     $previous = $env:COPILOT_HOME
     $env:COPILOT_HOME = Join-Path -Path $HOME -ChildPath '.copilot-atelier-cli'
-    $instructions = Join-Path -Path $env:COPILOT_HOME -ChildPath 'instructions'
-    try { copilot --agent software-engineer --add-dir $instructions @args }
+    $grant = @(if ($GrantInstructions) { '--add-dir', (Join-Path -Path $env:COPILOT_HOME -ChildPath 'instructions') })
+    try { copilot --agent software-engineer @grant @args }
     finally { $env:COPILOT_HOME = $previous }
 }
 
@@ -1152,16 +1158,23 @@ Start-CopilotCliHome
 The function restores the variable when the CLI exits. Set in the shell
 itself, it would stay set, and a `code` started from that shell would inherit
 it; whether VS Code's agent host then reads the Copilot CLI home is untested.
-`--add-dir` matters in a `copilot -p` run: there the CLI's path check refuses
-every read outside the working directory, so a scoped Instruction the agent
-tries to read stays out of reach. The CLI resolves the home's `instructions` link,
-so the grant reaches the Canonical target's `instructions` folder, and it
-grants write access too: the CLI's file tools may then change a deployed
-Instruction, and every later `Install-CopilotAtelier` stops at a changed one,
-names it, and goes on only after you restore it or pass `-Repair`. The
-session-clock reader stays outside the grant, so a `-p` run reports no elapsed
-time; granting `~/.copilot/hooks/scripts` as well would let the file tools edit
-the push guard itself.
+By default it grants the CLI nothing beyond the working directory. In an
+interactive session the CLI asks before it reads a scoped Instruction outside
+the working directory; a `copilot -p` run has nobody to ask, so its path check
+refuses those reads. `-GrantInstructions` passes `--add-dir` for the home's
+`instructions` link, which the CLI resolves to the Canonical target's
+`instructions` folder, so a `-p` run can read them. The grant is not
+read-only: the CLI's file tools may then change a deployed Instruction, which
+stops every later `Install-CopilotAtelier` until you restore it or pass
+`-Repair`, and they may create a new one there. A created Instruction whose
+`applyTo` is `**` loads in VS Code through `~/.copilot/instructions` and in
+every later session in the home, and no installation, update, or
+uninstallation reports or removes it. A prompt injection that reaches one
+granted run, through a fetched page, a repository file, or tool output, can so
+leave a standing Instruction for both clients: grant it only to runs whose
+input you trust. The session-clock reader stays outside the grant, so a `-p`
+run reports no elapsed time; granting `~/.copilot/hooks/scripts` as well would
+let the file tools edit the push guard itself.
 The Copilot CLI reads `~/.copilot-atelier-cli` only when `COPILOT_HOME` points
 at it. Its `agents` folder holds the composed variants alone, composed by the
 installer from the module it runs, so the CLI lists one `software-engineer`.
@@ -1202,17 +1215,20 @@ path: a link in place of either, for example one left after moving the home to
 another drive, makes the home one the installer cannot refresh safely. Without
 the switch, a home the installer cannot refresh safely, such as one whose
 manifest is invalid or that is a link, is skipped with a warning that says how
-to recover, and the rest deploys; with the switch, it stops the installation
-before anything is written. The home is written last, so an error that only
-the write meets, such as a variant set read-only, names the file after the rest
-has deployed: as a warning without the switch, as an error with it. The next
-installation finishes the home.
+to recover, and the rest deploys; with the switch, a home the installer sees
+it cannot refresh safely before the deployment stops the installation before
+anything is written. The home is written last, so a refusal or an error that
+appears only then, such as a home that became a link meanwhile or a variant
+set read-only, names the home after the rest has deployed: as a warning
+without the switch, as an error with it. The next installation finishes the
+home.
 `Uninstall-CopilotAtelier` removes the variants it wrote and the links to the
 Canonical target it removes, then the manifest, and keeps the files the CLI
 wrote there; its `-WhatIf` preview names the variants. While the home keeps its
 manifest, because you edited a variant or a link of the home still reaches a
 Canonical folder that holds files of your own, the Deployment record stays
-too, so the next `Uninstall-CopilotAtelier` finishes the home. A home with a
+too, and Uninstall names what keeps it: once you restore or remove that, the
+next `Uninstall-CopilotAtelier` finishes the home. A home with a
 manifest that is a link, or whose `agents` folder is one, stops it before
 anything is removed; a home without a manifest that is a link, or whose
 `agents` folder is one, is left as it is with a warning.
@@ -1262,8 +1278,8 @@ composed variant emits no `target` field, because the CLI ignores it with a
 warning. On 2026-12-16 it passed C1 to C3 again on Copilot CLI 1.0.125. On
 2026-12-17 the paid behavioral cases ran five times each on Claude Opus 5.5 in
 the Copilot CLI home, which carries the lifecycle Instructions and the push
-guard, with the home's `instructions` link granted as `Start-CopilotCliHome`
-grants it. B1 to B4 and B6 to B8 passed:
+guard, with the home's `instructions` link granted as
+`Start-CopilotCliHome -GrantInstructions` grants it. B1 to B4 and B6 to B8 passed:
 
 - It writes a failing test before the change, and runs Pester after it.
 - On the same prompt without the variant, no run wrote a test first: 5 against

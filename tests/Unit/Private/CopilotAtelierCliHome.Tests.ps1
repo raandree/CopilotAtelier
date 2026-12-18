@@ -140,6 +140,10 @@ Describe 'The Copilot CLI home steps with a plan made before the home changed' -
             Staging        = @()
         }
         $plan.TargetPath | Should -Not -BeExactly $script:profile.TargetPath -Because 'the plan spells the target in other letters'
+        # The manifest names the target as the plan does, as it would have when the plan was made; only the links differ in letter case.
+        $manifest = Get-Content -LiteralPath $script:cliManifest -Raw | ConvertFrom-Json
+        $manifest.canonicalTarget = $plan.TargetPath
+        [System.IO.File]::WriteAllText($script:cliManifest, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
 
         $result = InModuleScope CopilotAtelier -Parameters @{ Plan = $plan; Comparer = $comparer } {
             param ($Plan, $Comparer)
@@ -148,6 +152,73 @@ Describe 'The Copilot CLI home steps with a plan made before the home changed' -
 
         $result.ManifestKept | Should -Be $IgnoreCase
         Test-Path -LiteralPath $script:cliManifest -PathType Leaf | Should -Be $IgnoreCase
+    }
+
+    It 'Should keep a folder that filled after the plan, where the plan created a link, and say so' {
+        $skillsLink = Join-Path $script:cliHome 'skills'
+        [System.IO.Directory]::Delete($skillsLink, $false)
+        New-Item -ItemType Directory -Path $skillsLink | Out-Null
+        $variant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $script:profile.ContentPath)
+        $plan = InModuleScope CopilotAtelier -Parameters @{ HomePath = $script:cliHome; TargetPath = $script:profile.TargetPath; Variant = $variant } {
+            param ($HomePath, $TargetPath, $Variant)
+            Get-CopilotAtelierCliHomePlan -Path $HomePath -TargetPath $TargetPath -Variant $Variant
+        }
+        @($plan.Link | Where-Object -Property Name -EQ -Value 'skills').Action | Should -Be 'Create' -Because 'an empty folder is planned to become the link'
+        Set-Content -LiteralPath (Join-Path $skillsLink 'mine.md') -Value 'a file of the user''s own'
+
+        $warning = InModuleScope CopilotAtelier -Parameters @{ Plan = $plan; LinkType = $script:linkType } {
+            param ($Plan, $LinkType)
+            $null = Set-CopilotAtelierCliHome -Plan $Plan -LinkItemType $LinkType -Confirm:$false -WarningVariable homeWarning -WarningAction SilentlyContinue
+            @($homeWarning | ForEach-Object -Process { $_.Message })
+        }
+
+        Test-Path -LiteralPath (Join-Path $skillsLink 'mine.md') -PathType Leaf | Should -BeTrue
+        (Get-Item -LiteralPath $skillsLink -Force).Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) | Should -BeFalse
+        $warning -join "`n" | Should -BeLike '*skills*changed while this installation ran*'
+    }
+
+    It 'Should create no agents folder through a home that became a link after the plan' {
+        $freshHome = Join-Path $TestDrive ('fresh-home-' + [guid]::NewGuid().ToString('N'))
+        $outside = New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -Force
+        $variant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $script:profile.ContentPath)
+        $plan = InModuleScope CopilotAtelier -Parameters @{ HomePath = $freshHome; TargetPath = $script:profile.TargetPath; Variant = $variant } {
+            param ($HomePath, $TargetPath, $Variant)
+            Get-CopilotAtelierCliHomePlan -Path $HomePath -TargetPath $TargetPath -Variant $Variant
+        }
+        New-Item -ItemType $script:linkType -Path $freshHome -Target $outside.FullName | Out-Null
+
+        {
+            InModuleScope CopilotAtelier -Parameters @{ Plan = $plan; LinkType = $script:linkType } {
+                param ($Plan, $LinkType)
+                Set-CopilotAtelierCliHome -Plan $Plan -LinkItemType $LinkType -Confirm:$false
+            }
+        } | Should -Throw -Because 'the apply refuses a home that became a link'
+
+        @(Get-ChildItem -LiteralPath $outside.FullName -Force) | Should -HaveCount 0 -Because 'nothing is created through the link'
+    }
+
+    It 'Should leave the home as it is when its manifest names another Canonical target by the time the removal starts' {
+        $plan = InModuleScope CopilotAtelier -Parameters @{ HomePath = $script:cliHome; TargetPath = $script:profile.TargetPath } {
+            param ($HomePath, $TargetPath)
+            Get-CopilotAtelierCliHomeRemovalPlan -Path $HomePath -TargetPath $TargetPath
+        }
+        $plan.Applies | Should -BeTrue
+        # An installation into another Canonical target, which holds another lock, rewrote the manifest meanwhile.
+        $secondTarget = Join-Path $script:profile.HomePath 'SecondTarget'
+        $manifest = Get-Content -LiteralPath $script:cliManifest -Raw | ConvertFrom-Json
+        $manifest.canonicalTarget = $secondTarget
+        [System.IO.File]::WriteAllText($script:cliManifest, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
+
+        $outcome = InModuleScope CopilotAtelier -Parameters @{ Plan = $plan } {
+            param ($Plan)
+            $result = Remove-CopilotAtelierCliHome -Plan $Plan -LinkComparer (Get-CopilotAtelierPathComparer -Path $Plan.TargetPath) -Confirm:$false -WarningVariable homeWarning -WarningAction SilentlyContinue
+            [pscustomobject] @{ Result = $result; Warning = @($homeWarning | ForEach-Object -Process { $_.Message }) }
+        }
+
+        (Get-Content -LiteralPath $script:cliManifest -Raw | ConvertFrom-Json).canonicalTarget | Should -Be $secondTarget
+        Test-Path -LiteralPath $script:cliVariant -PathType Leaf | Should -BeTrue
+        $outcome.Result.ManifestKept | Should -BeFalse -Because 'the manifest is no longer this removal''s, so the Deployment record may go'
+        $outcome.Warning -join "`n" | Should -BeLike '*serves another Canonical target*'
     }
 }
 

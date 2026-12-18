@@ -110,7 +110,7 @@ function Get-CopilotAtelierCliHomeRemovalPlan
             if ([System.IO.Directory]::Exists($destination))
             {
                 $preserved.Add($file.path)
-                Write-Warning -Message "Preserved '$destination' in the Copilot CLI home: it is a directory, not the variant this module wrote."
+                Write-Warning -Message "Preserved '$destination' in the Copilot CLI home: it is a directory, not the variant this module wrote. Remove it and uninstall again to finish the home."
                 continue
             }
 
@@ -124,7 +124,7 @@ function Get-CopilotAtelierCliHomeRemovalPlan
             if ($hash -cne $file.sha256 -and $hash -cne $file.pendingSha256)
             {
                 $preserved.Add($file.path)
-                Write-Warning -Message "Preserved modified Copilot CLI variant '$destination'."
+                Write-Warning -Message "Preserved modified Copilot CLI variant '$destination'. Restore or remove it and uninstall again to finish the home."
                 continue
             }
 

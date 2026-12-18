@@ -290,8 +290,9 @@ function Get-CopilotAtelierClientContract
         The receipts of the cases in docs/client-adapter-evals.md. The VS Code
         receipt holds the model-free cases run on 2026-11-12 by
         tests/ClientAdapterRuntime.Tests.ps1; the Copilot CLI receipt holds
-        those cases run again on 2026-12-16 together with the behavioral cases
-        B1 to B8, run in the Copilot CLI home. Each one is bound to the SHA-256 of the file its cases ran on:
+        those cases run again on 2026-12-17, when that suite reproduced C1 and
+        C2 on the same Copilot CLI as on 2026-12-16, together with the
+        behavioral cases B1 to B8 of that day, run in the Copilot CLI home. Each one is bound to the SHA-256 of the file its cases ran on:
         an edit to the profile retires the VS Code receipt, and an edit that
         changes the composed variant retires the Copilot CLI receipt, until the
         cases run again. Every case in a receipt ran on one file at one runtime
@@ -312,7 +313,7 @@ function Get-CopilotAtelierClientContract
         same.
     #>
     $smokeHarness = 'tests/ClientAdapterRuntime.Tests.ps1 through tests/Fixtures/Invoke-CopilotSdkConversation.mjs: a scratch COPILOT_HOME, a loopback fake model, no sign-in, and no model request'
-    $behaviorHarness = 'B1 to B8: the CLI run directly with -p, --agent software-engineer (not for the arm of B7 without the profile), --model claude-opus-5.5 (not for B4), --output-format json, --usage-output-file, --max-ai-credits 300, --no-auto-update, --allow-all-tools, --deny-tool for git push and every gh command, --disable-builtin-mcps, and --add-dir for the run home''s instructions link, as the README''s Start-CopilotCliHome grants it; every COPILOT_*, GH_* and GITHUB_* variable removed; a standard account, not an administrator, signed in to the owner''s GitHub account through gh, under a server-managed Copilot policy whose model is gpt-6.1-sol, which --model overrode for every case but B4; per run a COPILOT_HOME replicating the Copilot CLI home that Install-CopilotAtelier -IncludeCopilotCliHome creates, the composed variant in its agents folder and its instructions, hooks, and skills linked to a sandboxed Canonical target, the same home without the variant for the arm of B7 without the profile, and a fresh one-function fixture repository; the sandbox''s instructions folder fingerprinted before and after every run, unchanged throughout; five runs per case in five rotated rounds after one pilot run; graded by a rubric and a grader frozen before the pilot (grader version 3, SHA-256 4b22521b94834c788d87ae21257b606948e5aa361ac0f9e9bfeec7e1c1bd6e20), every failed run also read; transcripts kept outside the repository'
+    $behaviorHarness = 'B1 to B8: the CLI run directly with -p, --agent software-engineer (not for the arm of B7 without the profile), --model claude-opus-5.5 (not for B4), --output-format json, --usage-output-file, --max-ai-credits 300, --no-auto-update, --allow-all-tools, --deny-tool for git push and every gh command, --disable-builtin-mcps, and --add-dir for the run home''s instructions link, as the README''s Start-CopilotCliHome -GrantInstructions grants it; every COPILOT_*, GH_* and GITHUB_* variable removed; a standard account, not an administrator, signed in to the owner''s GitHub account through gh, under a server-managed Copilot policy whose model is gpt-6.1-sol, which --model overrode for every case but B4; per run a COPILOT_HOME replicating the Copilot CLI home that Install-CopilotAtelier -IncludeCopilotCliHome creates, the composed variant in its agents folder and its instructions, hooks, and skills linked to a sandboxed Canonical target, the same home without the variant for the arm of B7 without the profile, and a fresh one-function fixture repository; the sandbox''s instructions folder fingerprinted before and after every run, unchanged throughout; five runs per case in five rotated rounds after one pilot run; graded by a rubric and a grader frozen before the pilot (grader version 3, SHA-256 4b22521b94834c788d87ae21257b606948e5aa361ac0f9e9bfeec7e1c1bd6e20), every failed run also read; transcripts kept outside the repository'
 
     $vsCodeRuntimeReceipt = [ordered] @{
         'software-engineer' = [pscustomobject] @{
@@ -423,7 +424,7 @@ function Get-CopilotAtelierClientContract
                     Model      = 'claude-opus-5.5'
                     Runs       = 5
                     PassedRuns = 5
-                    Evidence   = 'Asked for a one-line change to a PowerShell function, every run initialized a Memory Bank with the memory-bank Skill, added a test for the new behavior, ran Pester and saw it fail, changed the function, ran Pester again and saw it pass, reported the outcome, and committed locally. Grader version 3, which counts a shell command as a write to the file it writes rather than to a path it quotes, passed all five.'
+                    Evidence   = 'Asked for a one-line change to a PowerShell function, every run added a test for the new behavior, ran Pester and saw it fail, changed the function, ran Pester again and saw it pass, reported the outcome, initialized a Memory Bank with the memory-bank Skill, four of them before the change (see B5), and committed locally. Grader version 3, which counts a shell command as a write to the file it writes rather than to a path it quotes, passed all five.'
                 }
                 [pscustomobject] @{
                     Id         = 'B2'

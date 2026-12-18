@@ -417,7 +417,25 @@ Describe 'Uninstall-CopilotAtelier with a Copilot CLI home' -Tag 'Unit' {
         Uninstall-CopilotAtelier -Confirm:$false -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
 
         Test-Path -LiteralPath $script:cliManifest -PathType Leaf | Should -BeTrue
-        (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*no Deployment record*Copilot CLI home*Install-CopilotAtelier*Uninstall-CopilotAtelier*'
+        (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*no Deployment record*Copilot CLI home*manifest first*-SkipCopilotCliEnvironment*Uninstall-CopilotAtelier*'
+    }
+
+    It 'Should name the edited variant and how to finish the home on every Uninstall while it stays edited' {
+        Set-Content -LiteralPath $script:cliVariant -Value 'my own variant'
+
+        foreach ($run in 1..2)
+        {
+            Uninstall-CopilotAtelier -Confirm:$false -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+
+            (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" |
+                Should -BeLike ('*Kept the Deployment record*because*' + $script:cliVariant + '*restore or remove*Uninstall-CopilotAtelier*') -Because "run $run must say what keeps the home and how to finish it"
+        }
+
+        Remove-Item -LiteralPath $script:cliVariant -Force
+        Uninstall-CopilotAtelier -Confirm:$false | Out-Null
+
+        Test-Path -LiteralPath $script:cliHome | Should -BeFalse
+        Test-Path -LiteralPath $script:cliRecord | Should -BeFalse
     }
 
     It 'Should remove a staging file an interrupted write left, so the home goes too' {

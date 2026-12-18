@@ -224,6 +224,8 @@ Describe 'General module control' -Tag 'QA' {
         $parsedPath = @(
             Join-Path -Path $script:projectPath -ChildPath 'Setup-CopilotSettings.ps1'
             Get-ChildItem -LiteralPath $script:sourcePath -Recurse -File -Include '*.ps1', '*.psm1' | ForEach-Object -Process { $_.FullName }
+            # hooks.json runs these with powershell on Windows.
+            Get-ChildItem -LiteralPath (Join-Path -Path $script:projectPath -ChildPath 'com.github.copilot/hooks/scripts') -File -Filter '*.ps1' | ForEach-Object -Process { $_.FullName }
         )
 
         $probe = @'

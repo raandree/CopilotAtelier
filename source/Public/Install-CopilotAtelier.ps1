@@ -105,13 +105,14 @@ function Install-CopilotAtelier
             it did not write. Without this switch, a home this module cannot
             refresh safely, or one that serves another Canonical target, is
             skipped with a warning that says how to recover, and the rest
-            deploys. With it, a home the plan shows this module cannot refresh
-            safely stops the installation before anything is written, and one
-            that serves another Canonical target is pointed at this one. The
-            home is written last: an error while it is written, such as a
-            variant set read-only, names the file and is a warning without this
-            switch and an error with it, after the rest has deployed, and the
-            next installation finishes the home. The home stays local, never in
+            deploys. With it, a home the plan made before the deployment shows
+            this module cannot refresh safely stops the installation before
+            anything is written, and one that serves another Canonical target is
+            pointed at this one. The home is written last: a refusal or an error
+            that appears only then, such as a home that became a link meanwhile
+            or a variant set read-only, names the home and is a warning without
+            this switch and an error with it, after the rest has deployed, and
+            the next installation finishes the home. The home stays local, never in
             OneDrive, because the CLI keeps its sign-in state and session logs
             there. COPILOT_HOME is never set: set it only for the command that
             starts the CLI, as the README's Start-CopilotCliHome function does,
@@ -626,33 +627,33 @@ function Install-CopilotAtelier
         }
 
         <#
-        The home comes last, so an error while it is written skips nothing else.
-        Its intent manifest lets the next installation finish a home this one
-        left halfway.
+        The home comes last, so a refusal or an error that appears only now
+        skips nothing else. Its intent manifest lets the next installation finish
+        a home this one left halfway.
     #>
         $copilotCliHome = $null
         if ($null -ne $copilotCliHomePlan)
         {
-            # Planned again, so the apply acts on the home as it is now, not as the preview saw it.
-            $copilotCliHomePlan = & $getCopilotCliHomePlan
-
-            if ($null -ne $copilotCliHomePlan)
+            try
             {
-                try
+                # Planned again, so the apply acts on the home as it is now, not as the preview saw it.
+                $copilotCliHomePlan = & $getCopilotCliHomePlan
+
+                if ($null -ne $copilotCliHomePlan)
                 {
                     $copilotCliHome = (Set-CopilotAtelierCliHome -Plan $copilotCliHomePlan -LinkItemType $path.LinkItemType).Path
                 }
-                catch
+            }
+            catch
+            {
+                $copilotCliHomeError = "The Copilot CLI home '$($path.CopilotCliHome)' was not refreshed completely: $($_.Exception.Message.TrimEnd('.')). Resolve that and install again; the home's manifest lets the next installation finish it."
+
+                if ($IncludeCopilotCliHome)
                 {
-                    $copilotCliHomeError = "The Copilot CLI home '$($path.CopilotCliHome)' was not refreshed completely: $($_.Exception.Message.TrimEnd('.')). Resolve that and install again; the home's manifest lets the next installation finish it."
-
-                    if ($IncludeCopilotCliHome)
-                    {
-                        throw $copilotCliHomeError
-                    }
-
-                    Write-Warning -Message $copilotCliHomeError
+                    throw $copilotCliHomeError
                 }
+
+                Write-Warning -Message $copilotCliHomeError
             }
         }
 

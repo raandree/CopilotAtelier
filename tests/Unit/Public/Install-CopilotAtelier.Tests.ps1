@@ -922,6 +922,89 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             (@($secondWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*hooks*no hook guards a push*'
         }
 
+        It 'Should carry a reported link into the manifest of a run that stops after its intent' {
+            $skillsLink = Join-Path -Path $script:driftCliHome -ChildPath 'skills'
+            [System.IO.Directory]::Delete($skillsLink, $false)
+            New-Item -ItemType $script:linkType -Path $skillsLink -Target (New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))) -Force).FullName | Out-Null
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningAction SilentlyContinue | Out-Null
+            $reported = (Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json).keptLinks.skills
+            $reported | Should -Not -BeNullOrEmpty
+
+            # A new variant makes the run record its intent first; a link it has to create then stops it.
+            Add-Content -LiteralPath (Join-Path -Path $script:driftContentPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md') -Value 'A line the next release adds.'
+            [System.IO.Directory]::Delete((Join-Path -Path $script:driftCliHome -ChildPath 'instructions'), $false)
+            # The filter runs in the module's scope, which sees the process environment but not TestDrive:.
+            Mock -CommandName Set-CustomizationLink -ModuleName $script:moduleName -ParameterFilter {
+                $LinkPath -like '*.copilot-atelier-cli*' -and $env:COPILOT_ATELIER_TEST_INTERRUPT -eq '1'
+            } -MockWith { throw 'interrupted after the intent manifest' }
+
+            $env:COPILOT_ATELIER_TEST_INTERRUPT = '1'
+            try
+            {
+                Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningAction SilentlyContinue | Out-Null
+            }
+            finally
+            {
+                Remove-Item -LiteralPath Env:COPILOT_ATELIER_TEST_INTERRUPT -ErrorAction SilentlyContinue
+            }
+
+            $manifest = Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json
+            @($manifest.files | Where-Object -Property pendingSha256) | Should -HaveCount 1 -Because 'the run stopped after its intent manifest'
+            $manifest.keptLinks.skills | Should -BeExactly $reported -Because 'the next run must not warn again about the link it already reported'
+        }
+
+        It 'Should keep a link named like a staging file, and what it points at' {
+            $outside = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N') + '.md')
+            Set-Content -LiteralPath $outside -Value 'a file outside the home'
+            $stageLink = Join-Path -Path $script:driftCliHome -ChildPath ('agents/.copilot-atelier-cli-{0}.tmp' -f [guid]::NewGuid().ToString('N'))
+            try
+            {
+                New-Item -ItemType SymbolicLink -Path $stageLink -Target $outside -ErrorAction Stop | Out-Null
+            }
+            catch
+            {
+                Set-ItResult -Skipped -Because "this account cannot create a symbolic link: $($_.Exception.Message)"
+                return
+            }
+
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+
+            (Get-Item -LiteralPath $stageLink -Force).Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) | Should -BeTrue -Because 'only a regular file this module staged is its own'
+            Get-Content -LiteralPath $outside -Raw | Should -Match 'outside the home'
+            (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -Not -BeLike '*not refreshed completely*'
+        }
+
+        It 'Should name the home when a refusal first appears in the plan made under the lock, with the switch, after the rest has deployed' {
+            $global:CopilotAtelierTestHomePlan = InModuleScope -ModuleName $script:moduleName { ${function:Get-CopilotAtelierCliHomePlan} }
+            $env:COPILOT_ATELIER_TEST_PLANS = '0'
+            # The mock body runs in the module's scope, so its state travels in the process environment and a global.
+            Mock -CommandName Get-CopilotAtelierCliHomePlan -ModuleName $script:moduleName -MockWith {
+                $env:COPILOT_ATELIER_TEST_PLANS = [string] ([int] $env:COPILOT_ATELIER_TEST_PLANS + 1)
+                if ($env:COPILOT_ATELIER_TEST_PLANS -eq '2')
+                {
+                    throw 'the home became a link'
+                }
+
+                & $global:CopilotAtelierTestHomePlan @PesterBoundParameters
+            }
+            $keybindingsPath = (InModuleScope -ModuleName $script:moduleName { Get-CopilotAtelierPath }).KeybindingsPath
+            Remove-Item -LiteralPath $keybindingsPath -Force
+
+            try
+            {
+                { Install-CopilotAtelier -ContentPath $script:driftContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment } |
+                    Should -Throw -ExpectedMessage ('*Copilot CLI home*' + $script:driftCliHome + '*not refreshed completely*the home became a link*')
+            }
+            finally
+            {
+                Remove-Variable -Name CopilotAtelierTestHomePlan -Scope Global -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath Env:COPILOT_ATELIER_TEST_PLANS -ErrorAction SilentlyContinue
+            }
+
+            Test-Path -LiteralPath (Join-Path -Path $script:driftTarget -ChildPath 'instructions/later.md') -PathType Leaf | Should -BeTrue
+            Test-Path -LiteralPath $keybindingsPath -PathType Leaf | Should -BeTrue -Because 'the home is written last, so its refusal skips nothing else'
+        }
+
         It 'Should own a variant that an interrupted run recorded as pending' {
             $manifest = Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json
             $written = (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash.ToLowerInvariant()

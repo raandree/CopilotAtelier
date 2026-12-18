@@ -39,19 +39,21 @@ function Uninstall-CopilotAtelier
             and skills links together with the other Discovery links. Its
             manifest goes last, once nothing it records is kept and no link of
             the home still reaches the Canonical target; while the manifest
-            stays, the Deployment record stays too, so a later uninstallation
-            can finish the home. A variant you edited, or a link in its place, is
-            kept and reported. The files the Copilot CLI wrote there itself, such
-            as its configuration, sign-in state, logs, and sessions, stay, and so
-            does the home while they are in it. A home that serves another
-            Canonical target is left as it is, and so, with a warning, is a home
-            without a manifest that is a link or has an agents folder that is
-            one. An invalid manifest, or a home that has a manifest but is a link
-            or has an agents folder that is one, stops the removal before
-            anything changes and says how to recover. When no Deployment record
-            is left but the home still serves the Canonical target, a warning
-            says how to remove both. The -WhatIf preview names the variants it
-            would remove.
+            stays, the Deployment record stays too, and a warning names what
+            keeps the manifest: once that is restored or removed, the next
+            uninstallation finishes the home. A variant you edited, or a link in
+            its place, is kept and reported. The files the Copilot CLI wrote
+            there itself, such as its configuration, sign-in state, logs, and
+            sessions, stay, and so does the home while they are in it. A home
+            that serves another Canonical target is left as it is, also when an
+            installation into that target rewrote the manifest during this
+            removal, and so, with a warning, is a home without a manifest that
+            is a link or has an agents folder that is one. An invalid manifest,
+            or a home that has a manifest but is a link or has an agents folder
+            that is one, stops the removal before anything changes and says how
+            to recover. When no Deployment record is left but the home still
+            serves the Canonical target, a warning says how to remove the home.
+            The -WhatIf preview names the variants it would remove.
 
         .PARAMETER TargetPath
             Explicit Canonical target. Defaults to the normal profile resolver,
@@ -119,7 +121,7 @@ function Uninstall-CopilotAtelier
 
             if ($null -ne $homeManifest -and $targetComparer.Equals($homeManifest.canonicalTarget, $path.TargetPath.TrimEnd([char[]] '\/')))
             {
-                Write-Warning -Message "Found no Deployment record in '$($path.TargetPath)', but the Copilot CLI home '$($path.CopilotCliHome)' still serves it, so the home was left as it is. Run Install-CopilotAtelier and then Uninstall-CopilotAtelier to remove both."
+                Write-Warning -Message "Found no Deployment record in '$($path.TargetPath)', but the Copilot CLI home '$($path.CopilotCliHome)' still serves it, so the home was left as it is. To remove the home, delete its manifest first and then its instructions, hooks, and skills links without recursion, as Migration and rollback in the README describes; or run Install-CopilotAtelier -TargetPath '$($path.TargetPath)' -SkipCopilotCliEnvironment and then Uninstall-CopilotAtelier -TargetPath '$($path.TargetPath)', which leave the VS Code settings and keybindings that installation merges."
             }
         }
         return [pscustomobject]@{ TargetPath = $path.TargetPath; RemovedFiles = @(); PreservedFiles = @(); PlannedFiles = @() }
@@ -272,7 +274,9 @@ function Uninstall-CopilotAtelier
             # A home that keeps its manifest is reached again only through the record.
             if ($null -ne $copilotCliHomeResult -and $copilotCliHomeResult.ManifestKept)
             {
-                Write-Warning -Message "Kept the Deployment record in '$($path.TargetPath)': the Copilot CLI home '$($path.CopilotCliHome)' keeps its manifest, so a later Uninstall-CopilotAtelier can finish it."
+                $keptBy = @($copilotCliHomeResult.KeptBy)
+                $reason = if ($keptBy.Count -gt 0) { ': ' + ($keptBy -join '; ') } else { '' }
+                Write-Warning -Message "Kept the Deployment record in '$($path.TargetPath)', because the Copilot CLI home '$($path.CopilotCliHome)' keeps its manifest$reason. Once you restore or remove what keeps it, the next Uninstall-CopilotAtelier finishes the home."
             }
             elseif ($preserved.Count -eq 0)
             {
