@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-17
+last-verified: 2026-12-18
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -19,11 +19,11 @@ pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 
 
 ## Recent milestones
 
-- **2026-12-16 to 2026-12-17**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's
-  ruling), on `ai/cli-home-lifecycle`: `Install-CopilotAtelier -IncludeCopilotCliHome`, test-first, two independent reviews (the second found that the
-  module no longer parsed in Windows PowerShell 5.1, fixed in `2dadf4e` with a QA case that imports it there); gate 6,490 passed, CI green on three systems.
-  The `-p` push check passed under the owner's Grant marker. Two paid sweeps from the owner's standard account: grader v2 (10.38 USD), then grader v3 with
-  the home's `instructions` link granted as the README launcher does (12.21 USD): B1 to B4 and B6 to B8 passed, B7 5 against 0, B5 4/5; receipt `946f099`.
+- **2026-12-16 to 2026-12-18**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's
+  ruling), on `ai/cli-home-lifecycle`: `Install-CopilotAtelier -IncludeCopilotCliHome`, test-first, three independent reviews, each fixed (the second found
+  that the module no longer parsed in Windows PowerShell 5.1, now gated by a QA case; the third made the launcher's write grant opt-in); gate on `871fc2d`
+  6,498 passed, CI green on three systems. Two paid sweeps from the owner's standard account: grader v2 (10.38 USD), then grader v3 with the home's
+  `instructions` link granted (12.21 USD): B1 to B4 and B6 to B8 passed, B7 5 against 0, B5 4/5; receipt `946f099`.
 - **2026-12-15**: Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant (`software-engineer`, owner's yes, no cap, owner's
   rulings on model, plan, account, and home), merged as #72 (`33bbed6`) on 2026-12-16. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
   pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5
