@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-18
+last-verified: 2026-12-27
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -19,6 +19,8 @@ pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 
 
 ## Recent milestones
 
+- **2026-12-27**: PR #73 (brief 20) opened by the owner; CI's audit of `tools/plan-review` failed on two high advisories that began to match after 2026-12-17,
+  on `main` too: `parse5` (jsdom 26.1.0 to 28.1.0) and `es-toolkit` (1.54.0). Neither reachable; `npm test` 256 of 256 on Node 22.12, 25.6, and 26.15, Edge 46 of 46.
 - **2026-12-16 to 2026-12-18**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's
   ruling), on `ai/cli-home-lifecycle`: `Install-CopilotAtelier -IncludeCopilotCliHome`, test-first, three independent reviews, each fixed (the second found
   that the module no longer parsed in Windows PowerShell 5.1, now gated by a QA case; the third made the launcher's write grant opt-in); gate on `871fc2d`

@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-18
+last-verified: 2026-12-27
 owner: software-engineer
 source: current task evidence
 ---
@@ -14,7 +14,8 @@ three systems). Layout A (owner): `Install-CopilotAtelier -IncludeCopilotCliHome
 Canonical target and `keptLinks`; links for `instructions`, `hooks`, `skills`). Three independent reviews, all fixed: the last (`91ffc48`) made the README
 launcher's `--add-dir` grant opt-in (`Start-CopilotCliHome -GrantInstructions`, owner): a granted `-p` run may plant an always-on Instruction nothing reports.
 Second paid sweep (grader v3, 12.21 USD): B1 to B4 and B6 to B8 passed, B5 4/5, so the CLI client stays `StructurallyChecked`; the SessionStart sentence is
-aligned (`871fc2d`), unmeasured. Gate on `871fc2d` 6,498 passed. Next: the owner pushes and opens the pull request; B5 sweep and detection are backlog.
+aligned (`871fc2d`), unmeasured. Gate on `871fc2d` 6,498 passed. PR #73 is open (owner, 2026-12-27); its `Plan Review Package` audit failed on two new
+advisories unrelated to the branch, fixed there in a commit of its own (jsdom 28.1.0, es-toolkit 1.54.0). Next: push it, CI green, squash-merge; then brief 09.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
