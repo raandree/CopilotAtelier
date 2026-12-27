@@ -90,6 +90,36 @@ function Install-CopilotAtelier
             more than once in VS Code. Create-only, because an existing path
             belongs to that other tool.
 
+        .PARAMETER IncludeCopilotCliHome
+            Additionally creates the Copilot CLI home ~/.copilot-atelier-cli, a
+            folder the Copilot CLI reads only when COPILOT_HOME points at it. Its
+            agents folder holds the composed Copilot CLI variants alone, so the
+            CLI lists one software-engineer, and its instructions, hooks, and
+            skills folders link to the Canonical target, so the CLI there loads
+            the lifecycle Instructions and runs the push guard. ~/.copilot, which
+            VS Code also reads, is not touched. The home and its agents folder
+            must be plain folders, not links. Each variant is recorded with its
+            SHA-256; once the home exists, every later installation refreshes it
+            without this switch, keeps a variant edited in place or replaced by
+            a link, keeps a link put in the home by hand, and never adopts a file
+            it did not write. Without this switch, a home this module cannot
+            refresh safely, or one that serves another Canonical target, is
+            skipped with a warning that says how to recover, and the rest
+            deploys. With it, a home the plan made before the deployment shows
+            this module cannot refresh safely stops the installation before
+            anything is written, and one that serves another Canonical target is
+            pointed at this one. The home is written last: a refusal or an error
+            that appears only then, such as a home that became a link meanwhile
+            or a variant set read-only, names the home and is a warning without
+            this switch and an error with it, after the rest has deployed, and
+            the next installation finishes the home. The home stays local, never in
+            OneDrive, because the CLI keeps its sign-in state and session logs
+            there. COPILOT_HOME is never set: set it only for the command that
+            starts the CLI, as the README's Start-CopilotCliHome function does,
+            because a shell that keeps it hands it to every program started from
+            there. Uninstall-CopilotAtelier removes what this creates and leaves
+            the CLI's own files.
+
         .PARAMETER Force
             Replaces a discovery folder that already holds real content, after
             merging that content into the canonical target. Without it such a
@@ -118,6 +148,13 @@ function Install-CopilotAtelier
             Install-CopilotAtelier -IncludeClaudeCodeLinks
 
             Also exposes the Skills directory to Claude Code.
+
+        .EXAMPLE
+            Install-CopilotAtelier -IncludeCopilotCliHome
+
+            Also creates the Copilot CLI home with the composed variants. Then
+            start the CLI with COPILOT_HOME pointing at the home for that one
+            command, as the README's Start-CopilotCliHome function does.
 
         .EXAMPLE
             Install-CopilotAtelier -Repair -WhatIf
@@ -169,6 +206,10 @@ function Install-CopilotAtelier
         [Parameter()]
         [System.Management.Automation.SwitchParameter]
         $IncludeClaudeCodeLinks,
+
+        [Parameter()]
+        [System.Management.Automation.SwitchParameter]
+        $IncludeCopilotCliHome,
 
         [Parameter()]
         [System.Management.Automation.SwitchParameter]
@@ -236,6 +277,52 @@ function Install-CopilotAtelier
 
     $skillSelection = Resolve-CopilotAtelierDeploymentSelection -ContentPath $ContentPath -TargetPath $path.TargetPath -Request $selectionRequest
 
+    <#
+        An existing Copilot CLI home is refreshed without the switch, so an
+        update never leaves a stale variant there. The variants are composed
+        and the whole home is planned before anything is written: with the
+        switch, a home this module cannot refresh safely stops the installation
+        intact; without it, the home is skipped with the reason and the
+        deployment goes ahead, so a damaged home never blocks an update. An
+        error that only the write meets is handled where the home is written,
+        last.
+    #>
+    $copilotCliHomeManifestPath = Join-Path -Path $path.CopilotCliHome -ChildPath '.copilot-atelier-cli-home.json'
+    $copilotCliVariant = @()
+    $copilotCliHomePlan = $null
+    $getCopilotCliHomePlan = {
+        try
+        {
+            $plan = Get-CopilotAtelierCliHomePlan -Path $path.CopilotCliHome -TargetPath $path.TargetPath -Variant $copilotCliVariant -Retarget:$IncludeCopilotCliHome
+        }
+        catch
+        {
+            if ($IncludeCopilotCliHome)
+            {
+                throw
+            }
+
+            Write-Warning -Message "Skipped the Copilot CLI home '$($path.CopilotCliHome)': $($_.Exception.Message)"
+
+            return
+        }
+
+        if ($plan.Action -eq 'Skip')
+        {
+            Write-Warning -Message "Skipped the Copilot CLI home '$($path.CopilotCliHome)': $($plan.Reason)"
+
+            return
+        }
+
+        $plan
+    }
+
+    if ($IncludeCopilotCliHome -or (Test-Path -LiteralPath $copilotCliHomeManifestPath))
+    {
+        $copilotCliVariant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $ContentPath)
+        $copilotCliHomePlan = & $getCopilotCliHomePlan
+    }
+
     $deploymentPlan = Get-CopilotAtelierDeploymentPlan -ContentPath $ContentPath -TargetPath $path.TargetPath -Directory $customizationDirectory -Selection $skillSelection.PlanFilter -Repair:$Repair
     if ($deploymentPlan.UnownedFiles.Count -gt 0)
     {
@@ -253,6 +340,7 @@ function Install-CopilotAtelier
             Deployed = $presentDirectory
             InstallationProfile = $skillSelection.Profile
             SelectedSkills = @($skillSelection.Skill)
+            CopilotCliHome = if ($null -ne $copilotCliHomePlan) { $path.CopilotCliHome } else { $null }
         }
     }
     $deploymentLock = Enter-CopilotAtelierDeploymentLock -TargetPath $path.TargetPath
@@ -538,6 +626,37 @@ function Install-CopilotAtelier
             Write-Information -MessageData "Skipped keybindings merge: $keybindingSourcePath not found."
         }
 
+        <#
+        The home comes last, so a refusal or an error that appears only now
+        skips nothing else. Its intent manifest lets the next installation finish
+        a home this one left halfway.
+    #>
+        $copilotCliHome = $null
+        if ($null -ne $copilotCliHomePlan)
+        {
+            try
+            {
+                # Planned again, so the apply acts on the home as it is now, not as the preview saw it.
+                $copilotCliHomePlan = & $getCopilotCliHomePlan
+
+                if ($null -ne $copilotCliHomePlan)
+                {
+                    $copilotCliHome = (Set-CopilotAtelierCliHome -Plan $copilotCliHomePlan -LinkItemType $path.LinkItemType).Path
+                }
+            }
+            catch
+            {
+                $copilotCliHomeError = "The Copilot CLI home '$($path.CopilotCliHome)' was not refreshed completely: $($_.Exception.Message.TrimEnd('.')). Resolve that and install again; the home's manifest lets the next installation finish it."
+
+                if ($IncludeCopilotCliHome)
+                {
+                    throw $copilotCliHomeError
+                }
+
+                Write-Warning -Message $copilotCliHomeError
+            }
+        }
+
         Write-Information -MessageData ''
         Write-Information -MessageData "Settings updated at: $($path.SettingsPath)"
         Write-Information -MessageData 'Restart VS Code to apply changes.'
@@ -551,6 +670,7 @@ function Install-CopilotAtelier
             Deployed        = $presentDirectory
             InstallationProfile = $skillSelection.Profile
             SelectedSkills  = @($skillSelection.Skill)
+            CopilotCliHome  = $copilotCliHome
         }
     }
     finally

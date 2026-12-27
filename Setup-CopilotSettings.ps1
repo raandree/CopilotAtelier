@@ -46,6 +46,13 @@
         locations, so enabling this registers every Skill more than once in
         VS Code. Create-only, because an existing path belongs to that tool.
 
+    .PARAMETER IncludeCopilotCliHome
+        Additionally creates the Copilot CLI home ~/.copilot-atelier-cli, whose
+        agents folder holds the composed Copilot CLI variants and whose
+        instructions, hooks, and skills link to the canonical target. Start the
+        CLI with COPILOT_HOME pointing at it. Passed through to
+        Install-CopilotAtelier.
+
     .PARAMETER Force
         Replaces a discovery folder that already holds real content, after
         merging that content into the canonical target. Without it such a folder
@@ -93,6 +100,9 @@ param
 
     [Parameter()]
     [switch]$IncludeClaudeCodeLinks,
+
+    [Parameter()]
+    [switch]$IncludeCopilotCliHome,
 
     [Parameter()]
     [switch]$Force

@@ -193,6 +193,12 @@ Describe 'Update-CopilotAtelier' -Tag 'Unit' {
             Should -Invoke Update-Module -ModuleName CopilotAtelier -Times 0 -Exactly
         }
 
+        It 'Should forward the Copilot CLI home switch to installation' {
+            $selected = Join-Path $script:selectionProfile.HomePath 'selected'
+            Update-CopilotAtelier -TargetPath $selected -Force -IncludeCopilotCliHome | Out-Null
+            Should -Invoke Install-CopilotAtelier -ModuleName CopilotAtelier -Times 1 -Exactly -ParameterFilter { $TargetPath -eq $selected -and $IncludeCopilotCliHome }
+        }
+
         It 'Should reject repair combined with skipped deployment' {
             { Update-CopilotAtelier -Repair -SkipDeployment } | Should -Throw -ExpectedMessage '*Repair*SkipDeployment*'
             Should -Invoke Find-Module -ModuleName CopilotAtelier -Times 0 -Exactly

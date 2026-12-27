@@ -173,7 +173,7 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
             never license a behavioral claim. A B case is verified only when the
             receipt bound to the variant's exact bytes records it as a Behavior
             case whose runs carry it: at least five, every one passed, or for
-            the paired B7 at least two more passed than without the profile. A
+            the paired B7 at least four more passed than without the profile. A
             behavioral case the receipt records as failed is never claimed, and
             a runtime claim stays bound to the variant's exact bytes.
         #>
@@ -198,7 +198,7 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
             if ($case[0].PSObject.Properties.Name -contains 'BaselinePassedRuns')
             {
                 ($case[0].PassedRuns - $case[0].BaselinePassedRuns) |
-                    Should -BeGreaterOrEqual 2 -Because "$id improves on the arm without the profile by at least two runs"
+                    Should -BeGreaterOrEqual 4 -Because "$id improves on the arm without the profile by at least four runs"
             }
             else
             {
@@ -513,8 +513,10 @@ Describe 'Client adapter documentation' -Tag 'Unit' {
         $script:readme | Should -Match 'Get-CopilotAtelierClientAdapter'
     }
 
-    It 'Should state that the composed variants are not deployed' {
-        $script:readme | Should -Match '(?i)not deployed'
+    It 'Should state that the composed variants reach only the opt-in Copilot CLI home' {
+        $script:readme | Should -Match '(?i)not part of the Canonical target and not published through the plugin channel'
+        $script:readme | Should -Match 'Install-CopilotAtelier -IncludeCopilotCliHome'
+        $script:readme | Should -Match '(?i)`~/\.copilot` is not touched'
     }
 
     It 'Should keep the existing cross-client capability warning intact' {

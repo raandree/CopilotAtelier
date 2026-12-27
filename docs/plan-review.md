@@ -270,6 +270,38 @@ major version, so `package.json` now declares `mermaid` `^12.4.1` and Node.js
 On the final lockfile `npm test` passed 256 of 256 and the browser suite 46 of
 46.
 
+### Re-check of 2026-12-27
+
+CI's audit failed on a pull request that did not touch this package: after the
+last green run, on 2026-12-17, two advisories had started to match the
+lockfile.
+
+| Dependency | Path | Advisories found | Outcome |
+|---|---|---|---|
+| `parse5` 7.3.0 | through `jsdom` 26.1.0 | 1 high ([GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)) | 8.1.1, through `jsdom` 28.1.0 |
+| `es-toolkit` 1.52.0 | through `mermaid` | 1 high ([GHSA-mc5p-3gj7-h877](https://github.com/advisories/GHSA-mc5p-3gj7-h877)) | 1.54.0 |
+
+`npm audit` and `npm audit --omit=dev` report no advisory again. The
+`es-toolkit` update stays inside Mermaid's range. No `jsdom` 26 release takes
+`parse5` 8, so `package.json` now declares `jsdom` `^28.1.0`, the newest major
+version that still supports Node.js 22.12: `jsdom` 29 needs 22.13, and 30 and
+later need 22.22.2, 24.15, or 26. `npm audit fix --force` picks one of those,
+so do not use it here.
+
+- **Neither advisory was reachable.** `parse5` threw on two consecutive low
+  surrogates. The launcher decodes a document as strict UTF-8, which cannot
+  hold a surrogate, and markdown-it replaces the numeric entity of one. Handed
+  to the renderer directly, such text made DOMPurify return an empty section,
+  not a crash. The `es-toolkit` advisory is about `template`: Mermaid imports
+  only `clone`, `isEmpty`, `memoize`, and `merge`, and the served
+  `mermaid.min.js` holds no copy of it.
+- **The sanitized output did not change.** The 262 tracked Markdown files and
+  21 hostile inputs rendered byte for byte the same with `jsdom` 26.1.0 and
+  28.1.0.
+
+`npm test` passed 256 of 256 on Node.js 22.12.0, 25.6.0, and 26.15.0, and the
+browser suite 46 of 46.
+
 ## Unsupported
 
 - Headings the section splitter cannot anchor: a heading inside a blockquote or

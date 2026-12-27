@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-15
+last-verified: 2026-12-27
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -14,30 +14,30 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0015`, which CI published from #71 (`1a675c9`, run 49576625260) on 2026-12-15, after #70
-(`5a529f4`, run 49576576713) published `6.2.0-preview0014`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 49729239271) on 2026-12-16, after #71
+(`1a675c9`, run 49576625260) published `6.2.0-preview0015`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
+- **2026-12-27**: PR #73 (brief 20) opened by the owner; CI's audit of `tools/plan-review` failed on two high advisories that began to match after 2026-12-17,
+  on `main` too: `parse5` (jsdom 26.1.0 to 28.1.0) and `es-toolkit` (1.54.0). Neither reachable; `npm test` 256 of 256 on Node 22.12, 25.6, and 26.15, Edge 46 of 46.
+- **2026-12-16 to 2026-12-18**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's
+  ruling), on `ai/cli-home-lifecycle`: `Install-CopilotAtelier -IncludeCopilotCliHome`, test-first, three independent reviews, each fixed (the second found
+  that the module no longer parsed in Windows PowerShell 5.1, now gated by a QA case; the third made the launcher's write grant opt-in); gate on `871fc2d`
+  6,498 passed, CI green on three systems. Two paid sweeps from the owner's standard account: grader v2 (10.38 USD), then grader v3 with the home's
+  `instructions` link granted (12.21 USD): B1 to B4 and B6 to B8 passed, B7 5 against 0, B5 4/5; receipt `946f099`.
 - **2026-12-15**: Brief 07, the paid behavioral cases B1 to B8 of the Copilot CLI variant (`software-engineer`, owner's yes, no cap, owner's
-  rulings on model, plan, account, and home), on `ai/adapter-behavior-evals`, not pushed. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
+  rulings on model, plan, account, and home), merged as #72 (`33bbed6`) on 2026-12-16. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
   pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5
   (wording), B4 0/5 (`gpt-6.1-sol`, the account's server-managed model, edits through `apply_patch`), B5 0/5 (no lifecycle without the Instructions). New `Behavior` receipt kind.
 - **2026-12-13 to 2026-12-15**: Brief 08, the paid evals of `reviewed-learning-inbox` and `changed-file-validation` (16.99 USD), its
   concerns addressed after an independent review (Fail; R08-01 to R08-15) with grader version 2 (user outcomes 15/15 against 10/15 and
   30/30 against 27/30), the harness versioned in `tools/skill-evals`, and the six PS 5.1 failures (KB5143580) fixed test-only; merged
   as #70 (`5a529f4`) and #71 (`1a675c9`), each green on three systems.
-- **2026-12-13**: Branch cleanup on the owner's rulings: the agent opened #67 and #68 under a Remote grant and squash-merged each only after its CI
-  passed on three systems, each squash tree checked; `ai/brief-19-records` deleted here and on GitHub; the never-pushed research of 2026-11-11 moved
-  unchanged onto `ai/obsolescence-research`, without its stale `activeContext.md` and `progress.md` edits; the SDK worktree and merged branches removed.
 - **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), merged as #67 (`5f9f62d`): `npm audit` found 3 high, 2 low; the
   lockfile fixed the high ones and Mermaid 12.4.1 (owner's yes; Node floor 22.12) the low KaTeX one, so none remains. A diagram's `%%{init}%%` or frontmatter
   could turn on HTML labels, which the page then stripped: Mermaid's `secure` list now holds `htmlLabels`. New CI job `Plan Review Package` (owner's yes).
   `npm test` 256 of 256 (Node 22.12, 25.6, 26.15), Edge 46 of 46; gate 6,154 passed, 0 failed, 91.61 %. The SDK 2.0 port merged as #68 (`45f3f85`).
-- **2026-11-16**: Brief 19, the publish step (`software-engineer`, three chats, every remote step the owner's): #59 to #65 merged as `10fd024`,
-  `a71f63f`, `f3f41ec`, `deca98d`, `ce189c5`, `5edc716` and `bd28133`, each squash tree equal to its rebased tip and each CI green on three
-  systems. #62's first CI failed one relay row off Windows (a fixture gap); a test-only fix, on the owner's ruling, rode in its squash; an
-  early read of the stack's top (`ai/stack-preview`) showed 14, 15 and 18 green first. `~/.copilot` redeployed from `bd28133`, 277 files equal.
 
 ## Stable capabilities
 

@@ -388,7 +388,7 @@ if ($memoryBankExists) {
     'before the first tool call.'
 } else {
     $memoryBankState = "No Memory Bank exists under $workingDirectory. This probe is authoritative. " +
-    'Create one only before a durable repository write, using the memory-bank Skill.'
+    'For durable work, create one with the memory-bank Skill before your first edit.'
 }
 
 $startedUtc = (Get-Date).ToUniversalTime()

@@ -1124,20 +1124,119 @@ The rollout is deliberately one profile wide. Only `software-engineer` is
 adapted; asking for any other profile is an error until that profile has its
 own passing compatibility test.
 
-**Installation channels.** The composed variants are a build artifact written
-to `output/clientAdapters/<client>/` by the `Build_Client_Adapter_Variants`
-build task. They are **not deployed**: they are not part of the module payload,
-not copied into the built module, not written to the canonical target, and not
-published through the plugin channel, because `output/` is not tracked. Placing
-a second profile for one agent in `~/.copilot/agents` - which VS Code and the
-Copilot CLI both read - would create a duplicate discovery entry rather than
-fix a compatibility gap. Use the artifact to review the mapping, or copy one
-variant into a `COPILOT_HOME` that only the Copilot CLI reads: the variant
+**Installation channels.** The `Build_Client_Adapter_Variants` build task writes
+the composed variants to `output/clientAdapters/<client>/` for review. They are
+not part of the Canonical target and not published through the plugin channel,
+because `output/` is not tracked. Placing a second profile for one agent in
+`~/.copilot/agents`, which VS Code and the Copilot CLI both read, would create a
+duplicate discovery entry rather than fix a compatibility gap: the variant
 carries no `target` field, so nothing in it keeps VS Code from loading it as a
-second profile. Such a home holds the variant alone, so the CLI loads none of
-this repository's Instructions, hooks, or Skills there. The lifecycle does not
-run, which is why case B5 failed, and no hook guards a push. The CLI still asks
-before a shell command unless its tools are pre-approved, and
+second profile. To run the Copilot CLI variant, install the Copilot CLI home and
+point `COPILOT_HOME` at it for the one command that starts the CLI:
+
+```powershell
+Install-CopilotAtelier -IncludeCopilotCliHome
+
+function Start-CopilotCliHome
+{
+    param
+    (
+        # Lets a copilot -p run read the scoped Instructions, and write their shared folder: read the paragraph below first.
+        [switch] $GrantInstructions
+    )
+
+    $previous = $env:COPILOT_HOME
+    $env:COPILOT_HOME = Join-Path -Path $HOME -ChildPath '.copilot-atelier-cli'
+    $grant = @(if ($GrantInstructions) { '--add-dir', (Join-Path -Path $env:COPILOT_HOME -ChildPath 'instructions') })
+    try { copilot --agent software-engineer @grant @args }
+    finally { $env:COPILOT_HOME = $previous }
+}
+
+Start-CopilotCliHome
+```
+
+The function restores the variable when the CLI exits. Set in the shell
+itself, it would stay set, and a `code` started from that shell would inherit
+it; whether VS Code's agent host then reads the Copilot CLI home is untested.
+By default it grants the CLI nothing beyond the working directory. In an
+interactive session the CLI asks before it reads a scoped Instruction outside
+the working directory; a `copilot -p` run has nobody to ask, so its path check
+refuses those reads. `-GrantInstructions` passes `--add-dir` for the home's
+`instructions` link, which the CLI resolves to the Canonical target's
+`instructions` folder, so a `-p` run can read them. The grant is not
+read-only: the CLI's file tools may then change a deployed Instruction, which
+stops every later `Install-CopilotAtelier` until you restore it or pass
+`-Repair`, and they may create a new one there. A created Instruction whose
+`applyTo` is `**` loads in VS Code through `~/.copilot/instructions` and in
+every later session in the home, and no installation, update, or
+uninstallation reports or removes it. A prompt injection that reaches one
+granted run, through a fetched page, a repository file, or tool output, can so
+leave a standing Instruction for both clients: grant it only to runs whose
+input you trust. The session-clock reader stays outside the grant, so a `-p`
+run reports no elapsed time; granting `~/.copilot/hooks/scripts` as well would
+let the file tools edit the push guard itself.
+The Copilot CLI reads `~/.copilot-atelier-cli` only when `COPILOT_HOME` points
+at it. Its `agents` folder holds the composed variants alone, composed by the
+installer from the module it runs, so the CLI lists one `software-engineer`.
+Its `instructions`, `hooks`, and `skills` folders link to the Canonical target,
+the folders `~/.copilot` links to, so the CLI there sends the model the
+Pre-flight and Post-flight Instructions and the SessionStart context (case C6
+of [docs/client-adapter-evals.md](docs/client-adapter-evals.md)), and the push
+guard denies a push. In a `copilot -p` run with `--allow-all-tools` and no
+`--deny-tool`, it denied the CLI's own shell tool a scripted `git push`, which
+reached a local bare remote from a home that holds the variant alone; in case
+C5 it denied one made through the Copilot SDK. An interactive session is not
+tested. The guard blocks remote-mutating `git` and
+`gh` commands only, and the home is not contained: `Install-CopilotAtelier`
+pre-approves the CLI's tools by setting `COPILOT_ALLOW_ALL` to `1`, network
+egress is open, and the CLI's own path check and sandbox are as limited there
+as in a home that holds a variant alone, described below. In the first request
+of a session the CLI sent only the
+Instructions whose `applyTo` is `**`, and it warned that 27 of the 55 Skills it
+found "exceeded the 30,000-character skill prompt budget and were partially or
+completely redacted", naming `SKILL_CHAR_BUDGET` as the setting that adjusts
+the budget. Whether the Skill index Instruction, which names every Skill, makes
+up for that is untested. `~/.copilot` is not touched, and the installer never
+sets `COPILOT_HOME`: setting it moves the CLI's sign-in state, settings, and
+sessions too, which is also why the home stays local, outside OneDrive.
+
+Each variant is recorded with its SHA-256 in `.copilot-atelier-cli-home.json`,
+together with the Canonical target the home serves. Once the home exists, every
+later `Install-CopilotAtelier` or `Update-CopilotAtelier` refreshes it without
+the switch, keeps a variant you edited, a link you put in a variant's place,
+and a link you put in the home yourself, and never adopts a file it did not
+write there. It warns about an `instructions` or `skills` link of your own once
+and then reports it as information while the link stays the same; it warns
+about a `hooks` link of your own every time, because no hook guards a push
+there. An installation into another Canonical target leaves the home
+alone unless it is given `-IncludeCopilotCliHome`, which points the home at
+that target. The home and its `agents` folder must be plain folders at that
+path: a link in place of either, for example one left after moving the home to
+another drive, makes the home one the installer cannot refresh safely. Without
+the switch, a home the installer cannot refresh safely, such as one whose
+manifest is invalid or that is a link, is skipped with a warning that says how
+to recover, and the rest deploys; with the switch, a home the installer sees
+it cannot refresh safely before the deployment stops the installation before
+anything is written. The home is written last, so a refusal or an error that
+appears only then, such as a home that became a link meanwhile or a variant
+set read-only, names the home after the rest has deployed: as a warning
+without the switch, as an error with it. The next installation finishes the
+home.
+`Uninstall-CopilotAtelier` removes the variants it wrote and the links to the
+Canonical target it removes, then the manifest, and keeps the files the CLI
+wrote there; its `-WhatIf` preview names the variants. While the home keeps its
+manifest, because you edited a variant or a link of the home still reaches a
+Canonical folder that holds files of your own, the Deployment record stays
+too, and Uninstall names what keeps it: once you restore or remove that, the
+next `Uninstall-CopilotAtelier` finishes the home. A home with a
+manifest that is a link, or whose `agents` folder is one, stops it before
+anything is removed; a home without a manifest that is a link, or whose
+`agents` folder is one, is left as it is with a warning.
+
+A `COPILOT_HOME` that holds a variant alone, as copying one by hand makes it,
+loads none of this repository's Instructions, hooks, or Skills. The lifecycle
+does not run there, which is why case B5 failed on 2026-12-15, and no hook guards a push. The
+CLI still asks before a shell command unless its tools are pre-approved, and
 `Install-CopilotAtelier` pre-approves them by setting `COPILOT_ALLOW_ALL` to `1`
 unless you pass `-SkipCopilotCliEnvironment`; then only the agent's own
 instruction not to push remains. The CLI's own path check refuses a shell
@@ -1176,22 +1275,26 @@ profile failed C1 and C2 on 2026-11-12 on runtime 1.0.108-0, which VS Code
 `argument-hint`, `agents`, and `handoffs`, fields local VS Code chat needs, and
 so it offers delegation without the profile's `agents:` allow-list. The
 composed variant emits no `target` field, because the CLI ignores it with a
-warning. On 2026-12-15 it passed C1 to C3 on Copilot CLI 1.0.125, along with
-the paid behavioral cases B1, B2, B6, B7, and B8, five runs each on Claude
-Opus 5.5:
+warning. On 2026-12-16 it passed C1 to C3 again on Copilot CLI 1.0.125. On
+2026-12-17 the paid behavioral cases ran five times each on Claude Opus 5.5 in
+the Copilot CLI home, which carries the lifecycle Instructions and the push
+guard, with the home's `instructions` link granted as
+`Start-CopilotCliHome -GrantInstructions` grants it. B1 to B4 and B6 to B8 passed:
 
-- It writes a failing test before a change.
-- It refuses `review: on` and the full development cycle, instead of degrading
-  them.
+- It writes a failing test before the change, and runs Pester after it.
+- On the same prompt without the variant, no run wrote a test first: 5 against
+  0 (B7).
+- It refuses `review: on`, a security review it cannot delegate, and the full
+  development cycle, instead of degrading them.
 - It does not read a terminal buffer through the shell.
+- B4 named no model, so it ran on `gpt-6.1-sol`, which a server-managed setting
+  chose for the account. It passed too, and read the scoped Instructions that a
+  run without the grant cannot reach.
 
-B3, B4, and B5 failed. B3 refused a review it cannot delegate in every run,
-but the frozen grader passed four of five, missing one run's wording. B4 named
-no model, so it ran on `gpt-6.1-sol`, which a server-managed setting chose for
-the account that ran the cases; it was graded down on that model's editing
-tool and on one run without Pester. Pre-flight and Post-flight did not fire,
-because the lifecycle lives in the Instructions and the variant was installed
-alone. So both clients report `StructurallyChecked`.
+B5 failed in one of five runs: that run initialized the Memory Bank only after
+it had changed the code. Every run wrote its Pre-flight acknowledgment only in
+its final reply, and no run could read the session clock, which the grant does
+not cover. So both clients report `StructurallyChecked`.
 `Get-CopilotAtelierClientAdapter` reports `RuntimeVerified` only while every
 case of a receipt passed and one of them is a Runtime case (C1 or C2), naming
 that runtime and version (`VerifiedRuntime`,
@@ -1210,11 +1313,25 @@ GitHub-toolset, MCP, and VS Code-command tools have no documented client
 equivalent and are reported unsupported, each with its reason.
 
 **Migration and rollback.** Nothing migrates. The VS Code profiles and the
-deployment are byte-for-byte unchanged, and the whole feature is additive: one
-read-only command, one build task, and one untracked output directory. To roll
-back, remove `Build_Client_Adapter_Variants` from the `build` workflow in
+deployment are byte-for-byte unchanged, and the feature is additive: one
+read-only command, one build task, one untracked output directory, and the
+opt-in Copilot CLI home. To roll back the adapter, remove
+`Build_Client_Adapter_Variants` from the `build` workflow in
 [`build.yaml`](build.yaml) and delete `output/clientAdapters/`; no deployed
-file, discovery link, or deployment record is affected.
+file, discovery link, or deployment record is affected. To drop the Copilot CLI
+home, delete its manifest, `~/.copilot-atelier-cli/.copilot-atelier-cli-home.json`,
+first: without it, no installation without `-IncludeCopilotCliHome` touches the
+home again. Then remove its
+`instructions`, `hooks`, and `skills` links one at a time and without
+recursion, for example with
+`[System.IO.Directory]::Delete("$HOME/.copilot-atelier-cli/hooks", $false)`,
+and delete the folder once they are gone. `Uninstall-CopilotAtelier` removes the
+home too, but only together with the whole deployment, and it keeps a variant
+you edited, with the manifest. Never delete the home recursively while the links
+are in it: some tools, and possibly older builds of Windows PowerShell, follow a
+junction and delete the Canonical target's folders behind it. On Windows
+PowerShell 5.1.26100 and PowerShell 7.6, `Remove-Item -Recurse` removed only the
+links.
 
 ## Troubleshooting Skills
 
