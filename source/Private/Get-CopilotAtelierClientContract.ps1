@@ -47,9 +47,11 @@ function Get-CopilotAtelierClientContract
             because it is bound to no file.
 
             AdaptedAgent is the rollout gate. Only the profiles listed there are
-            composed for a non-authoritative client, and each entry names the
+            composed for a non-authoritative client. Each entry names the
             capabilities and workflow modes its shared workflow body cannot run
-            without.
+            without, and declares per client the workflow modes that body
+            offers, so the limitation section of its variant names its own
+            modes and no other body's.
 
         .OUTPUTS
             System.Management.Automation.PSCustomObject
@@ -246,10 +248,12 @@ function Get-CopilotAtelierClientContract
     }
 
     <#
-        The workflow modes the shared bodies switch on. An unsupported mode is
-        not degraded into a weaker substitute: a required independent review
-        that cannot be dispatched under the same bounds stops the request and
-        sends it back to a client that can run it.
+        The workflow modes the shared engineering body switches on, which
+        software-engineer declares, and the default for a profile composed
+        outside the rollout. An unsupported mode is not degraded into a weaker
+        substitute: a required independent review that cannot be dispatched
+        under the same bounds stops the request and sends it back to a client
+        that can run it.
     #>
     $copilotCliWorkflow = [ordered] @{
         'bounded-default' = [pscustomobject] @{
@@ -274,17 +278,30 @@ function Get-CopilotAtelierClientContract
         }
     }
 
-    $vsCodeWorkflow = [ordered] @{}
+    <#
+        Local VS Code chat runs every mode a shared body offers, so the VS Code
+        table of a body lists the modes of its Copilot CLI table, each one
+        supported.
+    #>
+    $newVsCodeWorkflow = {
+        param ($CopilotCliWorkflow)
 
-    foreach ($workflow in $copilotCliWorkflow.Keys)
-    {
-        $vsCodeWorkflow[$workflow] = [pscustomobject] @{
-            Workflow          = $workflow
-            Status            = 'Supported'
-            Reason            = 'Local VS Code chat provides the subagent allow-list and the handoffs the shared body is written against. Agent-host chats ignore the allow-list, as Decision record 0026 records.'
-            ClientInstruction = 'Proceed as the shared workflow body describes.'
+        $table = [ordered] @{}
+
+        foreach ($workflowName in $CopilotCliWorkflow.Keys)
+        {
+            $table[$workflowName] = [pscustomobject] @{
+                Workflow          = $workflowName
+                Status            = 'Supported'
+                Reason            = 'Local VS Code chat provides the subagent allow-list and the handoffs the shared body is written against. Agent-host chats ignore the allow-list, as Decision record 0026 records.'
+                ClientInstruction = 'Proceed as the shared workflow body describes.'
+            }
         }
+
+        $table
     }
+
+    $vsCodeWorkflow = & $newVsCodeWorkflow $copilotCliWorkflow
 
     <#
         The receipts of the cases in docs/client-adapter-evals.md. The VS Code
@@ -535,6 +552,11 @@ function Get-CopilotAtelierClientContract
                     so and refuses them.
                 #>
                 RequiredWorkflow = @('bounded-default')
+
+                Workflow = [ordered] @{
+                    'vscode'      = $vsCodeWorkflow
+                    'copilot-cli' = $copilotCliWorkflow
+                }
             }
         }
 

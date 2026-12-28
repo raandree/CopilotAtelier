@@ -14,6 +14,8 @@ BeforeAll {
     }
 
     Import-Module -Name $builtManifest[0].FullName -Force -ErrorAction Stop
+    # Copy-CopilotAtelierAdaptedProfile stages every adapted profile a Copilot CLI home composes.
+    . (Join-Path -Path $script:projectPath -ChildPath 'tests/Helpers/DeploymentProfile.ps1')
 
     $script:sandboxVariableName = @(
         'APPDATA'
@@ -55,8 +57,8 @@ BeforeAll {
 '@ | Set-Content -LiteralPath (Join-Path -Path $keybindingPath -ChildPath 'keybindings.json')
     }
 
-    # The Copilot CLI home composes its variant from the shipped profile, so a content tree needs the real one.
-    function Add-SoftwareEngineerProfile
+    # The Copilot CLI home composes a variant of every adapted profile, so a content tree needs the real ones.
+    function Add-AdaptedAgentProfile
     {
         param
         (
@@ -65,8 +67,7 @@ BeforeAll {
             $Path
         )
 
-        Copy-Item -LiteralPath (Join-Path -Path $script:projectPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md') `
-            -Destination (Join-Path -Path $Path -ChildPath 'com.github.copilot/agents')
+        $null = Copy-CopilotAtelierAdaptedProfile -ProjectPath $script:projectPath -ContentPath $Path
     }
 
     function Enter-Sandbox
@@ -598,7 +599,7 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             $whatIfConfigPath = Join-Path -Path $TestDrive -ChildPath 'whatif-cli-config'
 
             Initialize-CustomizationContent -Path $whatIfContentPath
-            Add-SoftwareEngineerProfile -Path $whatIfContentPath
+            Add-AdaptedAgentProfile -Path $whatIfContentPath
 
             $original = Enter-Sandbox -HomePath $whatIfHomePath -ConfigPath $whatIfConfigPath
 
@@ -623,7 +624,7 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             $cliConfigPath = Join-Path -Path $TestDrive -ChildPath 'cli-config'
 
             Initialize-CustomizationContent -Path $script:cliContentPath
-            Add-SoftwareEngineerProfile -Path $script:cliContentPath
+            Add-AdaptedAgentProfile -Path $script:cliContentPath
 
             $script:copilotHomeBefore = @{
                 Process = [System.Environment]::GetEnvironmentVariable('COPILOT_HOME', 'Process')
@@ -643,18 +644,23 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
 
             $script:cliTargetPath = Join-Path -Path $script:cliHomePath -ChildPath 'CopilotAtelier'
             $script:copilotCliHome = Join-Path -Path $script:cliHomePath -ChildPath '.copilot-atelier-cli'
-            $script:variant = Get-CopilotAtelierClientAdapter -Name 'software-engineer' -Client 'copilot-cli' -ContentPath $script:cliContentPath
+            $script:cliVariant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $script:cliContentPath)
         }
 
         It 'Should report the Copilot CLI home' {
             $script:cliResult.CopilotCliHome | Should -Be $script:copilotCliHome
         }
 
-        It 'Should hold in agents only the composed Copilot CLI variant, byte for byte' {
+        It 'Should hold in agents only the composed Copilot CLI variants, byte for byte' {
             $agentFile = @(Get-ChildItem -LiteralPath (Join-Path -Path $script:copilotCliHome -ChildPath 'agents') -Force)
 
-            @($agentFile.Name) | Should -Be @($script:variant.FileName)
-            (Get-FileHash -LiteralPath $agentFile[0].FullName -Algorithm SHA256).Hash | Should -Be $script:variant.ArtifactSha256
+            @($agentFile.Name | Sort-Object) | Should -Be @($script:cliVariant.FileName | Sort-Object)
+
+            foreach ($variant in $script:cliVariant)
+            {
+                (Get-FileHash -LiteralPath (Join-Path -Path $script:copilotCliHome -ChildPath "agents/$($variant.FileName)") -Algorithm SHA256).Hash |
+                    Should -Be $variant.ArtifactSha256 -Because $variant.FileName
+            }
         }
 
         It 'Should link <_> to the Canonical target' -ForEach @('instructions', 'hooks', 'skills') {
@@ -679,7 +685,7 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             @($child | ForEach-Object -Process { $_.Name } | Sort-Object) | Should -Be @('agents', 'hooks', 'instructions', 'prompts', 'skills' | Sort-Object)
             @($child | Where-Object -FilterScript { -not $_.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) }) | Should -HaveCount 0
             @(Get-ChildItem -LiteralPath (Join-Path -Path $script:cliTargetPath -ChildPath 'agents') -Force | ForEach-Object -Process { $_.Name } | Sort-Object) |
-                Should -Be @('marker.md', 'software-engineer.agent.md' | Sort-Object)
+                Should -Be @(@('marker.md') + @($script:cliVariant.FileName) | Sort-Object)
         }
 
         It 'Should leave VS Code one software-engineer profile, the shipped one' {
@@ -722,7 +728,7 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             $stickyHomePath = Join-Path -Path $stickyRoot -ChildPath 'home'
 
             Initialize-CustomizationContent -Path $script:stickyContentPath
-            Add-SoftwareEngineerProfile -Path $script:stickyContentPath
+            Add-AdaptedAgentProfile -Path $script:stickyContentPath
 
             $script:stickyCliHome = Join-Path -Path $stickyHomePath -ChildPath '.copilot-atelier-cli'
             $script:stickyVariantPath = Join-Path -Path $script:stickyCliHome -ChildPath 'agents/software-engineer.agent.md'
@@ -814,7 +820,7 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             $script:driftHomePath = Join-Path -Path $driftRoot -ChildPath 'home'
 
             Initialize-CustomizationContent -Path $script:driftContentPath
-            Add-SoftwareEngineerProfile -Path $script:driftContentPath
+            Add-AdaptedAgentProfile -Path $script:driftContentPath
 
             $script:driftOriginal = Enter-Sandbox -HomePath $script:driftHomePath -ConfigPath (Join-Path -Path $driftRoot -ChildPath 'config')
             Install-CopilotAtelier -ContentPath $script:driftContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment | Out-Null
@@ -877,6 +883,37 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             Test-Path -LiteralPath (Join-Path -Path $script:driftTarget -ChildPath 'instructions/later.md') -PathType Leaf | Should -BeTrue
             @(Get-ChildItem -LiteralPath $elsewhere.FullName -Force) | Should -HaveCount 0
             (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" | Should -BeLike '*Copilot CLI home*plain folder*'
+        }
+
+        It 'Should skip the home and still deploy, without the switch, when an adapted profile does not compose' {
+            <#
+                Once the home exists, every installation composes the variants. A
+                profile the adapter refuses, here for a block-scalar description,
+                costs the home its refresh, not the whole installation.
+            #>
+            $profilePath = Join-Path -Path $script:driftContentPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md'
+            $refused = [regex]::new('(?m)^description:.*$').Replace([System.IO.File]::ReadAllText($profilePath), "description: >-`n  A description the strict parser refuses.", 1)
+            [System.IO.File]::WriteAllText($profilePath, $refused, [System.Text.UTF8Encoding]::new($false))
+            $variantBefore = (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash
+
+            Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
+
+            Test-Path -LiteralPath (Join-Path -Path $script:driftTarget -ChildPath 'instructions/later.md') -PathType Leaf | Should -BeTrue
+            (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash | Should -Be $variantBefore -Because 'a skipped home keeps the variant it had'
+            (@($cliWarning) | ForEach-Object -Process { $_.Message }) -join "`n" |
+                Should -BeLike ('*Skipped the Copilot CLI home*' + $script:driftCliHome + '*block scalar*')
+        }
+
+        It 'Should refuse an adapted profile that does not compose before writing anything when the switch is given' {
+            $profilePath = Join-Path -Path $script:driftContentPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md'
+            $refused = [regex]::new('(?m)^description:.*$').Replace([System.IO.File]::ReadAllText($profilePath), "description: >-`n  A description the strict parser refuses.", 1)
+            [System.IO.File]::WriteAllText($profilePath, $refused, [System.Text.UTF8Encoding]::new($false))
+            $recordBefore = (Get-FileHash -LiteralPath $script:driftRecord).Hash
+
+            { Install-CopilotAtelier -ContentPath $script:driftContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment } | Should -Throw -ExpectedMessage '*block scalar*'
+
+            (Get-FileHash -LiteralPath $script:driftRecord).Hash | Should -Be $recordBefore
+            Test-Path -LiteralPath (Join-Path -Path $script:driftTarget -ChildPath 'instructions/later.md') | Should -BeFalse
         }
 
         It 'Should keep a link the user put in the home and say so' {
@@ -1008,8 +1045,10 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
         It 'Should own a variant that an interrupted run recorded as pending' {
             $manifest = Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json
             $written = (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash.ToLowerInvariant()
-            $manifest.files[0] | Add-Member -NotePropertyName pendingSha256 -NotePropertyValue $written
-            $manifest.files[0].sha256 = 'b' * 64
+            # By path: the manifest lists every adapted variant, sorted by path.
+            $entry = @($manifest.files | Where-Object -Property path -EQ -Value 'agents/software-engineer.agent.md')[0]
+            $entry | Add-Member -NotePropertyName pendingSha256 -NotePropertyValue $written
+            $entry.sha256 = 'b' * 64
             [System.IO.File]::WriteAllText($script:driftManifest, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
             Add-Content -LiteralPath (Join-Path -Path $script:driftContentPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md') -Value 'A line the next release adds.'
             $expected = Get-CopilotAtelierClientAdapter -Name 'software-engineer' -Client 'copilot-cli' -ContentPath $script:driftContentPath
@@ -1017,9 +1056,10 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             Install-CopilotAtelier -ContentPath $script:driftContentPath -SkipCopilotCliEnvironment -WarningVariable cliWarning -WarningAction SilentlyContinue | Out-Null
 
             (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash | Should -Be $expected.ArtifactSha256
-            $after = Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json
-            $after.files[0].sha256 | Should -Be $expected.ArtifactSha256
-            $after.files[0].PSObject.Properties.Name | Should -Not -Contain 'pendingSha256'
+            $after = @((Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json).files | Where-Object -Property path -EQ -Value 'agents/software-engineer.agent.md')
+            $after | Should -HaveCount 1
+            $after[0].sha256 | Should -Be $expected.ArtifactSha256
+            $after[0].PSObject.Properties.Name | Should -Not -Contain 'pendingSha256'
             @($cliWarning) | Should -HaveCount 0
         }
 
@@ -1155,7 +1195,7 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             # A stale variant the module still owns, as an earlier release leaves it.
             [System.IO.File]::WriteAllText($script:driftVariant, "an earlier release's variant`n", [System.Text.UTF8Encoding]::new($false))
             $manifest = Get-Content -LiteralPath $script:driftManifest -Raw | ConvertFrom-Json
-            $manifest.files[0].sha256 = (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash.ToLowerInvariant()
+            @($manifest.files | Where-Object -Property path -EQ -Value 'agents/software-engineer.agent.md')[0].sha256 = (Get-FileHash -LiteralPath $script:driftVariant -Algorithm SHA256).Hash.ToLowerInvariant()
             [System.IO.File]::WriteAllText($script:driftManifest, ($manifest | ConvertTo-Json -Depth 5), [System.Text.UTF8Encoding]::new($false))
             Set-ItemProperty -LiteralPath $script:driftVariant -Name IsReadOnly -Value $true
             try

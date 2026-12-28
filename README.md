@@ -1101,7 +1101,10 @@ Four rules govern the mapping, and each is a test rather than a promise:
 If a capability or a workflow mode the shared body declares mandatory cannot be
 provided, the composition fails and no variant is produced.
 
-**Unsupported workflow modes.** The shared engineering body offers `review: on`
+**Unsupported workflow modes.** Each adapted profile declares the workflow
+modes its own shared body offers, and the limitation section of its variant
+names those the client cannot run, and no other body's. The shared engineering
+body (`software-engineer`) offers `review: on`
 and `cycle: full`. Both are satisfied in VS Code by dispatching the
 `security-reviewer` subagent and by advancing through handoffs, and the Copilot
 CLI contract provides neither. Rather than let a composed file carry a body that
@@ -1118,7 +1121,8 @@ marker that carries the SHA-256 of the shared body following it. The body is the
 last thing in the file and is byte for byte the authoritative one; tests assert
 both the hash and the absence of drift. Callers can also demand a mode up front:
 `Get-CopilotAtelierClientAdapter -RequiredWorkflow review:on` throws rather than
-returning content for a client that cannot honour it.
+returning content for a client that cannot honour it, and so does a mode the
+profile's shared body does not offer.
 
 The rollout is deliberately one profile wide. Only `software-engineer` is
 adapted; asking for any other profile is an error until that profile has its
@@ -1214,10 +1218,12 @@ that target. The home and its `agents` folder must be plain folders at that
 path: a link in place of either, for example one left after moving the home to
 another drive, makes the home one the installer cannot refresh safely. Without
 the switch, a home the installer cannot refresh safely, such as one whose
-manifest is invalid or that is a link, is skipped with a warning that says how
-to recover, and the rest deploys; with the switch, a home the installer sees
-it cannot refresh safely before the deployment stops the installation before
-anything is written. The home is written last, so a refusal or an error that
+manifest is invalid, one that is a link, or one whose variants cannot be
+composed because an adapted profile in the content does not compose, is skipped
+with a warning that says how to recover, and the rest deploys; with the switch,
+a home the installer sees it cannot refresh safely before the deployment stops
+the installation before anything is written. The home is written last, so a
+refusal or an error that
 appears only then, such as a home that became a link meanwhile or a variant
 set read-only, names the home after the rest has deployed: as a warning
 without the switch, as an error with it. The next installation finishes the

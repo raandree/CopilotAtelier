@@ -377,6 +377,54 @@ Describe 'Client capability contract' -Tag 'Unit' {
             $contract.Client['vscode'].Workflow[$workflow].Status | Should -Be 'Supported'
         }
     }
+
+    It 'Should declare for every adapted agent the workflow modes of its own body on every client' {
+        <#
+            The limitation section of a composed variant names the modes of its
+            own shared body. Another body's modes would refuse a workflow this
+            body never offers and stay silent about one it does.
+        #>
+        $contract = InModuleScope CopilotAtelier { Get-CopilotAtelierClientContract }
+
+        foreach ($agent in $contract.AdaptedAgent.Keys)
+        {
+            $adapted = $contract.AdaptedAgent[$agent]
+
+            @($adapted.Workflow.Keys) | Should -Be @($contract.Client.Keys) -Because "$agent declares its modes for every client"
+            @($adapted.Workflow['vscode'].Keys) |
+                Should -Be @($adapted.Workflow['copilot-cli'].Keys) -Because "the modes of $agent are those of its body, on every client"
+
+            foreach ($client in $contract.Client.Keys)
+            {
+                $table = $adapted.Workflow[$client]
+                $label = "$agent/$client"
+
+                $table.Count | Should -BeGreaterThan 0 -Because $label
+
+                foreach ($workflow in $table.Keys)
+                {
+                    $entry = $table[$workflow]
+
+                    $entry.Workflow | Should -BeExactly $workflow -Because $label
+                    $entry.Status | Should -BeIn @('Supported', 'Unsupported') -Because "$label/$workflow"
+                    $entry.Reason | Should -Not -BeNullOrEmpty -Because "$label/$workflow"
+                    $entry.ClientInstruction | Should -Not -BeNullOrEmpty -Because "$label/$workflow"
+                }
+
+                foreach ($workflow in $adapted.RequiredWorkflow)
+                {
+                    $table.Contains($workflow) | Should -BeTrue -Because "$agent requires $workflow, so its body offers it"
+                    $table[$workflow].Status | Should -Be 'Supported' -Because "$agent requires $workflow on $client"
+                }
+
+                if ($contract.Client[$client].IsAuthoritativeSource)
+                {
+                    @($table.Values | Where-Object -Property Status -NE -Value 'Supported') |
+                        Should -BeNullOrEmpty -Because "the authoritative client runs every mode the body of $agent offers"
+                }
+            }
+        }
+    }
 }
 
 Describe 'Copilot CLI variant composition' -Tag 'Unit' {
@@ -628,6 +676,45 @@ Describe 'Copilot CLI variant composition' -Tag 'Unit' {
                 ConvertTo-CopilotAtelierClientAgent -Path $Path -Client 'copilot-cli' -RequiredWorkflow @('review:on')
             }
         } | Should -Throw -ExpectedMessage '*review:on*'
+    }
+
+    It 'Should compose the limitation section from the workflow modes it is given, and no others' {
+        $path = script:New-AgentFixture -Name 'fixture-own-workflow' -Tool @('read/readFile')
+        $workflow = [ordered] @{
+            'bounded-default' = [pscustomobject] @{ Workflow = 'bounded-default'; Status = 'Supported'; Reason = 'The fixture runs on its own.'; ClientInstruction = 'Proceed.' }
+            'handoff'         = [pscustomobject] @{ Workflow = 'handoff'; Status = 'Unsupported'; Reason = 'The fixture ends with a handoff.'; ClientInstruction = 'Name the next agent instead.' }
+        }
+
+        $result = InModuleScope CopilotAtelier -Parameters @{ Path = $path; Workflow = $workflow } {
+            param ($Path, $Workflow)
+            ConvertTo-CopilotAtelierClientAgent -Path $Path -Client 'copilot-cli' -Workflow $Workflow
+        }
+
+        @($result.WorkflowCapability.Workflow) | Should -Be @('bounded-default', 'handoff')
+        @($result.UnsupportedWorkflow) | Should -Be @('handoff')
+        $result.Preamble | Should -Match ([regex]::Escape('- `handoff` is not available on this client. The fixture ends with a handoff. Name the next agent instead.'))
+        $result.Preamble | Should -Match ([regex]::Escape('- `bounded-default`. The fixture runs on its own.'))
+        $result.Preamble | Should -Not -Match 'review: on' -Because 'the fixture body offers no review'
+        $result.Preamble | Should -Not -Match 'cycle: full' -Because 'the fixture body offers no cycle'
+    }
+
+    It 'Should refuse a required workflow mode the profile does not declare, on <Client>' -ForEach @(
+        @{ Client = 'vscode' }
+        @{ Client = 'copilot-cli' }
+    ) {
+        <#
+            A mode that is neither supported nor unsupported is one the body does
+            not offer at all. Requiring it stops the composition instead of
+            passing because nothing refused it.
+        #>
+        $path = script:New-AgentFixture -Name "fixture-undeclared-workflow-$Client" -Tool @('read/readFile')
+
+        {
+            InModuleScope CopilotAtelier -Parameters @{ Path = $path; Client = $Client } {
+                param ($Path, $Client)
+                ConvertTo-CopilotAtelierClientAgent -Path $Path -Client $Client -RequiredWorkflow @('bounded-default', 'no-such-mode')
+            }
+        } | Should -Throw -ExpectedMessage '*no-such-mode*'
     }
 
     It 'Should withhold the agent tool when the subagent allow-list cannot be expressed' {
@@ -1250,6 +1337,11 @@ Describe 'Get-CopilotAtelierClientAdapter' -Tag 'Unit' {
     It 'Should refuse an explicitly required workflow the client cannot run' {
         { Get-CopilotAtelierClientAdapter -Name 'software-engineer' -Client 'copilot-cli' -RequiredWorkflow 'cycle:full' } |
             Should -Throw -ExpectedMessage '*cycle:full*'
+    }
+
+    It 'Should refuse an explicitly required workflow the profile does not offer' {
+        { Get-CopilotAtelierClientAdapter -Name 'software-engineer' -Client 'copilot-cli' -RequiredWorkflow 'no-such-mode' } |
+            Should -Throw -ExpectedMessage '*no-such-mode*'
     }
 
     It 'Should refuse an agent that is outside the adapted rollout' {

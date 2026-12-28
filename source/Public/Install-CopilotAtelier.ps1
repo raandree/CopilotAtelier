@@ -288,11 +288,12 @@ function Install-CopilotAtelier
         last.
     #>
     $copilotCliHomeManifestPath = Join-Path -Path $path.CopilotCliHome -ChildPath '.copilot-atelier-cli-home.json'
-    $copilotCliVariant = @()
     $copilotCliHomePlan = $null
     $getCopilotCliHomePlan = {
         try
         {
+            # Composed here, so an adapted profile that does not compose skips the home without the switch, as any other refusal does.
+            $copilotCliVariant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $ContentPath)
             $plan = Get-CopilotAtelierCliHomePlan -Path $path.CopilotCliHome -TargetPath $path.TargetPath -Variant $copilotCliVariant -Retarget:$IncludeCopilotCliHome
         }
         catch
@@ -319,7 +320,6 @@ function Install-CopilotAtelier
 
     if ($IncludeCopilotCliHome -or (Test-Path -LiteralPath $copilotCliHomeManifestPath))
     {
-        $copilotCliVariant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $ContentPath)
         $copilotCliHomePlan = & $getCopilotCliHomePlan
     }
 

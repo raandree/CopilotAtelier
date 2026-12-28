@@ -59,3 +59,26 @@ function Import-CopilotAtelierTestModule
         Select-Object -First 1
     Import-Module -Name $manifest.FullName -Force -ErrorAction Stop
 }
+
+<#
+    The Copilot CLI home composes a variant of every profile in the adapted
+    rollout, and the composition throws when a content tree lacks one, so a
+    tree that builds the home needs each shipped profile. Returns the names in
+    the order of the rollout. Needs the module that Import-CopilotAtelierTestModule
+    imports.
+#>
+function Copy-CopilotAtelierAdaptedProfile
+{
+    param([string] $ProjectPath, [string] $ContentPath)
+
+    $agentDirectory = Join-Path $ContentPath 'com.github.copilot/agents'
+    New-Item -ItemType Directory -Path $agentDirectory -Force | Out-Null
+    $adapted = @(& (Get-Module -Name 'CopilotAtelier') { (Get-CopilotAtelierClientContract).AdaptedAgent.Keys })
+
+    foreach ($name in $adapted)
+    {
+        Copy-Item -LiteralPath (Join-Path $ProjectPath "com.github.copilot/agents/$name.agent.md") -Destination $agentDirectory
+    }
+
+    $adapted
+}

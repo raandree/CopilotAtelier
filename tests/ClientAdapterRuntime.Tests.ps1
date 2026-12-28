@@ -96,22 +96,38 @@ BeforeDiscovery {
         }
     )
 
+    <#
+        The agents of the adapted rollout, in its order; 'Should run the smoke
+        cases for every adapted agent' keeps this list whole. The composed
+        variant of each runs on the standalone Copilot CLI. The source profile
+        runs on the runtime VS Code bundles for software-engineer alone, whose
+        receipt that run re-checks: that runtime ignores agents:, so no other
+        profile claims anything for VS Code.
+    #>
+    $script:adaptedAgent = @('software-engineer')
+
     $script:adapterRuns = @(
         @{
             Client      = 'vscode'
+            Agent       = 'software-engineer'
             Artifact    = 'the source profile'
             Runtime     = 'the runtime that VS Code bundles'
             RuntimePath = ''
             PackageRoot = $script:sdkPackageRoot
             Available   = $runtimeAvailable
         }
-        @{
-            Client      = 'copilot-cli'
-            Artifact    = 'the composed variant'
-            Runtime     = 'the standalone Copilot CLI'
-            RuntimePath = [string] $script:cliPath
-            PackageRoot = $script:sdkPackageRoot
-            Available   = $runtimeAvailable -and [bool]$script:cliPath
+
+        foreach ($agent in $script:adaptedAgent)
+        {
+            @{
+                Client      = 'copilot-cli'
+                Agent       = $agent
+                Artifact    = 'the composed variant'
+                Runtime     = 'the standalone Copilot CLI'
+                RuntimePath = [string] $script:cliPath
+                PackageRoot = $script:sdkPackageRoot
+                Available   = $runtimeAvailable -and [bool]$script:cliPath
+            }
         }
     )
 }
@@ -271,9 +287,17 @@ Describe 'Committed runtime receipts' -Tag 'Unit' {
         Import-CopilotAtelierTestModule -ProjectPath $script:projectPath
     }
 
-    It 'decides every runtime case the <Client> receipt records from the observation it records' -ForEach @(
-        @{ Client = 'vscode' }
-        @{ Client = 'copilot-cli' }
+    It 'Should run the smoke cases for every adapted agent' -ForEach @(@{ Expected = $script:adaptedAgent }) {
+        @(InModuleScope CopilotAtelier { (Get-CopilotAtelierClientContract).AdaptedAgent.Keys }) |
+            Should -Be $Expected -Because 'every agent in the adapted rollout runs C1 and C2 on the Copilot CLI'
+    }
+
+    It 'decides every runtime case the <Client> receipt of <Agent> records from the observation it records' -ForEach @(
+        foreach ($agent in $script:adaptedAgent)
+        {
+            @{ Client = 'vscode'; Agent = $agent }
+            @{ Client = 'copilot-cli'; Agent = $agent }
+        }
     ) {
         <#
             The smoke cases below need the runtimes. A receipt edited to record a
@@ -282,11 +306,11 @@ Describe 'Committed runtime receipts' -Tag 'Unit' {
             whose observation fails a case. A receipt that is not bound to the
             file a client loads claims nothing, so it is skipped.
         #>
-        $adapter = Get-CopilotAtelierClientAdapter -Name 'software-engineer' -Client $Client -ContentPath $script:projectPath
+        $adapter = Get-CopilotAtelierClientAdapter -Name $Agent -Client $Client -ContentPath $script:projectPath
 
         if ($adapter.RuntimeReceiptStatus -ne 'Bound')
         {
-            Set-ItResult -Skipped -Because "the $Client receipt is $($adapter.RuntimeReceiptStatus) for the file a client loads"
+            Set-ItResult -Skipped -Because "the $Client receipt of $Agent is $($adapter.RuntimeReceiptStatus) for the file a client loads"
             return
         }
 
@@ -312,7 +336,7 @@ Describe 'Committed runtime receipts' -Tag 'Unit' {
     }
 }
 
-Describe 'Client adapter smoke cases for <Client>' -Tag 'Integration' -ForEach $script:adapterRuns {
+Describe 'Client adapter smoke cases for <Agent> on <Client>' -Tag 'Integration' -ForEach $script:adapterRuns {
     Context '<Artifact> on <Runtime>' -Skip:(-not $Available) {
         BeforeAll {
             $projectPath = Convert-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..')
@@ -321,7 +345,7 @@ Describe 'Client adapter smoke cases for <Client>' -Tag 'Integration' -ForEach $
             Import-CopilotAtelierTestModule -ProjectPath $projectPath
 
             $utf8 = [Text.UTF8Encoding]::new($false)
-            $script:agentName = 'software-engineer'
+            $script:agentName = $Agent
             $script:adapter = Get-CopilotAtelierClientAdapter -Name $script:agentName -Client $Client -ContentPath $projectPath
 
             # The file each case runs on: the build artifact for the composed variant, the
@@ -624,7 +648,7 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
                 Copy-Item -LiteralPath (Join-Path -Path $projectPath -ChildPath $directory) -Destination $destination -Recurse
             }
             $null = New-Item -ItemType Directory -Path (Join-Path -Path $contentPath -ChildPath 'com.github.copilot/agents'), (Join-Path -Path $contentPath -ChildPath 'skills/marker'), $workspace -Force
-            Copy-Item -LiteralPath (Join-Path -Path $projectPath -ChildPath 'com.github.copilot/agents/software-engineer.agent.md') -Destination (Join-Path -Path $contentPath -ChildPath 'com.github.copilot/agents')
+            $script:homeAdaptedAgent = @(Copy-CopilotAtelierAdaptedProfile -ProjectPath $projectPath -ContentPath $contentPath)
             [IO.File]::WriteAllText((Join-Path -Path $contentPath -ChildPath 'skills/marker/SKILL.md'), "---`nname: marker`ndescription: A marker Skill for the Copilot CLI home cases.`n---`n`n# Marker`n", $utf8)
 
             $testProfile = New-CopilotAtelierTestProfile -Root (Join-Path -Path $runRoot -ChildPath 'profile') -ProjectPath $projectPath
@@ -753,6 +777,17 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
 
             $engineer | Should -HaveCount 1 -Because 'the home holds the variant alone, so no second profile competes with it'
             [IO.Path]::GetFullPath([string] $engineer[0].path) | Should -Be ([IO.Path]::GetFullPath($script:variantPath))
+        }
+
+        It 'lists every adapted agent once, the composed variant in the home' {
+            foreach ($name in $script:homeAdaptedAgent)
+            {
+                $listed = @($script:listedAgents | Where-Object -FilterScript { $_.name -eq $name })
+
+                $listed | Should -HaveCount 1 -Because "the home holds one variant of $name"
+                [IO.Path]::GetFullPath([string] $listed[0].path) |
+                    Should -Be ([IO.Path]::GetFullPath((Join-Path -Path $script:copilotCliHome -ChildPath "agents/$name.agent.md"))) -Because $name
+            }
         }
 
         It 'C6: shows the model the Pre-flight and Post-flight Instructions with the variant selected' {
