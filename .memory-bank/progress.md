@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-27
+last-verified: 2026-12-28
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -14,11 +14,16 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 49729239271) on 2026-12-16, after #71
-(`1a675c9`, run 49576625260) published `6.2.0-preview0015`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 52171576100, green on three systems) on 2026-12-27 at 21:55 UTC, after #72
+(`33bbed6`, run 49729239271) published `6.2.0-preview0016`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
+- **2026-12-28**: Brief 09, the adapter rollout, on `ai/adapter-rollout` (not pushed): `troubleshooter` and `software-architect` adapted for the Copilot CLI, chosen
+  under delegation (the owner runs none in the CLI), after a groundwork commit: per-agent workflow tables (`software-engineer` byte-identical), a fail-closed
+  `-RequiredWorkflow`, and an installer that skips the home when an adapted profile does not compose. C1 to C3 passed for both on CLI 1.0.125
+  (`RuntimeVerified` for loading and the tool surface); no behavioral case ran, no paid run. Review: Request changes (R09-01, the troubleshooter with
+  pre-approved tools; R09-02, overclaims), fixed in `c94ffe7` and `31351e0`, follow-up Approve; the README launcher now clears `COPILOT_ALLOW_ALL`.
 - **2026-12-27**: PR #73 (brief 20) merged by the owner as `25fc42e`. CI's audit of `tools/plan-review` had failed on two high advisories that began to match after
   2026-12-17, on `main` too: `parse5` (jsdom 26.1.0 to 28.1.0) and `es-toolkit` (1.54.0). Neither reachable; `npm test` 256 of 256 on Node 22.12, 25.6, and 26.15,
   Edge 46 of 46. The next run lost its macOS job to a shortage of GitHub runners; the rerun passed on all three systems.

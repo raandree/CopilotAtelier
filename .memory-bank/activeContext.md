@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-27
+last-verified: 2026-12-28
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,10 +9,10 @@ source: current task evidence
 
 ## Current focus
 
-**Next: brief 09, the adapter rollout** (`ai/adapter-rollout`, from `main` at `25fc42e`): further Custom agents for the Copilot CLI, one commit each, once the
-owner has picked them. Measured on 2026-12-27: the adapter refuses a `description: >-` block scalar (`tax-researcher`, `legal-researcher`, `career-coach`,
-`research-analyst`); the fixtures of the Install, Uninstall, CLI home, and runtime suites copy `software-engineer` alone; `Install-CopilotAtelier` composes the
-variants outside any `try`, so on a machine with the home an agent that does not compose would stop every installation.
+**Brief 09, the adapter rollout, is committed on `ai/adapter-rollout`, not pushed** (`084f4f7` groundwork, `3bbb174` `troubleshooter`, `7ebdd0e` `software-architect`, `c94ffe7`
+and `31351e0` review fixes, on `a587e84`): both chosen under delegation, each with its own workflow table and a CLI receipt of C1 to C3 (`RuntimeVerified`, no behavioral case);
+`software-engineer`'s variant byte-identical. Review: Request changes (R09-01 security, R09-02 overclaims), fixed, follow-up Approve; the README launcher no longer pre-approves tools,
+but the installer still sets `COPILOT_ALLOW_ALL=1` (a residual for the owner). Block-scalar descriptions still do not compose. Next: the owner accepts the residuals, pushes, merges.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
