@@ -1208,10 +1208,10 @@ pre-approved unless you installed with `-SkipCopilotCliEnvironment`. A
 Run `troubleshooter` with care. Its body tells it to investigate without
 asking; it reads event logs, application logs, and fetched pages, whose text
 anyone who can write a log line or a web page shapes; and it holds a shell and
-`web_fetch`. Never run it as a domain or enterprise administrator on a domain
-controller or a production server: prefer a jump host or a virtual machine
-with a least-privilege account and restricted egress, and treat what it reads
-as untrusted. Its variant tells it to treat that input as data and to ask
+`web_fetch`. Never run it as a domain or enterprise administrator, and never
+on a domain controller or a production server: prefer a jump host or a virtual
+machine with a least-privilege account and restricted egress, and treat what it
+reads as untrusted. Its variant tells it to treat that input as data and to ask
 before a command that changes the system, but per-call questions are a weak
 gate, so the account and the network it runs with are the stronger control.
 

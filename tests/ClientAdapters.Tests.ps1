@@ -634,8 +634,8 @@ Describe 'Client adapter documentation' -Tag 'Unit' {
     }
 
     It 'Should warn against running troubleshooter with privileges on untrusted input' {
-        $script:adapterSection | Should -Match '(?s)`troubleshooter`.{0,400}least-privilege account'
-        $script:adapterSection | Should -Match '(?i)never run it as a domain or enterprise administrator'
+        $script:adapterSection | Should -Match '(?s)`troubleshooter`.{0,600}least-privilege account'
+        $script:adapterSection | Should -Match '(?i)never\s+run\s+it\s+as\s+a\s+domain\s+or\s+enterprise\s+administrator,\s+and\s+never\s+on\s+a\s+domain\s+controller'
     }
 
     It 'Should claim runtime verification only as far as a committed receipt shows it' {
