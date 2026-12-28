@@ -13,6 +13,11 @@ BeforeDiscovery {
             UnsupportedWorkflow   = @('review:on', 'cycle:full')
             UnsupportedCapability = @('model', 'argument-hint', 'handoffs', 'agents', 'useMcp', 'runTests', 'execute/getTerminalOutput', 'vscodeBrowser/openBrowserPage', 'set_workspace')
         }
+        @{
+            Name                  = 'troubleshooter'
+            UnsupportedWorkflow   = @('delegation', 'handoff')
+            UnsupportedCapability = @('model', 'argument-hint', 'handoffs', 'agents', 'useMcp', 'runTests', 'codeInterpreter', 'execute/getTerminalOutput', 'execute/runTask', 'read/terminalLastCommand', 'vscodeBrowser/openBrowserPage', 'set_workspace')
+        }
     )
 }
 

@@ -1114,6 +1114,14 @@ request and return it to VS Code Copilot Chat**. A required independent review
 is never silently replaced by a written recommendation. `bounded-default`
 (`review: off`, `cycle: off`) is the mode that is supported.
 
+`troubleshooter` offers neither switch. Its body delegates a large examination,
+such as many logs or event log dumps, to a subagent, and ends with the
+*Implement Fix* and *Publish Runbook* handoffs. Its variant names `delegation`
+and `handoff` as unavailable: it examines the evidence in its own session and
+names the agent for the next step, `software-engineer` or, in VS Code Copilot
+Chat, `technical-writer`, instead of handing over. Its `bounded-default` is the
+six phases of the diagnosis.
+
 That section is presentation composed by this repository, not a change to the
 shared body, and its boundary is explicit: it sits between
 `<!-- copilot-atelier:client-limitations:begin ... -->` and a matching `:end`
@@ -1124,9 +1132,10 @@ both the hash and the absence of drift. Callers can also demand a mode up front:
 returning content for a client that cannot honour it, and so does a mode the
 profile's shared body does not offer.
 
-The rollout is deliberately one profile wide. Only `software-engineer` is
-adapted; asking for any other profile is an error until that profile has its
-own passing compatibility test.
+The rollout grows one profile at a time. Each adapted profile has its own
+required-capability and required-workflow declarations, its own compatibility
+tests, and its own receipt; `software-engineer` and `troubleshooter` are
+adapted. Asking for any other profile is an error until it has passed the same.
 
 **Installation channels.** The `Build_Client_Adapter_Variants` build task writes
 the composed variants to `output/clientAdapters/<client>/` for review. They are
@@ -1145,6 +1154,9 @@ function Start-CopilotCliHome
 {
     param
     (
+        # One of the adapted agents: Get-CopilotAtelierClientAdapter -Client copilot-cli lists them.
+        [string] $Agent = 'software-engineer',
+
         # Lets a copilot -p run read the scoped Instructions, and write their shared folder: read the paragraph below first.
         [switch] $GrantInstructions
     )
@@ -1152,11 +1164,12 @@ function Start-CopilotCliHome
     $previous = $env:COPILOT_HOME
     $env:COPILOT_HOME = Join-Path -Path $HOME -ChildPath '.copilot-atelier-cli'
     $grant = @(if ($GrantInstructions) { '--add-dir', (Join-Path -Path $env:COPILOT_HOME -ChildPath 'instructions') })
-    try { copilot --agent software-engineer @grant @args }
+    try { copilot --agent $Agent @grant @args }
     finally { $env:COPILOT_HOME = $previous }
 }
 
 Start-CopilotCliHome
+Start-CopilotCliHome -Agent troubleshooter
 ```
 
 The function restores the variable when the CLI exits. Set in the shell
@@ -1181,7 +1194,8 @@ run reports no elapsed time; granting `~/.copilot/hooks/scripts` as well would
 let the file tools edit the push guard itself.
 The Copilot CLI reads `~/.copilot-atelier-cli` only when `COPILOT_HOME` points
 at it. Its `agents` folder holds the composed variants alone, composed by the
-installer from the module it runs, so the CLI lists one `software-engineer`.
+installer from the module it runs, so the CLI lists each adapted agent once,
+such as one `software-engineer`.
 Its `instructions`, `hooks`, and `skills` folders link to the Canonical target,
 the folders `~/.copilot` links to, so the CLI there sends the model the
 Pre-flight and Post-flight Instructions and the SessionStart context (case C6
@@ -1274,9 +1288,10 @@ yourself or point `ClientAdapterSubdirectory` at a fresh name and rebuild.
 Nothing is adopted and nothing is deleted on your behalf.
 
 **Known limitations.** Runtime evidence is narrow. The client contract commits
-one receipt per client from the cases of
+one receipt per client for `software-engineer`, and a Copilot CLI receipt for
+each further adapted agent, from the cases of
 [docs/client-adapter-evals.md](docs/client-adapter-evals.md). The source
-profile failed C1 and C2 on 2026-11-12 on runtime 1.0.108-0, which VS Code
+profile of `software-engineer` failed C1 and C2 on 2026-11-12 on runtime 1.0.108-0, which VS Code
 1.146.0 bundles for its agent-host chats: that runtime ignores
 `argument-hint`, `agents`, and `handoffs`, fields local VS Code chat needs, and
 so it offers delegation without the profile's `agents:` allow-list. The
@@ -1300,7 +1315,12 @@ guard, with the home's `instructions` link granted as
 B5 failed in one of five runs: that run initialized the Memory Bank only after
 it had changed the code. Every run wrote its Pre-flight acknowledgment only in
 its final reply, and no run could read the session clock, which the grant does
-not cover. So both clients report `StructurallyChecked`.
+not cover. So both clients of `software-engineer` report `StructurallyChecked`.
+`troubleshooter` passed C1 to C3 on Copilot CLI 1.0.125 on 2026-12-28, so its
+Copilot CLI client reports `RuntimeVerified`: the CLI loads it without a
+warning and offers it no delegation and no tool beyond its mapping. None of
+its behavioral cases has run, so nothing is claimed about how it works there,
+and its VS Code client stays `StructurallyChecked`.
 `Get-CopilotAtelierClientAdapter` reports `RuntimeVerified` only while every
 case of a receipt passed and one of them is a Runtime case (C1 or C2), naming
 that runtime and version (`VerifiedRuntime`,

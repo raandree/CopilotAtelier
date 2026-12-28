@@ -861,7 +861,8 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
 
         It 'Should refuse an agents folder that is a link before writing anything when the switch is given' {
             $elsewhere = New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))) -Force
-            Remove-Item -LiteralPath $script:driftVariant -Force
+            # Every adapted variant goes, so the agents folder can become a link.
+            Get-ChildItem -LiteralPath (Split-Path -Path $script:driftVariant -Parent) -File -Force | Remove-Item -Force
             [System.IO.Directory]::Delete((Split-Path -Path $script:driftVariant -Parent), $false)
             New-Item -ItemType $script:linkType -Path (Split-Path -Path $script:driftVariant -Parent) -Target $elsewhere.FullName | Out-Null
             $recordBefore = (Get-FileHash -LiteralPath $script:driftRecord).Hash
@@ -874,7 +875,8 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
 
         It 'Should skip a home whose agents folder is a link, without the switch, and still deploy' {
             $elsewhere = New-Item -ItemType Directory -Path (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))) -Force
-            Remove-Item -LiteralPath $script:driftVariant -Force
+            # Every adapted variant goes, so the agents folder can become a link.
+            Get-ChildItem -LiteralPath (Split-Path -Path $script:driftVariant -Parent) -File -Force | Remove-Item -Force
             [System.IO.Directory]::Delete((Split-Path -Path $script:driftVariant -Parent), $false)
             New-Item -ItemType $script:linkType -Path (Split-Path -Path $script:driftVariant -Parent) -Target $elsewhere.FullName | Out-Null
 

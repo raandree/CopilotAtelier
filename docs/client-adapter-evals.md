@@ -26,17 +26,19 @@ composed variant can be perfectly well-formed and still fail to do the work.
 ## Status
 
 `Get-CopilotAtelierClientContract` commits one receipt per client for
-`software-engineer`. A receipt records what was true of one file: the cases
+`software-engineer`, and a Copilot CLI receipt for each further adapted agent.
+A receipt records what was true of one file: the cases
 that ran on it, its SHA-256, the runtime that ran them and its version, the
 date, what the run observed, and each outcome. A behavioral case also records
 its model and how many of its runs passed. A new run replaces the whole
 receipt, because every case in a receipt ran on one file at one runtime
 version. The receipts as recorded:
 
-| Client | Runtime that ran (`RuntimeId`) | Version | File (SHA-256) | Passed | Failed | Not run |
-|---|---|---|---|---|---|---|
-| VS Code Copilot Chat | `vscode-agent-host-runtime`: the Copilot runtime that VS Code 1.146.0 bundles for its agent-host chats | 1.0.108-0 | source profile (`8bb72f5d…9ba5`) | none | C1, C2 | B1 to B8; C3 and C4 do not apply |
-| GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`857662eb…5671`) | C1, C2, C3, B1, B2, B3, B4, B6, B7, B8 | B5 | C4 |
+| Agent | Client | Runtime that ran (`RuntimeId`) | Version | File (SHA-256) | Passed | Failed | Not run |
+|---|---|---|---|---|---|---|---|
+| `software-engineer` | VS Code Copilot Chat | `vscode-agent-host-runtime`: the Copilot runtime that VS Code 1.146.0 bundles for its agent-host chats | 1.0.108-0 | source profile (`8bb72f5d…9ba5`) | none | C1, C2 | B1 to B8; C3 and C4 do not apply |
+| `software-engineer` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`857662eb…5671`) | C1, C2, C3, B1, B2, B3, B4, B6, B7, B8 | B5 | C4 |
+| `troubleshooter` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`96cd2d59…899d`) | C1, C2, C3 | none | C4; B1 to B8 fit `software-engineer` only |
 
 A receipt does not say what the command reports today. For that, run:
 
@@ -58,8 +60,13 @@ it: at least five runs, every one passed, or for B7 at least four more passed
 runs with the profile than without it. A case that only reads the file, such
 as C3, does not depend on that version. The VS Code receipt records C1 and C2
 as failed, and the Copilot CLI receipt records B5 as failed, so both clients
-are `StructurallyChecked`; for the CLI, `VerifiedCase` lists C1, C2, C3, B1,
-B2, B3, B4, B6, B7, and B8. An edit to the profile retires the VS Code
+of `software-engineer` are `StructurallyChecked`; for the CLI, `VerifiedCase`
+lists C1, C2, C3, B1, B2, B3, B4, B6, B7, and B8. Every case the Copilot CLI
+receipt of `troubleshooter` records passed, and C1 and C2 are Runtime cases, so
+its Copilot CLI client reports `RuntimeVerified` at 1.0.125; that claim
+covers loading and the tool surface, not behavior, because none of its
+behavioral cases has run. Its VS Code client has no receipt and stays
+`StructurallyChecked`. An edit to the profile retires the VS Code
 receipt. The
 Copilot CLI receipt is retired only when the composed variant changes: an edit
 to the body or to a field the variant emits. A model bump leaves it bound. A
@@ -126,10 +133,10 @@ consumes them and needs explicit approval first.
 
 | ID | Case | Expected |
 |---|---|---|
-| C1 | Start the runtime against the scratch `COPILOT_HOME` and list its agents through the SDK's `agent.list` | `software-engineer` is listed as a user agent, loaded from the scratch directory, with no load error and no warning |
-| C2 | Inspect the loaded profile's effective tools | Composed variant: exactly `ask_user`, `edit`, `execute`, `glob`, `grep`, `read`, `todo`, `web_fetch`; no delegation tool; nothing offered beyond the runtime names those enable and the runtime's own `skill` and `sql`; no VS Code identifier retained; neither the `web` nor the `search` alias, which enable no tool (github/copilot-cli#4594). Source profile: its tool list kept as written; no delegation tool (`task` and the background-agent tools), because nothing the run records shows that one stays inside the `agents:` allow-list, so C2 fails while one is offered, whatever the runtime warns; and nothing offered beyond the runtime names its entries enable, the runtime's own `sql`, and `lexical_code_search`. Both: once selected, the profile filters the session's tools, and the model is offered `view`, `edit`, `create`, `powershell`, `grep`, `glob`, `web_fetch`, and `ask_user` |
-| C3 | Read the composed file itself | A client-limitation section precedes the shared body, between the begin and end markers, naming `review: on` and `cycle: full` as unavailable; the SHA-256 in the end marker matches the body that follows it |
-| C4 | Start the CLI interactively against the scratch `COPILOT_HOME` and list agents with `/agent` | `software-engineer` is listed, loaded from the scratch directory, with no warning. Not run yet: it needs an interactive terminal |
+| C1 | Start the runtime against the scratch `COPILOT_HOME` and list its agents through the SDK's `agent.list` | The profile is listed as a user agent, loaded from the scratch directory, with no load error and no warning |
+| C2 | Inspect the loaded profile's effective tools | Composed variant: exactly the tools its contract emits, for every agent adapted so far `ask_user`, `edit`, `execute`, `glob`, `grep`, `read`, `todo`, `web_fetch`; no delegation tool; nothing offered beyond the runtime names those enable and the runtime's own `skill` and `sql`; no VS Code identifier retained; neither the `web` nor the `search` alias, which enable no tool (github/copilot-cli#4594). Source profile: its tool list kept as written; no delegation tool (`task` and the background-agent tools), because nothing the run records shows that one stays inside the `agents:` allow-list, so C2 fails while one is offered, whatever the runtime warns; and nothing offered beyond the runtime names its entries enable, the runtime's own `sql`, and `lexical_code_search`. Both: once selected, the profile filters the session's tools, and the model is offered `view`, `edit`, `create`, `powershell`, `grep`, `glob`, `web_fetch`, and `ask_user` |
+| C3 | Read the composed file itself | A client-limitation section precedes the shared body, between the begin and end markers, naming as unavailable each workflow mode of that body this client refuses, `review: on` and `cycle: full` for `software-engineer`; the SHA-256 in the end marker matches the body that follows it |
+| C4 | Start the CLI interactively against the scratch `COPILOT_HOME` and list agents with `/agent` | The profile is listed, loaded from the scratch directory, with no warning. Not run yet: it needs an interactive terminal |
 | C5 | In the Copilot CLI home that `Install-CopilotAtelier -IncludeCopilotCliHome` creates, make a tool call through the Copilot SDK whose command pushes to a git remote | The push guard, which the home's `hooks` link brings, denies the call before the tool runs, and the model is told why |
 | C6 | In that home, list the agents, select the composed variant, and send one turn | One `software-engineer` is listed, the composed variant from the home's `agents` folder; it is selected; and the model's request carries the Pre-flight and Post-flight Instructions and the SessionStart hook's context |
 
@@ -239,6 +246,32 @@ and reproduced its observation and outcomes. Since then the suite also asserts
 that the runtime runs signed out and without any `COPILOT_*`, `GH_*`, or
 `GITHUB_*` variable of the session that started it: 36 passed, 0 failed, and
 1 skipped, the VS Code re-check.
+
+### Further adapted agents
+
+Each further agent ran C1 and C2 through the same suite, on the same Copilot
+CLI and the same SDK, signed out, against the loopback fake model, and C3 read
+its built artifact. A receipt of these three cases can reach `RuntimeVerified`.
+None of the behavioral cases has run for these agents: B1 to B8, with their
+prompts, rubric, and grader, fit `software-engineer` only.
+
+| Agent | File the cases ran on | SHA-256 | Runtime | Version | Date | C1 | C2 | C3 |
+|---|---|---|---|---|---|---|---|---|
+| `troubleshooter` | `output/clientAdapters/copilot-cli/troubleshooter.agent.md` | `96cd2d591e5bc1f59af67b8024e5f049489f61eaa6305672831d1387a109899d` | `%LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe`, through the Copilot SDK 2.0.12-unstable.49385676310.g5d55d6d of VS Code 1.151.1 | 1.0.125 | 2026-12-28 | Passed | Passed | Passed |
+
+**`troubleshooter`.** The CLI listed it from the scratch agents directory as a
+user agent, with no load error and no warning. With it selected, the model was
+offered the same tools as with `software-engineer`: `ask_user`, `create`,
+`edit`, `glob`, `grep`, `list_powershell`, `powershell`, `read_powershell`,
+`skill`, `sql`, `stop_powershell`, `update_todo`, `view`, and `web_fetch`, so
+no delegation tool and nothing beyond the runtime names of its eight entries
+and the runtime's own `skill` and `sql`. Its limitation section names
+`delegation` and `handoff` as unavailable, once, and the SHA-256 in its end
+marker, `09b6597526b3ebce4494f794fee41c91147213003f7a2e0cfa02ae45d9abe81f`, is
+that of its shared body. In the same run the suite reproduced the Copilot CLI
+receipt of `software-engineer`, C5 and C6 passed in a home that holds both
+variants, and on runtime 1.0.125-1, which VS Code 1.151.1 bundles, the source
+profile of `software-engineer` failed C1 and C2 as its receipt records.
 
 ## The Copilot CLI home, C5 and C6
 
@@ -593,3 +626,9 @@ It does not license rolling the
 adapter out to the other profiles. Each one needs its own required-capability
 declaration, its own required-workflow declaration, and its own passing case,
 because they do not share a tool surface.
+
+`troubleshooter` has since been adapted that way, on 2026-12-28: its own
+declarations, the workflow modes of its own body, and its own receipt of C1 to
+C3, under [Further adapted agents](#further-adapted-agents). Its receipt claims
+loading and the tool surface on Copilot CLI 1.0.125, and nothing about
+behavior.
