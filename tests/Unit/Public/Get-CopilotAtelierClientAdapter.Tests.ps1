@@ -1177,7 +1177,7 @@ Describe 'Get-CopilotAtelierClientAdapter' -Tag 'Unit' {
     It 'Should report only the agents that have been adapted so far' {
         $result = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli')
 
-        $result.Name | Should -Be @('software-engineer', 'troubleshooter')
+        $result.Name | Should -Be @('software-engineer', 'troubleshooter', 'software-architect')
         $result.IsAdapted | Should -BeTrue
     }
 

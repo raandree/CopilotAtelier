@@ -1122,6 +1122,15 @@ names the agent for the next step, `software-engineer` or, in VS Code Copilot
 Chat, `technical-writer`, instead of handing over. Its `bounded-default` is the
 six phases of the diagnosis.
 
+`software-architect` starts `cycle: full` in VS Code and ends with the
+*Implement the Design Concept* and *Threat-model the Design* handoffs. Its
+variant names `cycle: full` and `handoff` as unavailable: after sign-off it
+records the Design Concept and names `software-engineer` or, in VS Code Copilot
+Chat, `security-reviewer`, and never starts the implementation itself. Its
+`bounded-default` is the interview, the Design Concept, and the sign-off gate.
+It asks through `ask_user` where its body names the VS Code question tool, so
+the interview needs an interactive session.
+
 That section is presentation composed by this repository, not a change to the
 shared body, and its boundary is explicit: it sits between
 `<!-- copilot-atelier:client-limitations:begin ... -->` and a matching `:end`
@@ -1134,8 +1143,9 @@ profile's shared body does not offer.
 
 The rollout grows one profile at a time. Each adapted profile has its own
 required-capability and required-workflow declarations, its own compatibility
-tests, and its own receipt; `software-engineer` and `troubleshooter` are
-adapted. Asking for any other profile is an error until it has passed the same.
+tests, and its own receipt; `software-engineer`, `troubleshooter`, and
+`software-architect` are adapted. Asking for any other profile is an error
+until it has passed the same.
 
 **Installation channels.** The `Build_Client_Adapter_Variants` build task writes
 the composed variants to `output/clientAdapters/<client>/` for review. They are
@@ -1170,6 +1180,7 @@ function Start-CopilotCliHome
 
 Start-CopilotCliHome
 Start-CopilotCliHome -Agent troubleshooter
+Start-CopilotCliHome -Agent software-architect
 ```
 
 The function restores the variable when the CLI exits. Set in the shell
@@ -1316,11 +1327,12 @@ B5 failed in one of five runs: that run initialized the Memory Bank only after
 it had changed the code. Every run wrote its Pre-flight acknowledgment only in
 its final reply, and no run could read the session clock, which the grant does
 not cover. So both clients of `software-engineer` report `StructurallyChecked`.
-`troubleshooter` passed C1 to C3 on Copilot CLI 1.0.125 on 2026-12-28, so its
-Copilot CLI client reports `RuntimeVerified`: the CLI loads it without a
-warning and offers it no delegation and no tool beyond its mapping. None of
-its behavioral cases has run, so nothing is claimed about how it works there,
-and its VS Code client stays `StructurallyChecked`.
+`troubleshooter` and `software-architect` passed C1 to C3 on Copilot CLI
+1.0.125 on 2026-12-28, so their Copilot CLI clients report `RuntimeVerified`:
+the CLI loads each without a warning and offers it no delegation and no tool
+beyond its mapping. None of their behavioral cases has run, so nothing is
+claimed about how they work there, and their VS Code clients stay
+`StructurallyChecked`.
 `Get-CopilotAtelierClientAdapter` reports `RuntimeVerified` only while every
 case of a receipt passed and one of them is a Runtime case (C1 or C2), naming
 that runtime and version (`VerifiedRuntime`,

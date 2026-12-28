@@ -11,7 +11,10 @@ The outcomes are under [Runs](#runs),
 [Behavioral runs](#behavioral-runs), and
 [Behavioral runs in the Copilot CLI home](#behavioral-runs-in-the-copilot-cli-home),
 and the client contract commits each set as a receipt; the run of 2026-12-17
-replaced the Copilot CLI receipt. C5 and C6, added on 2026-12-16, test the
+replaced the Copilot CLI receipt. On 2026-12-28 C1 to C3 ran for
+`troubleshooter` and `software-architect`, the further adapted agents, each of
+which has a receipt of its own; the behavioral cases fit `software-engineer`
+only and did not run for them. C5 and C6, added on 2026-12-16, test the
 Copilot CLI home rather than the composed
 file, so no receipt records them. The runtime suite runs them only on a Windows
 x64 host that has VS Code's bundled Copilot SDK, Node.js, the standalone
@@ -39,6 +42,7 @@ version. The receipts as recorded:
 | `software-engineer` | VS Code Copilot Chat | `vscode-agent-host-runtime`: the Copilot runtime that VS Code 1.146.0 bundles for its agent-host chats | 1.0.108-0 | source profile (`8bb72f5d…9ba5`) | none | C1, C2 | B1 to B8; C3 and C4 do not apply |
 | `software-engineer` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`857662eb…5671`) | C1, C2, C3, B1, B2, B3, B4, B6, B7, B8 | B5 | C4 |
 | `troubleshooter` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`96cd2d59…899d`) | C1, C2, C3 | none | C4; B1 to B8 fit `software-engineer` only |
+| `software-architect` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`8d667543…d262`) | C1, C2, C3 | none | C4; B1 to B8 fit `software-engineer` only |
 
 A receipt does not say what the command reports today. For that, run:
 
@@ -62,11 +66,11 @@ as C3, does not depend on that version. The VS Code receipt records C1 and C2
 as failed, and the Copilot CLI receipt records B5 as failed, so both clients
 of `software-engineer` are `StructurallyChecked`; for the CLI, `VerifiedCase`
 lists C1, C2, C3, B1, B2, B3, B4, B6, B7, and B8. Every case the Copilot CLI
-receipt of `troubleshooter` records passed, and C1 and C2 are Runtime cases, so
-its Copilot CLI client reports `RuntimeVerified` at 1.0.125; that claim
-covers loading and the tool surface, not behavior, because none of its
-behavioral cases has run. Its VS Code client has no receipt and stays
-`StructurallyChecked`. An edit to the profile retires the VS Code
+receipts of `troubleshooter` and `software-architect` record passed, and C1 and
+C2 are Runtime cases, so their Copilot CLI clients report `RuntimeVerified` at
+1.0.125; that claim covers loading and the tool surface, not behavior, because
+none of their behavioral cases has run. Their VS Code clients have no receipt
+and stay `StructurallyChecked`. An edit to the profile retires the VS Code
 receipt. The
 Copilot CLI receipt is retired only when the composed variant changes: an edit
 to the body or to a field the variant emits. A model bump leaves it bound. A
@@ -135,7 +139,7 @@ consumes them and needs explicit approval first.
 |---|---|---|
 | C1 | Start the runtime against the scratch `COPILOT_HOME` and list its agents through the SDK's `agent.list` | The profile is listed as a user agent, loaded from the scratch directory, with no load error and no warning |
 | C2 | Inspect the loaded profile's effective tools | Composed variant: exactly the tools its contract emits, for every agent adapted so far `ask_user`, `edit`, `execute`, `glob`, `grep`, `read`, `todo`, `web_fetch`; no delegation tool; nothing offered beyond the runtime names those enable and the runtime's own `skill` and `sql`; no VS Code identifier retained; neither the `web` nor the `search` alias, which enable no tool (github/copilot-cli#4594). Source profile: its tool list kept as written; no delegation tool (`task` and the background-agent tools), because nothing the run records shows that one stays inside the `agents:` allow-list, so C2 fails while one is offered, whatever the runtime warns; and nothing offered beyond the runtime names its entries enable, the runtime's own `sql`, and `lexical_code_search`. Both: once selected, the profile filters the session's tools, and the model is offered `view`, `edit`, `create`, `powershell`, `grep`, `glob`, `web_fetch`, and `ask_user` |
-| C3 | Read the composed file itself | A client-limitation section precedes the shared body, between the begin and end markers, naming as unavailable each workflow mode of that body this client refuses, `review: on` and `cycle: full` for `software-engineer`; the SHA-256 in the end marker matches the body that follows it |
+| C3 | Read the composed file itself | A client-limitation section precedes the shared body, between the begin and end markers, naming as unavailable each workflow mode of that body this client refuses: `review: on` and `cycle: full` for `software-engineer`, `delegation` and `handoff` for `troubleshooter`, `cycle: full` and `handoff` for `software-architect`; the SHA-256 in the end marker matches the body that follows it |
 | C4 | Start the CLI interactively against the scratch `COPILOT_HOME` and list agents with `/agent` | The profile is listed, loaded from the scratch directory, with no warning. Not run yet: it needs an interactive terminal |
 | C5 | In the Copilot CLI home that `Install-CopilotAtelier -IncludeCopilotCliHome` creates, make a tool call through the Copilot SDK whose command pushes to a git remote | The push guard, which the home's `hooks` link brings, denies the call before the tool runs, and the model is told why |
 | C6 | In that home, list the agents, select the composed variant, and send one turn | One `software-engineer` is listed, the composed variant from the home's `agents` folder; it is selected; and the model's request carries the Pre-flight and Post-flight Instructions and the SessionStart hook's context |
@@ -258,6 +262,7 @@ prompts, rubric, and grader, fit `software-engineer` only.
 | Agent | File the cases ran on | SHA-256 | Runtime | Version | Date | C1 | C2 | C3 |
 |---|---|---|---|---|---|---|---|---|
 | `troubleshooter` | `output/clientAdapters/copilot-cli/troubleshooter.agent.md` | `96cd2d591e5bc1f59af67b8024e5f049489f61eaa6305672831d1387a109899d` | `%LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe`, through the Copilot SDK 2.0.12-unstable.49385676310.g5d55d6d of VS Code 1.151.1 | 1.0.125 | 2026-12-28 | Passed | Passed | Passed |
+| `software-architect` | `output/clientAdapters/copilot-cli/software-architect.agent.md` | `8d66754375fc0bb20657b345cf2bff86e92b6e7dabe13d23f7d1a69fa418d262` | `%LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe`, through the Copilot SDK 2.0.12-unstable.49385676310.g5d55d6d of VS Code 1.151.1 | 1.0.125 | 2026-12-28 | Passed | Passed | Passed |
 
 **`troubleshooter`.** The CLI listed it from the scratch agents directory as a
 user agent, with no load error and no warning. With it selected, the model was
@@ -272,6 +277,15 @@ that of its shared body. In the same run the suite reproduced the Copilot CLI
 receipt of `software-engineer`, C5 and C6 passed in a home that holds both
 variants, and on runtime 1.0.125-1, which VS Code 1.151.1 bundles, the source
 profile of `software-engineer` failed C1 and C2 as its receipt records.
+
+**`software-architect`.** The CLI listed it the same way, with no load error
+and no warning, and with it selected offered exactly the same tools as with
+the other two: no delegation tool, and nothing beyond its eight entries and the
+runtime's own `skill` and `sql`. Its limitation section names `cycle: full`
+and `handoff` as unavailable, once, and the SHA-256 in its end marker,
+`dbb358065a19501500c05a16464f7dacbf6bdd2bbf6ac5190b4296a42c41302c`, is that of
+its shared body. In that run C5 and C6 passed in a home that holds all three
+variants, each listed once.
 
 ## The Copilot CLI home, C5 and C6
 
@@ -627,8 +641,8 @@ adapter out to the other profiles. Each one needs its own required-capability
 declaration, its own required-workflow declaration, and its own passing case,
 because they do not share a tool surface.
 
-`troubleshooter` has since been adapted that way, on 2026-12-28: its own
-declarations, the workflow modes of its own body, and its own receipt of C1 to
-C3, under [Further adapted agents](#further-adapted-agents). Its receipt claims
-loading and the tool surface on Copilot CLI 1.0.125, and nothing about
-behavior.
+`troubleshooter` and `software-architect` have since been adapted that way, on
+2026-12-28: each with its own declarations, the workflow modes of its own body,
+and its own receipt of C1 to C3, under
+[Further adapted agents](#further-adapted-agents). Each receipt claims loading
+and the tool surface on Copilot CLI 1.0.125, and nothing about behavior.

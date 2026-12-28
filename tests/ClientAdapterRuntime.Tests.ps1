@@ -104,7 +104,7 @@ BeforeDiscovery {
         receipt that run re-checks: that runtime ignores agents:, so no other
         profile claims anything for VS Code.
     #>
-    $script:adaptedAgent = @('software-engineer', 'troubleshooter')
+    $script:adaptedAgent = @('software-engineer', 'troubleshooter', 'software-architect')
 
     $script:adapterRuns = @(
         @{
