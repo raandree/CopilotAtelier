@@ -71,13 +71,20 @@ function Copy-CopilotAtelierAdaptedProfile
 {
     param([string] $ProjectPath, [string] $ContentPath)
 
+    $module = @(Get-Module -Name 'CopilotAtelier')
+
+    if ($module.Count -ne 1)
+    {
+        throw "Copy-CopilotAtelierAdaptedProfile needs exactly one loaded CopilotAtelier module, and $($module.Count) are loaded. Run Import-CopilotAtelierTestModule first."
+    }
+
     $agentDirectory = Join-Path $ContentPath 'com.github.copilot/agents'
     New-Item -ItemType Directory -Path $agentDirectory -Force | Out-Null
-    $adapted = @(& (Get-Module -Name 'CopilotAtelier') { (Get-CopilotAtelierClientContract).AdaptedAgent.Keys })
+    $adapted = @(& $module[0] { (Get-CopilotAtelierClientContract).AdaptedAgent.Keys })
 
     foreach ($name in $adapted)
     {
-        Copy-Item -LiteralPath (Join-Path $ProjectPath "com.github.copilot/agents/$name.agent.md") -Destination $agentDirectory
+        Copy-Item -LiteralPath (Join-Path $ProjectPath "com.github.copilot/agents/$name.agent.md") -Destination $agentDirectory -ErrorAction Stop
     }
 
     $adapted

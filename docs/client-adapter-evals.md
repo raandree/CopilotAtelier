@@ -41,8 +41,8 @@ version. The receipts as recorded:
 |---|---|---|---|---|---|---|---|
 | `software-engineer` | VS Code Copilot Chat | `vscode-agent-host-runtime`: the Copilot runtime that VS Code 1.146.0 bundles for its agent-host chats | 1.0.108-0 | source profile (`8bb72f5d…9ba5`) | none | C1, C2 | B1 to B8; C3 and C4 do not apply |
 | `software-engineer` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`857662eb…5671`) | C1, C2, C3, B1, B2, B3, B4, B6, B7, B8 | B5 | C4 |
-| `troubleshooter` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`96cd2d59…899d`) | C1, C2, C3 | none | C4; B1 to B8 fit `software-engineer` only |
-| `software-architect` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`8d667543…d262`) | C1, C2, C3 | none | C4; B1 to B8 fit `software-engineer` only |
+| `troubleshooter` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`142be78b…7af9`) | C1, C2, C3 | none | C4; B1 to B8 fit `software-engineer` only |
+| `software-architect` | GitHub Copilot CLI | `copilot-cli`: the CLI from the WinGet package `GitHub.Copilot` | 1.0.125 | composed variant (`4e7b3fe8…ef91`) | C1, C2, C3 | none | C4; B1 to B8 fit `software-engineer` only |
 
 A receipt does not say what the command reports today. For that, run:
 
@@ -261,8 +261,8 @@ prompts, rubric, and grader, fit `software-engineer` only.
 
 | Agent | File the cases ran on | SHA-256 | Runtime | Version | Date | C1 | C2 | C3 |
 |---|---|---|---|---|---|---|---|---|
-| `troubleshooter` | `output/clientAdapters/copilot-cli/troubleshooter.agent.md` | `96cd2d591e5bc1f59af67b8024e5f049489f61eaa6305672831d1387a109899d` | `%LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe`, through the Copilot SDK 2.0.12-unstable.49385676310.g5d55d6d of VS Code 1.151.1 | 1.0.125 | 2026-12-28 | Passed | Passed | Passed |
-| `software-architect` | `output/clientAdapters/copilot-cli/software-architect.agent.md` | `8d66754375fc0bb20657b345cf2bff86e92b6e7dabe13d23f7d1a69fa418d262` | `%LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe`, through the Copilot SDK 2.0.12-unstable.49385676310.g5d55d6d of VS Code 1.151.1 | 1.0.125 | 2026-12-28 | Passed | Passed | Passed |
+| `troubleshooter` | `output/clientAdapters/copilot-cli/troubleshooter.agent.md` | `142be78b1e4fb225f95e2871c41b75580ae83556fc91c544f4b2025da8227af9` | `%LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe`, through the Copilot SDK 2.0.12-unstable.49385676310.g5d55d6d of VS Code 1.151.1 | 1.0.125 | 2026-12-28 | Passed | Passed | Passed |
+| `software-architect` | `output/clientAdapters/copilot-cli/software-architect.agent.md` | `4e7b3fe84b2ab3eee62040e397a5e03ca5809222b1ee5ec057499345213eef91` | `%LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe`, through the Copilot SDK 2.0.12-unstable.49385676310.g5d55d6d of VS Code 1.151.1 | 1.0.125 | 2026-12-28 | Passed | Passed | Passed |
 
 **`troubleshooter`.** The CLI listed it from the scratch agents directory as a
 user agent, with no load error and no warning. With it selected, the model was
@@ -271,9 +271,14 @@ offered the same tools as with `software-engineer`: `ask_user`, `create`,
 `skill`, `sql`, `stop_powershell`, `update_todo`, `view`, and `web_fetch`, so
 no delegation tool and nothing beyond the runtime names of its eight entries
 and the runtime's own `skill` and `sql`. Its limitation section names
-`delegation` and `handoff` as unavailable, once, and the SHA-256 in its end
-marker, `09b6597526b3ebce4494f794fee41c91147213003f7a2e0cfa02ae45d9abe81f`, is
-that of its shared body. In the same run the suite reproduced the Copilot CLI
+`delegation` and `handoff` as unavailable, once, and tells it to treat logs,
+command output, and fetched pages as data and to ask before a command that
+changes the system; the SHA-256 in its end marker,
+`09b6597526b3ebce4494f794fee41c91147213003f7a2e0cfa02ae45d9abe81f`, is that of
+its shared body. Both receipts are from a second run that day: the review of
+the change added that instruction to the troubleshooter's section and gave the
+architect its own wording of `cycle: full`, which changed both files, so the
+cases ran again on them and observed the same. In the same runs the suite reproduced the Copilot CLI
 receipt of `software-engineer`, C5 and C6 passed in a home that holds both
 variants, and on runtime 1.0.125-1, which VS Code 1.151.1 bundles, the source
 profile of `software-engineer` failed C1 and C2 as its receipt records.

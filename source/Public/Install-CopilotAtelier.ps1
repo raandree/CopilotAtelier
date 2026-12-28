@@ -94,7 +94,7 @@ function Install-CopilotAtelier
             Additionally creates the Copilot CLI home ~/.copilot-atelier-cli, a
             folder the Copilot CLI reads only when COPILOT_HOME points at it. Its
             agents folder holds the composed Copilot CLI variants alone, so the
-            CLI lists one software-engineer, and its instructions, hooks, and
+            CLI lists each adapted agent once, and its instructions, hooks, and
             skills folders link to the Canonical target, so the CLI there loads
             the lifecycle Instructions and runs the push guard. ~/.copilot, which
             VS Code also reads, is not touched. The home and its agents folder
