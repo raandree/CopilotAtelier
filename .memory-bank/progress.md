@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-28
+last-verified: 2026-12-29
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -79,9 +79,9 @@ pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- Brief 20 (handoff folder) carries brief 07's follow-ups: a Copilot CLI home with the Instructions and the push guard (B5), and a held-out
-  rerun of B3 and B4 with the grader's word list and write tools widened and frozen first. Still open beside it: C4 in an interactive
-  terminal, and the VS Code receipt again on runtime 1.0.125-1 (its outcomes held).
+- After brief 09 (details in the handoff `backlog.md`): the installer still sets `COPILOT_ALLOW_ALL=1` at User scope by default (R09-01); behavioral cases for
+  `troubleshooter` and `software-architect`, and B5 again, are paid; C4 needs an interactive terminal; the VS Code receipt is due again on runtime 1.0.125-1. Every
+  full gate leaves 18 `reddit-read-*` and `dump-cookies-*` folders in `%TEMP%`: two tests under `tests/AuthenticatedWebExtraction` never remove theirs.
 - Rule on the nine-step plan of the research dossier of 2026-11-11 (`investigation-customization-obsolescence-risk.md`); its step 1, the hook backstop, holds
   since #68 and the guard's denial of a live push on 2026-12-12.
 - Probe VS Code Local's hook input for the Skill and file tools (tool names, payload, `matcher`) before
