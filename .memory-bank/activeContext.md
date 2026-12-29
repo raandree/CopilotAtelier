@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-27
+last-verified: 2026-12-28
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,13 +9,10 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 20, a Copilot CLI home with the lifecycle and the push guard** (2026-12-16 to 2026-12-18, `ai/cli-home-lifecycle`, pushed up to `0bb8a2b`, CI green on
-three systems). Layout A (owner): `Install-CopilotAtelier -IncludeCopilotCliHome` makes `~/.copilot-atelier-cli` (variants under a SHA-256 manifest with the
-Canonical target and `keptLinks`; links for `instructions`, `hooks`, `skills`). Three independent reviews, all fixed: the last (`91ffc48`) made the README
-launcher's `--add-dir` grant opt-in (`Start-CopilotCliHome -GrantInstructions`, owner): a granted `-p` run may plant an always-on Instruction nothing reports.
-Second paid sweep (grader v3, 12.21 USD): B1 to B4 and B6 to B8 passed, B5 4/5, so the CLI client stays `StructurallyChecked`; the SessionStart sentence is
-aligned (`871fc2d`), unmeasured. Gate on `871fc2d` 6,498 passed. PR #73 is open (owner, 2026-12-27); its `Plan Review Package` audit failed on two new
-advisories unrelated to the branch, fixed there in a commit of its own (jsdom 28.1.0, es-toolkit 1.54.0). Next: push it, CI green, squash-merge; then brief 09.
+**Brief 09, the adapter rollout, is committed on `ai/adapter-rollout`, not pushed** (`084f4f7` groundwork, `3bbb174` `troubleshooter`, `7ebdd0e` `software-architect`, `c94ffe7`
+and `31351e0` review fixes, on `a587e84`): both chosen under delegation, each with its own workflow table and a CLI receipt of C1 to C3 (`RuntimeVerified`, no behavioral case);
+`software-engineer`'s variant byte-identical. Review: Request changes (R09-01 security, R09-02 overclaims), fixed, follow-up Approve; the README launcher no longer pre-approves tools,
+but the installer still sets `COPILOT_ALLOW_ALL=1` (a residual for the owner). Block-scalar descriptions still do not compose. Next: the owner accepts the residuals, pushes, merges.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -42,6 +39,9 @@ elapsed line is pinned to its own chat's clock (Decision 0024), so one test in
 
 ## Previous focuses
 
+- **Brief 20, the Copilot CLI home (2026-12-16 to 2026-12-27).** Merged as #73 (`25fc42e`). Layout A (owner); three independent reviews, all fixed; the README
+  launcher's `--add-dir` grant is opt-in (owner), because a granted `-p` run may plant an always-on Instruction nothing reports. Second paid sweep (grader v3,
+  12.21 USD): all cases but B5 (4/5) passed, so the CLI client stays `StructurallyChecked`; the SessionStart sentence is aligned (`871fc2d`), unmeasured.
 - **Brief 07, the paid behavioral cases of the CLI variant (2026-12-15 to 2026-12-16).** 35 runs, 2.35 USD with the pilot; B1, B2, B6, B7 (5 against 0),
   B8 passed, B3, B4, B5 failed; one receipt with C1 to C3; merged as #72 (`33bbed6`, `6.2.0-preview0016`).
 - **Brief 08, the paid evals of two Skills (2026-12-13 to 2026-12-15).** 16.99 USD; review Fail led to grader version 2; merged as #70 (`5a529f4`) and

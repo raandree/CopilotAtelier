@@ -54,8 +54,16 @@ function ConvertTo-CopilotAtelierClientAgent
 
         .PARAMETER RequiredWorkflow
             Workflow modes the composed variant must be able to run, such as
-            bounded-default, review:on or cycle:full. An unsupported one raises
-            a terminating error instead of producing deployable content.
+            bounded-default, review:on or cycle:full. A mode the client cannot
+            run, or one the workflow table does not declare, raises a
+            terminating error instead of producing deployable content.
+
+        .PARAMETER Workflow
+            The workflow modes the profile's shared body offers, keyed by mode,
+            each with its status on this client, the reason, and what the
+            variant does instead. Get-CopilotAtelierClientAdapter passes the
+            table an adapted agent declares. Without it, the client's default
+            applies, the modes of the shared engineering body.
 
         .OUTPUTS
             System.Management.Automation.PSCustomObject
@@ -85,7 +93,12 @@ function ConvertTo-CopilotAtelierClientAgent
 
         [Parameter()]
         [System.String[]]
-        $RequiredWorkflow = @()
+        $RequiredWorkflow = @(),
+
+        [Parameter()]
+        [ValidateNotNull()]
+        [System.Collections.IDictionary]
+        $Workflow
     )
 
     $ErrorActionPreference = 'Stop'
@@ -142,10 +155,19 @@ function ConvertTo-CopilotAtelierClientAgent
         $fileName -replace '\.agent\.md$', ''
     }
 
+    $workflowTable = if ($PSBoundParameters.ContainsKey('Workflow'))
+    {
+        $Workflow
+    }
+    else
+    {
+        $clientContract.Workflow
+    }
+
     $workflowCapability = @(
-        foreach ($workflow in $clientContract.Workflow.Keys)
+        foreach ($workflowName in $workflowTable.Keys)
         {
-            $clientContract.Workflow[$workflow]
+            $workflowTable[$workflowName]
         }
     )
 
@@ -154,6 +176,17 @@ function ConvertTo-CopilotAtelierClientAgent
             Where-Object -FilterScript { $_.Status -ne 'Supported' } |
             ForEach-Object -Process { $_.Workflow }
     )
+
+    # A mode the table does not declare is one the body does not offer, so requiring it fails closed.
+    $undeclaredWorkflow = @(
+        $RequiredWorkflow |
+            Where-Object -FilterScript { -not $workflowTable.Contains($_) }
+    )
+
+    if ($undeclaredWorkflow)
+    {
+        throw "The '$Client' variant of '$agentName' cannot run the required workflow: $($undeclaredWorkflow -join ', '), which its profile does not declare. Nothing is composed, because a variant cannot promise a workflow its shared body does not offer."
+    }
 
     $refusedWorkflow = @(
         $RequiredWorkflow |
@@ -331,10 +364,10 @@ function ConvertTo-CopilotAtelierClientAgent
     $limitation.Add('### Unsupported workflow modes')
     $limitation.Add('')
 
-    foreach ($workflow in $unsupportedWorkflow)
+    foreach ($workflowName in $unsupportedWorkflow)
     {
-        $entry = $clientContract.Workflow[$workflow]
-        $limitation.Add("- ``$($workflow -replace ':', ': ')`` is not available on this client. $($entry.Reason) $($entry.ClientInstruction)")
+        $entry = $workflowTable[$workflowName]
+        $limitation.Add("- ``$($workflowName -replace ':', ': ')`` is not available on this client. $($entry.Reason) $($entry.ClientInstruction)")
     }
 
     $limitation.Add('')

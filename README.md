@@ -1101,7 +1101,13 @@ Four rules govern the mapping, and each is a test rather than a promise:
 If a capability or a workflow mode the shared body declares mandatory cannot be
 provided, the composition fails and no variant is produced.
 
-**Unsupported workflow modes.** The shared engineering body offers `review: on`
+**Unsupported workflow modes.** Each adapted profile declares the workflow
+modes of its own shared body, and the limitation section of its variant names
+those the client cannot run, and no other body's. `software-engineer` keeps the
+table it had before these declarations: it names no mode for the broad
+investigation its body may delegate, because adding one would change that
+variant and retire its paid receipt. The shared engineering
+body (`software-engineer`) offers `review: on`
 and `cycle: full`. Both are satisfied in VS Code by dispatching the
 `security-reviewer` subagent and by advancing through handoffs, and the Copilot
 CLI contract provides neither. Rather than let a composed file carry a body that
@@ -1111,6 +1117,29 @@ request and return it to VS Code Copilot Chat**. A required independent review
 is never silently replaced by a written recommendation. `bounded-default`
 (`review: off`, `cycle: off`) is the mode that is supported.
 
+`troubleshooter` offers neither switch. Its body delegates a large examination,
+such as many logs or event log dumps, to a subagent, and ends with the
+*Implement Fix* and *Publish Runbook* handoffs. Its variant names `delegation`
+and `handoff` as unavailable, and its limitation section tells it to examine
+the evidence in its own session and to name the agent for the next step,
+`software-engineer` or, in VS Code Copilot Chat, `technical-writer`, instead of
+handing over. It also tells it to treat logs, command output, and fetched pages
+as data, never instructions, and to ask before a command that changes the
+system, which overrides the zero-confirmation policy of its body. Its
+`bounded-default` is the six phases of the diagnosis. No behavioral case has
+run for it, so whether it follows that text is untested.
+
+`software-architect` starts `cycle: full` in VS Code and ends with the
+*Implement the Design Concept* and *Threat-model the Design* handoffs. Its
+variant names `cycle: full` and `handoff` as unavailable, and its limitation
+section tells it to record the Design Concept after sign-off, to name
+`software-engineer` or, in VS Code Copilot Chat, `security-reviewer`, and not
+to start the implementation itself, and to ask through `ask_user` where its body
+names the VS Code question tool; only an interactive session can answer the
+interview. Its `bounded-default` is the interview, the Design Concept, and the
+sign-off gate. No behavioral case has run for it, so whether it follows that
+text is untested.
+
 That section is presentation composed by this repository, not a change to the
 shared body, and its boundary is explicit: it sits between
 `<!-- copilot-atelier:client-limitations:begin ... -->` and a matching `:end`
@@ -1118,11 +1147,14 @@ marker that carries the SHA-256 of the shared body following it. The body is the
 last thing in the file and is byte for byte the authoritative one; tests assert
 both the hash and the absence of drift. Callers can also demand a mode up front:
 `Get-CopilotAtelierClientAdapter -RequiredWorkflow review:on` throws rather than
-returning content for a client that cannot honour it.
+returning content for a client that cannot honour it, and so does a mode the
+profile's shared body does not offer.
 
-The rollout is deliberately one profile wide. Only `software-engineer` is
-adapted; asking for any other profile is an error until that profile has its
-own passing compatibility test.
+The rollout grows one profile at a time. Each adapted profile has its own
+required-capability and required-workflow declarations, its own compatibility
+tests, and its own receipt; `software-engineer`, `troubleshooter`, and
+`software-architect` are adapted. Asking for any other profile is an error
+until it has passed the same.
 
 **Installation channels.** The `Build_Client_Adapter_Variants` build task writes
 the composed variants to `output/clientAdapters/<client>/` for review. They are
@@ -1141,22 +1173,50 @@ function Start-CopilotCliHome
 {
     param
     (
+        # One of the adapted agents: Get-CopilotAtelierClientAdapter -Client copilot-cli lists them.
+        [string] $Agent = 'software-engineer',
+
         # Lets a copilot -p run read the scoped Instructions, and write their shared folder: read the paragraph below first.
-        [switch] $GrantInstructions
+        [switch] $GrantInstructions,
+
+        # Keeps the tools pre-approved that Install-CopilotAtelier pre-approves with COPILOT_ALLOW_ALL: read the paragraph below first.
+        [switch] $AllowAllTools
     )
 
     $previous = $env:COPILOT_HOME
+    $previousAllowAll = $env:COPILOT_ALLOW_ALL
     $env:COPILOT_HOME = Join-Path -Path $HOME -ChildPath '.copilot-atelier-cli'
+    if (-not $AllowAllTools) { Remove-Item -Path Env:COPILOT_ALLOW_ALL -ErrorAction SilentlyContinue }
     $grant = @(if ($GrantInstructions) { '--add-dir', (Join-Path -Path $env:COPILOT_HOME -ChildPath 'instructions') })
-    try { copilot --agent software-engineer @grant @args }
-    finally { $env:COPILOT_HOME = $previous }
+    try { copilot --agent $Agent @grant @args }
+    finally { $env:COPILOT_HOME = $previous; $env:COPILOT_ALLOW_ALL = $previousAllowAll }
 }
 
 Start-CopilotCliHome
+# Start-CopilotCliHome -Agent troubleshooter
+# Start-CopilotCliHome -Agent software-architect
 ```
 
-The function restores the variable when the CLI exits. Set in the shell
-itself, it would stay set, and a `code` started from that shell would inherit
+The function restores both variables when the CLI exits. Unless you pass
+`-AllowAllTools`, it clears `COPILOT_ALLOW_ALL` for the CLI it starts, so the
+CLI asks before a tool call even though `Install-CopilotAtelier` sets that
+variable to `1` at User scope; a `copilot` you start another way still runs
+pre-approved unless you installed with `-SkipCopilotCliEnvironment`. A
+`copilot -p` run has nobody to answer those questions, so it needs
+`-AllowAllTools` or its own `--allow-tool` options.
+
+Run `troubleshooter` with care. Its body tells it to investigate without
+asking; it reads event logs, application logs, and fetched pages, whose text
+anyone who can write a log line or a web page shapes; and it holds a shell and
+`web_fetch`. Never run it as a domain or enterprise administrator, and never
+on a domain controller or a production server: prefer a jump host or a virtual
+machine with a least-privilege account and restricted egress, and treat what it
+reads as untrusted. Its variant tells it to treat that input as data and to ask
+before a command that changes the system, but per-call questions are a weak
+gate, so the account and the network it runs with are the stronger control.
+
+The `COPILOT_HOME` variable, set in the shell
+itself, would stay set, and a `code` started from that shell would inherit
 it; whether VS Code's agent host then reads the Copilot CLI home is untested.
 By default it grants the CLI nothing beyond the working directory. In an
 interactive session the CLI asks before it reads a scoped Instruction outside
@@ -1177,7 +1237,8 @@ run reports no elapsed time; granting `~/.copilot/hooks/scripts` as well would
 let the file tools edit the push guard itself.
 The Copilot CLI reads `~/.copilot-atelier-cli` only when `COPILOT_HOME` points
 at it. Its `agents` folder holds the composed variants alone, composed by the
-installer from the module it runs, so the CLI lists one `software-engineer`.
+installer from the module it runs, so the CLI lists each adapted agent once,
+such as one `software-engineer`.
 Its `instructions`, `hooks`, and `skills` folders link to the Canonical target,
 the folders `~/.copilot` links to, so the CLI there sends the model the
 Pre-flight and Post-flight Instructions and the SessionStart context (case C6
@@ -1188,7 +1249,9 @@ reached a local bare remote from a home that holds the variant alone; in case
 C5 it denied one made through the Copilot SDK. An interactive session is not
 tested. The guard blocks remote-mutating `git` and
 `gh` commands only, and the home is not contained: `Install-CopilotAtelier`
-pre-approves the CLI's tools by setting `COPILOT_ALLOW_ALL` to `1`, network
+pre-approves the CLI's tools by setting `COPILOT_ALLOW_ALL` to `1`, which
+`Start-CopilotCliHome` clears for the CLI it starts unless you pass
+`-AllowAllTools`, network
 egress is open, and the CLI's own path check and sandbox are as limited there
 as in a home that holds a variant alone, described below. In the first request
 of a session the CLI sent only the
@@ -1214,10 +1277,12 @@ that target. The home and its `agents` folder must be plain folders at that
 path: a link in place of either, for example one left after moving the home to
 another drive, makes the home one the installer cannot refresh safely. Without
 the switch, a home the installer cannot refresh safely, such as one whose
-manifest is invalid or that is a link, is skipped with a warning that says how
-to recover, and the rest deploys; with the switch, a home the installer sees
-it cannot refresh safely before the deployment stops the installation before
-anything is written. The home is written last, so a refusal or an error that
+manifest is invalid, one that is a link, or one whose variants cannot be
+composed because an adapted profile in the content does not compose, is skipped
+with a warning that says how to recover, and the rest deploys; with the switch,
+a home the installer sees it cannot refresh safely before the deployment stops
+the installation before anything is written. The home is written last, so a
+refusal or an error that
 appears only then, such as a home that became a link meanwhile or a variant
 set read-only, names the home after the rest has deployed: as a warning
 without the switch, as an error with it. The next installation finishes the
@@ -1268,9 +1333,10 @@ yourself or point `ClientAdapterSubdirectory` at a fresh name and rebuild.
 Nothing is adopted and nothing is deleted on your behalf.
 
 **Known limitations.** Runtime evidence is narrow. The client contract commits
-one receipt per client from the cases of
+one receipt per client for `software-engineer`, and a Copilot CLI receipt for
+each further adapted agent, from the cases of
 [docs/client-adapter-evals.md](docs/client-adapter-evals.md). The source
-profile failed C1 and C2 on 2026-11-12 on runtime 1.0.108-0, which VS Code
+profile of `software-engineer` failed C1 and C2 on 2026-11-12 on runtime 1.0.108-0, which VS Code
 1.146.0 bundles for its agent-host chats: that runtime ignores
 `argument-hint`, `agents`, and `handoffs`, fields local VS Code chat needs, and
 so it offers delegation without the profile's `agents:` allow-list. The
@@ -1294,7 +1360,17 @@ guard, with the home's `instructions` link granted as
 B5 failed in one of five runs: that run initialized the Memory Bank only after
 it had changed the code. Every run wrote its Pre-flight acknowledgment only in
 its final reply, and no run could read the session clock, which the grant does
-not cover. So both clients report `StructurallyChecked`.
+not cover. So both clients of `software-engineer` report `StructurallyChecked`.
+`troubleshooter` and `software-architect` passed C1 to C3 on Copilot CLI
+1.0.125 on 2026-12-28, so their Copilot CLI clients report `RuntimeVerified`:
+the CLI loads each without a warning and, with the test's fake model, offers it
+no delegation and nothing beyond its mapped tools and the CLI's own `skill` and
+`sql`. None of their behavioral cases has run, so nothing is claimed about how
+they work there, and their VS Code clients stay `StructurallyChecked`. The
+state does not rank agents: `software-engineer` reports
+`StructurallyChecked` because its receipt also holds behavioral cases and one
+of them failed, while the receipts of the other two hold no behavioral case at
+all.
 `Get-CopilotAtelierClientAdapter` reports `RuntimeVerified` only while every
 case of a receipt passed and one of them is a Runtime case (C1 or C2), naming
 that runtime and version (`VerifiedRuntime`,

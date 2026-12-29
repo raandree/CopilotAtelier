@@ -94,7 +94,7 @@ function Install-CopilotAtelier
             Additionally creates the Copilot CLI home ~/.copilot-atelier-cli, a
             folder the Copilot CLI reads only when COPILOT_HOME points at it. Its
             agents folder holds the composed Copilot CLI variants alone, so the
-            CLI lists one software-engineer, and its instructions, hooks, and
+            CLI lists each adapted agent once, and its instructions, hooks, and
             skills folders link to the Canonical target, so the CLI there loads
             the lifecycle Instructions and runs the push guard. ~/.copilot, which
             VS Code also reads, is not touched. The home and its agents folder
@@ -288,11 +288,12 @@ function Install-CopilotAtelier
         last.
     #>
     $copilotCliHomeManifestPath = Join-Path -Path $path.CopilotCliHome -ChildPath '.copilot-atelier-cli-home.json'
-    $copilotCliVariant = @()
     $copilotCliHomePlan = $null
     $getCopilotCliHomePlan = {
         try
         {
+            # Composed here, so an adapted profile that does not compose skips the home without the switch, as any other refusal does.
+            $copilotCliVariant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $ContentPath)
             $plan = Get-CopilotAtelierCliHomePlan -Path $path.CopilotCliHome -TargetPath $path.TargetPath -Variant $copilotCliVariant -Retarget:$IncludeCopilotCliHome
         }
         catch
@@ -319,7 +320,6 @@ function Install-CopilotAtelier
 
     if ($IncludeCopilotCliHome -or (Test-Path -LiteralPath $copilotCliHomeManifestPath))
     {
-        $copilotCliVariant = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $ContentPath)
         $copilotCliHomePlan = & $getCopilotCliHomePlan
     }
 

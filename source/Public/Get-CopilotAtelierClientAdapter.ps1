@@ -81,7 +81,8 @@ function Get-CopilotAtelierClientAdapter
         .PARAMETER RequiredWorkflow
             Workflow modes the caller depends on, such as bounded-default,
             review:on or cycle:full. A client that cannot run one of them raises
-            a terminating error instead of returning content.
+            a terminating error instead of returning content, and so does a mode
+            the profile's shared body does not offer.
 
         .OUTPUTS
             System.Management.Automation.PSCustomObject
@@ -200,7 +201,7 @@ function Get-CopilotAtelierClientAdapter
             }
 
             $composed = ConvertTo-CopilotAtelierClientAgent -Path $sourcePath -Client $currentClient `
-                -RequiredCapability $adapted.RequiredCapability -RequiredWorkflow $workflow
+                -RequiredCapability $adapted.RequiredCapability -RequiredWorkflow $workflow -Workflow $adapted.Workflow[$currentClient]
 
             # The bytes a client loads: the shipped profile as it is on disk, or
             # the composed content exactly as the build writes it.

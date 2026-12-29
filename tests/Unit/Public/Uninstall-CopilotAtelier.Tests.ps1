@@ -169,7 +169,7 @@ Describe 'Uninstall-CopilotAtelier' -Tag 'Unit' {
 Describe 'Uninstall-CopilotAtelier with a Copilot CLI home' -Tag 'Unit' {
     BeforeEach {
         $script:profile = New-CopilotAtelierTestProfile -Root (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -ProjectPath $script:projectPath
-        Copy-Item -LiteralPath (Join-Path $script:projectPath 'com.github.copilot/agents/software-engineer.agent.md') -Destination (Join-Path $script:profile.ContentPath 'com.github.copilot/agents')
+        $script:adaptedProfile = @(Copy-CopilotAtelierAdaptedProfile -ProjectPath $script:projectPath -ContentPath $script:profile.ContentPath)
         $script:installation = Install-CopilotAtelier -ContentPath $script:profile.ContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment
         $script:cliHome = Join-Path $script:profile.HomePath '.copilot-atelier-cli'
         $script:cliVariant = Join-Path $script:cliHome 'agents/software-engineer.agent.md'
@@ -229,7 +229,8 @@ Describe 'Uninstall-CopilotAtelier with a Copilot CLI home' -Tag 'Unit' {
 
     It 'Should refuse an agents folder that is a link before removing anything' {
         $elsewhere = New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -Force
-        Remove-Item -LiteralPath $script:cliVariant -Force
+        # Every adapted variant goes, so the agents folder can become a link.
+        Get-ChildItem -LiteralPath (Split-Path $script:cliVariant -Parent) -File -Force | Remove-Item -Force
         [System.IO.Directory]::Delete((Split-Path $script:cliVariant -Parent), $false)
         $linkType = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'Junction' } else { 'SymbolicLink' }
         New-Item -ItemType $linkType -Path (Split-Path $script:cliVariant -Parent) -Target $elsewhere.FullName | Out-Null
@@ -298,7 +299,7 @@ Describe 'Uninstall-CopilotAtelier with a Copilot CLI home' -Tag 'Unit' {
         }
 
         ((Get-Content -LiteralPath $transcript -Raw) -replace '\r?\n', '') |
-            Should -BeLike ("*1 Copilot CLI variant(s) with the links of the Copilot CLI home '" + $script:cliHome + "'*")
+            Should -BeLike ("*$($script:adaptedProfile.Count) Copilot CLI variant(s) with the links of the Copilot CLI home '" + $script:cliHome + "'*")
     }
 
     It 'Should uninstall and leave a home without a manifest as it is when <Case>' -ForEach @(
@@ -309,7 +310,8 @@ Describe 'Uninstall-CopilotAtelier with a Copilot CLI home' -Tag 'Unit' {
         $elsewhere = New-Item -ItemType Directory -Path (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -Force
         Set-Content -LiteralPath (Join-Path $elsewhere.FullName 'mine.agent.md') -Value 'an agent of the user''s own'
         Remove-Item -LiteralPath $script:cliManifest -Force
-        Remove-Item -LiteralPath $script:cliVariant -Force
+        # Every adapted variant goes, so the agents folder can be removed without recursion.
+        Get-ChildItem -LiteralPath (Split-Path $script:cliVariant -Parent) -File -Force | Remove-Item -Force
         [System.IO.Directory]::Delete((Split-Path $script:cliVariant -Parent), $false)
         if ($Layout -eq 'AgentsLink')
         {

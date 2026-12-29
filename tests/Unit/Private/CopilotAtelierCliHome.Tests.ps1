@@ -7,7 +7,7 @@ BeforeAll {
 Describe 'The Copilot CLI home steps with a plan made before the home changed' -Tag 'Unit' {
     BeforeEach {
         $script:profile = New-CopilotAtelierTestProfile -Root (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -ProjectPath $script:projectPath
-        Copy-Item -LiteralPath (Join-Path $script:projectPath 'com.github.copilot/agents/software-engineer.agent.md') -Destination (Join-Path $script:profile.ContentPath 'com.github.copilot/agents')
+        $null = Copy-CopilotAtelierAdaptedProfile -ProjectPath $script:projectPath -ContentPath $script:profile.ContentPath
         $null = Install-CopilotAtelier -ContentPath $script:profile.ContentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment
         $script:cliHome = Join-Path $script:profile.HomePath '.copilot-atelier-cli'
         $script:cliVariant = Join-Path $script:cliHome 'agents/software-engineer.agent.md'

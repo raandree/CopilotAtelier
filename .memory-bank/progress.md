@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-27
+last-verified: 2026-12-29
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -14,13 +14,19 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 49729239271) on 2026-12-16, after #71
-(`1a675c9`, run 49576625260) published `6.2.0-preview0015`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 52171576100, green on three systems) on 2026-12-27 at 21:55 UTC, after #72
+(`33bbed6`, run 49729239271) published `6.2.0-preview0016`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
-- **2026-12-27**: PR #73 (brief 20) opened by the owner; CI's audit of `tools/plan-review` failed on two high advisories that began to match after 2026-12-17,
-  on `main` too: `parse5` (jsdom 26.1.0 to 28.1.0) and `es-toolkit` (1.54.0). Neither reachable; `npm test` 256 of 256 on Node 22.12, 25.6, and 26.15, Edge 46 of 46.
+- **2026-12-28**: Brief 09, the adapter rollout, on `ai/adapter-rollout` (not pushed): `troubleshooter` and `software-architect` adapted for the Copilot CLI, chosen
+  under delegation (the owner runs none in the CLI), after a groundwork commit: per-agent workflow tables (`software-engineer` byte-identical), a fail-closed
+  `-RequiredWorkflow`, and an installer that skips the home when an adapted profile does not compose. C1 to C3 passed for both on CLI 1.0.125
+  (`RuntimeVerified` for loading and the tool surface); no behavioral case ran, no paid run. Review: Request changes (R09-01, the troubleshooter with
+  pre-approved tools; R09-02, overclaims), fixed in `c94ffe7` and `31351e0`, follow-up Approve; the README launcher now clears `COPILOT_ALLOW_ALL`.
+- **2026-12-27**: PR #73 (brief 20) merged by the owner as `25fc42e`. CI's audit of `tools/plan-review` had failed on two high advisories that began to match after
+  2026-12-17, on `main` too: `parse5` (jsdom 26.1.0 to 28.1.0) and `es-toolkit` (1.54.0). Neither reachable; `npm test` 256 of 256 on Node 22.12, 25.6, and 26.15,
+  Edge 46 of 46. The next run lost its macOS job to a shortage of GitHub runners; the rerun passed on all three systems.
 - **2026-12-16 to 2026-12-18**: Brief 20, a Copilot CLI home with the lifecycle and the push guard (`software-engineer`, layout A on the owner's
   ruling), on `ai/cli-home-lifecycle`: `Install-CopilotAtelier -IncludeCopilotCliHome`, test-first, three independent reviews, each fixed (the second found
   that the module no longer parsed in Windows PowerShell 5.1, now gated by a QA case; the third made the launcher's write grant opt-in); gate on `871fc2d`
@@ -73,9 +79,9 @@ pre-release is `6.2.0-preview0016`, which CI published from #72 (`33bbed6`, run 
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- Brief 20 (handoff folder) carries brief 07's follow-ups: a Copilot CLI home with the Instructions and the push guard (B5), and a held-out
-  rerun of B3 and B4 with the grader's word list and write tools widened and frozen first. Still open beside it: C4 in an interactive
-  terminal, and the VS Code receipt again on runtime 1.0.125-1 (its outcomes held).
+- After brief 09 (details in the handoff `backlog.md`): the installer still sets `COPILOT_ALLOW_ALL=1` at User scope by default (R09-01); behavioral cases for
+  `troubleshooter` and `software-architect`, and B5 again, are paid; C4 needs an interactive terminal; the VS Code receipt is due again on runtime 1.0.125-1. Every
+  full gate leaves 18 `reddit-read-*` and `dump-cookies-*` folders in `%TEMP%`: two tests under `tests/AuthenticatedWebExtraction` never remove theirs.
 - Rule on the nine-step plan of the research dossier of 2026-11-11 (`investigation-customization-obsolescence-risk.md`); its step 1, the hook backstop, holds
   since #68 and the guard's denial of a live push on 2026-12-12.
 - Probe VS Code Local's hook input for the Skill and file tools (tool names, payload, `matcher`) before

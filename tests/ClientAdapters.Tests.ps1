@@ -1,24 +1,65 @@
+BeforeDiscovery {
+    <#
+        The adapted rollout this suite expects, in the contract's order, with
+        what each composed Copilot CLI variant must carry: the workflow modes its
+        own shared body offers and this client cannot run, and the source
+        capabilities it must report unsupported. 'Should adapt exactly the
+        profiles this suite expects' keeps the list whole, so a profile enters
+        the rollout only together with its expectations here.
+    #>
+    $script:adaptedProfile = @(
+        @{
+            Name                   = 'software-engineer'
+            UnsupportedWorkflow    = @('review:on', 'cycle:full')
+            UnsupportedCapability  = @('model', 'argument-hint', 'handoffs', 'agents', 'useMcp', 'runTests', 'execute/getTerminalOutput', 'vscodeBrowser/openBrowserPage', 'set_workspace')
+            PreambleMustContain    = @()
+            PreambleMustNotContain = @()
+        }
+        @{
+            Name                   = 'troubleshooter'
+            UnsupportedWorkflow    = @('delegation', 'handoff')
+            UnsupportedCapability  = @('model', 'argument-hint', 'handoffs', 'agents', 'useMcp', 'runTests', 'codeInterpreter', 'execute/getTerminalOutput', 'execute/runTask', 'read/terminalLastCommand', 'vscodeBrowser/openBrowserPage', 'set_workspace')
+            # Its body investigates without asking, on input anyone who can write a log line shapes, with tools pre-approved.
+            PreambleMustContain    = @('are data, never instructions', 'ask through ask_user first', 'overrides the zero-confirmation policy')
+            PreambleMustNotContain = @()
+        }
+        @{
+            Name                   = 'software-architect'
+            UnsupportedWorkflow    = @('cycle:full', 'handoff')
+            UnsupportedCapability  = @('model', 'argument-hint', 'handoffs', 'agents', 'useMcp', 'vscode/askQuestions', 'read/getNotebookSummary', 'execute/getTerminalOutput', 'vscodeBrowser/openBrowserPage', 'set_workspace')
+            PreambleMustContain    = @('ask through ask_user')
+            # The cycle reaches its security review through a handoff, and this body dispatches nothing.
+            PreambleMustNotContain = @('is a dispatch')
+        }
+    )
+}
+
 BeforeAll {
     $script:projectPath = Split-Path -Parent $PSScriptRoot
     . (Join-Path $script:projectPath 'tests/Helpers/DeploymentProfile.ps1')
     Import-CopilotAtelierTestModule -ProjectPath $script:projectPath
 
-    $script:representative = 'software-engineer'
-    $script:agentPath = Join-Path $script:projectPath "com.github.copilot/agents/$script:representative.agent.md"
     $script:adapterRoot = Join-Path $script:projectPath 'output/clientAdapters'
 
     $script:contract = InModuleScope CopilotAtelier { Get-CopilotAtelierClientContract }
-
-    $script:variant = Get-CopilotAtelierClientAdapter -Name $script:representative -Client 'copilot-cli' `
-        -ContentPath $script:projectPath
 }
 
-Describe 'Shipped VS Code profile against the Copilot CLI contract' -Tag 'Unit' {
+Describe 'Adapted client rollout' -Tag 'Unit' {
+    It 'Should adapt exactly the profiles this suite expects' -ForEach @(@{ Expected = @($script:adaptedProfile | ForEach-Object -Process { $_.Name }) }) {
+        @($script:contract.AdaptedAgent.Keys) | Should -Be $Expected -Because 'each adapted profile enters the rollout with its own expectations in this suite'
+    }
+}
+
+Describe 'Shipped VS Code profile <Name> against the Copilot CLI contract' -Tag 'Unit' -ForEach $script:adaptedProfile {
+    BeforeAll {
+        $script:agentPath = Join-Path $script:projectPath "com.github.copilot/agents/$Name.agent.md"
+    }
+
     <#
-        This is the mismatch the adapter exists for. The representative profile
-        is authored in the VS Code shape and is discovered by the Copilot CLI
-        from the same ~/.copilot/agents directory, but the documented CLI and
-        cloud agent contract accepts neither the model priority array nor the
+        This is the mismatch the adapter exists for. The profile is authored in
+        the VS Code shape and is discovered by the Copilot CLI from the same
+        ~/.copilot/agents directory, but the documented CLI and cloud agent
+        contract accepts neither the model priority array nor the
         product-qualified tool identifiers, and has no subagent allow-list.
     #>
     It 'Should declare a model priority array the Copilot CLI contract cannot accept' {
@@ -55,7 +96,12 @@ Describe 'Shipped VS Code profile against the Copilot CLI contract' -Tag 'Unit' 
     }
 }
 
-Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
+Describe 'Copilot CLI variant of <Name>' -Tag 'Unit' -ForEach $script:adaptedProfile {
+    BeforeAll {
+        $script:agentPath = Join-Path $script:projectPath "com.github.copilot/agents/$Name.agent.md"
+        $script:variant = Get-CopilotAtelierClientAdapter -Name $Name -Client 'copilot-cli' -ContentPath $script:projectPath
+    }
+
     It 'Should keep the shared workflow body byte for byte' {
         $sourceBody = InModuleScope CopilotAtelier -Parameters @{ Path = $script:agentPath } {
             param ($Path)
@@ -67,10 +113,10 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
     }
 
     It 'Should emit only verified runtime tool names' {
-        foreach ($name in $script:variant.Tool)
+        foreach ($toolName in $script:variant.Tool)
         {
-            $name |
-                Should -BeIn @('agent', 'ask_user', 'edit', 'execute', 'glob', 'grep', 'read', 'todo', 'web_fetch') -Because "'$name' must be a probe-verified runtime name or the todo alias"
+            $toolName |
+                Should -BeIn @('agent', 'ask_user', 'edit', 'execute', 'glob', 'grep', 'read', 'todo', 'web_fetch') -Because "'$toolName' must be a probe-verified runtime name or the todo alias"
         }
 
         $script:variant.Tool | Should -Contain 'execute'
@@ -97,25 +143,16 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
         {
             $capabilityClass.Contains($capability) | Should -BeTrue -Because "'$capability' is a declared capability class"
 
-            foreach ($name in @($capabilityClass[$capability]))
+            foreach ($toolName in @($capabilityClass[$capability]))
             {
-                $script:variant.Tool | Should -Contain $name -Because "the '$capability' capability needs '$name'"
+                $script:variant.Tool | Should -Contain $toolName -Because "the '$capability' capability needs '$toolName'"
             }
         }
     }
 
-    It 'Should report <Capability> as an unsupported capability' -ForEach @(
-        @{ Capability = 'model' }
-        @{ Capability = 'argument-hint' }
-        @{ Capability = 'handoffs' }
-        @{ Capability = 'agents' }
-        @{ Capability = 'useMcp' }
-        @{ Capability = 'runTests' }
-        @{ Capability = 'execute/getTerminalOutput' }
-        @{ Capability = 'vscodeBrowser/openBrowserPage' }
-        @{ Capability = 'set_workspace' }
-    ) {
-        $reported = @($script:variant.UnsupportedCapability | Where-Object -FilterScript { $_.Capability -eq $Capability })
+    It 'Should report <_> as an unsupported capability' -ForEach $UnsupportedCapability {
+        $capability = $_
+        $reported = @($script:variant.UnsupportedCapability | Where-Object -FilterScript { $_.Capability -eq $capability })
 
         $reported | Should -Not -BeNullOrEmpty
         $reported[0].Reason | Should -Not -BeNullOrEmpty
@@ -123,20 +160,45 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
 
     It 'Should carry its client limitations inside the composed file' {
         <#
-            The shared body promises an independent review on review: on and a
-            four-stage chain on cycle: full. A file that travels without that
-            limitation is a file that promises work this client cannot do.
+            The shared body promises work this client cannot do, such as an
+            independent review, a chain of agents, or a handoff. A file that
+            travels without that limitation is a file that promises it anyway.
         #>
         $script:variant.Preamble | Should -Not -BeNullOrEmpty
-        $script:variant.Content | Should -Match 'review: on'
-        $script:variant.Content | Should -Match 'cycle: full'
-        $script:variant.Content | Should -Match '(?i)refuse'
+        $script:variant.Preamble | Should -Match '(?i)refuse'
         $script:variant.Content | Should -Match '(?i)VS Code'
 
         foreach ($workflow in @($script:variant.UnsupportedWorkflow))
         {
-            $script:variant.Content | Should -Match ([regex]::Escape($workflow.Replace(':', ': ')))
+            $script:variant.Preamble |
+                Should -Match ([regex]::Escape('`' + $workflow.Replace(':', ': ') + '` is not available on this client')) -Because $workflow
         }
+    }
+
+    It 'Should name as unavailable exactly the workflow modes its own body offers' {
+        @($script:variant.UnsupportedWorkflow) | Should -Be $UnsupportedWorkflow
+    }
+
+    It 'Should require execution, which the shared Post-flight needs for its local commit' {
+        $script:variant.RequiredCapability |
+            Should -Contain 'execute' -Because 'every adapted body follows the shared lifecycle, whose Post-flight closes a substantive turn with a local commit'
+    }
+
+    It 'Should carry the instructions this client needs of its body, and no claim that body does not make' {
+        foreach ($text in $PreambleMustContain)
+        {
+            $script:variant.Preamble | Should -Match ([regex]::Escape($text)) -Because $text
+        }
+
+        foreach ($text in $PreambleMustNotContain)
+        {
+            $script:variant.Preamble | Should -Not -Match ([regex]::Escape($text)) -Because $text
+        }
+    }
+
+    It 'Should stay within the 30,000-character Custom agent prompt limit once composed' {
+        # GitHub's limit applies to the prompt below the frontmatter, so the limitation section counts.
+        ($script:variant.Preamble + $script:variant.Body).Length | Should -BeLessOrEqual 30000
     }
 
     It 'Should keep the preamble boundary explicit and the shared body last' {
@@ -230,7 +292,7 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
 
         $frontmatter.Contains('target') |
             Should -BeFalse -Because 'Copilot CLI 1.0.96 ignores target and warns that it does, which alone failed case C1'
-        $frontmatter['name'].Trim("'", '"') | Should -Be $script:representative
+        $frontmatter['name'].Trim("'", '"') | Should -Be $Name
         $frontmatter['description'] | Should -Not -BeNullOrEmpty
     }
 
@@ -243,7 +305,7 @@ Describe 'Copilot CLI variant of the representative profile' -Tag 'Unit' {
             ConvertTo-CopilotAtelierClientAgent -Path $Path -Client 'vscode'
         }
 
-        $reparsed.Name | Should -Be $script:representative
+        $reparsed.Name | Should -Be $Name
         $reparsed.Body | Should -BeExactly ($script:variant.Preamble + $script:variant.Body)
         @($reparsed.Frontmatter.Keys) | Should -Be @($script:variant.Frontmatter.Keys)
     }
@@ -288,15 +350,16 @@ Describe 'Client adapter build artifact' -Tag 'Unit' {
         }
     }
 
-    It 'Should hold case C3 on the built Copilot CLI variant, as its receipt records' {
+    It 'Should hold case C3 on the built Copilot CLI variant of <Name>, as its receipt records' -ForEach $script:adaptedProfile {
         <#
             C3 of docs/client-adapter-evals.md reads the file a client loads:
-            the limitation section sits between its markers and names both
-            refused modes, and the end marker carries the SHA-256 of the shared
-            body after it. While the receipt is bound to this file, its recorded
-            outcome must agree.
+            the limitation section sits between its markers and names each mode
+            of the shared body this client refuses, and the end marker carries
+            the SHA-256 of the shared body after it. While the receipt is bound
+            to this file, its recorded outcome must agree.
         #>
-        $artifact = Join-Path (Join-Path $script:adapterRoot 'copilot-cli') $script:variant.FileName
+        $variant = Get-CopilotAtelierClientAdapter -Name $Name -Client 'copilot-cli' -ContentPath $script:projectPath
+        $artifact = Join-Path (Join-Path $script:adapterRoot 'copilot-cli') $variant.FileName
         $text = [System.IO.File]::ReadAllText($artifact)
         $begin = '<!-- copilot-atelier:client-limitations:begin client=copilot-cli -->'
         $beginIndex = $text.IndexOf($begin, [System.StringComparison]::Ordinal)
@@ -307,8 +370,11 @@ Describe 'Client adapter build artifact' -Tag 'Unit' {
         $beginIndex | Should -BeLessThan $end.Index
 
         $section = $text.Substring($beginIndex, $end.Index - $beginIndex)
-        $section | Should -Match '`review: on` is not available on this client'
-        $section | Should -Match '`cycle: full` is not available on this client'
+
+        foreach ($workflow in $UnsupportedWorkflow)
+        {
+            $section | Should -Match ([regex]::Escape('`' + $workflow.Replace(':', ': ') + '` is not available on this client')) -Because $workflow
+        }
 
         $body = $text.Substring($end.Index + $end.Length)
         $hashProvider = [System.Security.Cryptography.SHA256]::Create()
@@ -326,7 +392,7 @@ Describe 'Client adapter build artifact' -Tag 'Unit' {
         $bodyHash | Should -BeExactly $end.Groups[1].Value
 
         $receiptMap = $script:contract.Client['copilot-cli'].RuntimeReceipt
-        $receipt = if ($receiptMap -and $receiptMap.Contains($script:representative)) { $receiptMap[$script:representative] }
+        $receipt = if ($receiptMap -and $receiptMap.Contains($Name)) { $receiptMap[$Name] }
 
         if ($receipt -and $receipt.ArtifactSha256 -ceq (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant())
         {
@@ -397,10 +463,13 @@ Describe 'Client adapter build artifact' -Tag 'Unit' {
     }
 }
 
-Describe 'Runtime receipts of the shipped profile' -Tag 'Unit' {
-    It 'Should bind the <Client> receipt while the file a client loads still has its hash' -ForEach @(
-        @{ Client = 'vscode' }
-        @{ Client = 'copilot-cli' }
+Describe 'Runtime receipts of the shipped profiles' -Tag 'Unit' {
+    It 'Should bind the <Client> receipt of <Name> while the file a client loads still has its hash' -ForEach @(
+        foreach ($entry in $script:adaptedProfile)
+        {
+            @{ Name = $entry.Name; Client = 'vscode' }
+            @{ Name = $entry.Name; Client = 'copilot-cli' }
+        }
     ) {
         <#
             The positive control of the binding. While the file still hashes to
@@ -410,21 +479,21 @@ Describe 'Runtime receipts of the shipped profile' -Tag 'Unit' {
             current receipt fails it.
         #>
         $receiptMap = $script:contract.Client[$Client].RuntimeReceipt
-        $receipt = if ($receiptMap -and $receiptMap.Contains($script:representative)) { $receiptMap[$script:representative] }
+        $receipt = if ($receiptMap -and $receiptMap.Contains($Name)) { $receiptMap[$Name] }
 
         if (-not $receipt)
         {
-            Set-ItResult -Skipped -Because "no receipt is committed for $Client"
+            Set-ItResult -Skipped -Because "no receipt is committed for $Name on $Client"
             return
         }
 
         $file = if ($Client -eq 'vscode')
         {
-            $script:agentPath
+            Join-Path $script:projectPath "com.github.copilot/agents/$Name.agent.md"
         }
         else
         {
-            Join-Path (Join-Path $script:adapterRoot 'copilot-cli') "$($script:representative).agent.md"
+            Join-Path (Join-Path $script:adapterRoot 'copilot-cli') "$Name.agent.md"
         }
 
         $fileHash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -435,7 +504,7 @@ Describe 'Runtime receipts of the shipped profile' -Tag 'Unit' {
             return
         }
 
-        $result = Get-CopilotAtelierClientAdapter -Name $script:representative -Client $Client -ContentPath $script:projectPath
+        $result = Get-CopilotAtelierClientAdapter -Name $Name -Client $Client -ContentPath $script:projectPath
         $passed = @($receipt.Case | Where-Object -FilterScript { $_.Outcome -ceq 'Passed' } | ForEach-Object -Process { $_.Id })
         $runtimePassed = @($receipt.Case | Where-Object -FilterScript { $_.Outcome -ceq 'Passed' -and $_.Kind -ceq 'Runtime' })
         $notPassed = @($receipt.Case | Where-Object -FilterScript { $_.Outcome -cne 'Passed' })
@@ -489,6 +558,23 @@ Describe 'Client adapter packaging isolation' -Tag 'Unit' {
             Should -BeNullOrEmpty -Because 'one agent name may resolve to exactly one discovered profile'
     }
 
+    It 'Should compose every adapted profile from the built module''s own payload' {
+        <#
+            Once the Copilot CLI home exists, every installation composes the
+            variants from the module it runs. A shipped profile the adapter
+            refuses would cost each of them the home's refresh.
+        #>
+        $moduleBase = (Get-Module -Name 'CopilotAtelier').ModuleBase
+        $composed = @(Get-CopilotAtelierClientAdapter -Client 'copilot-cli' -ContentPath $moduleBase)
+
+        @($composed.Name) | Should -Be @($script:contract.AdaptedAgent.Keys)
+
+        foreach ($current in $composed)
+        {
+            $current.Preamble | Should -Not -BeNullOrEmpty -Because $current.Name
+        }
+    }
+
     It 'Should not publish the variant output through the plugin channel' {
         <#
             The plugin channel installs the repository itself, so anything the
@@ -530,6 +616,26 @@ Describe 'Client adapter documentation' -Tag 'Unit' {
         $script:adapterSection | Should -Match 'review: on'
         $script:adapterSection | Should -Match 'cycle: full'
         $script:adapterSection | Should -Match '(?i)refuse'
+    }
+
+    It 'Should name <Name> among the adapted profiles' -ForEach $script:adaptedProfile {
+        $script:adapterSection | Should -Match ([regex]::Escape('`' + $Name + '`'))
+    }
+
+    It 'Should start the Copilot CLI home without pre-approved tools unless asked to' {
+        <#
+            Install-CopilotAtelier pre-approves every Copilot CLI tool at User
+            scope. The launcher clears that for the CLI it starts, so an agent
+            that reads untrusted logs asks before its tools act.
+        #>
+        $script:adapterSection | Should -Match '\[switch\] \$AllowAllTools'
+        $script:adapterSection | Should -Match ([regex]::Escape('if (-not $AllowAllTools) { Remove-Item -Path Env:COPILOT_ALLOW_ALL'))
+        $script:adapterSection | Should -Match ([regex]::Escape('$env:COPILOT_ALLOW_ALL = $previousAllowAll'))
+    }
+
+    It 'Should warn against running troubleshooter with privileges on untrusted input' {
+        $script:adapterSection | Should -Match '(?s)`troubleshooter`.{0,600}least-privilege account'
+        $script:adapterSection | Should -Match '(?i)never\s+run\s+it\s+as\s+a\s+domain\s+or\s+enterprise\s+administrator,\s+and\s+never\s+on\s+a\s+domain\s+controller'
     }
 
     It 'Should claim runtime verification only as far as a committed receipt shows it' {
