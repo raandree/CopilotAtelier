@@ -27,29 +27,39 @@ a file edit, and a `web_fetch`:
 | Run | `COPILOT_ALLOW_ALL` | Shell | Edit | `web_fetch` |
 |---|---|---|---|---|
 | `copilot -p` | absent, `0` | refused | refused | refused |
-| `copilot -p` | `1`, ` Yes `, `true` | ran | ran | ran |
-| `copilot -p` | `maybe` | the CLI refused to start | | |
+| `copilot -p` | `1`, ` Yes `, `true`, `1` + no-break space | ran | ran | ran |
+| `copilot -p` | `maybe`, byte-order mark + `1`, `1` + zero-width space | the CLI refused to start | | |
 | `Start-CopilotCliHome`, as published | `1` | refused | refused | refused |
 | `Start-CopilotCliHome -AllowAllTools`, as published | `1` | ran | ran | ran |
 | `Start-CopilotCliHome -AllowAllTools`, as published | absent | refused | refused | refused |
+| `Start-CopilotCliHome`, as changed | absent, `1` | refused | refused | refused |
+| `Start-CopilotCliHome -AllowAllTools`, as changed | absent, `1` | ran | ran | ran |
+| `Start-CopilotCliHome … --allow-tool write`, as changed | absent | refused | ran | refused |
 
 - Each refusal read "Permission denied because no interactive user response
   was available". The fetch went to `https://example.com/`: the CLI refuses
   loopback, private, and link-local addresses whatever the approval.
 - `maybe` stopped the CLI with "invalid value 'maybe' for COPILOT_ALLOW_ALL",
-  listing true, 1, yes, on, y, false, 0, no, off, and n.
-- Without `-Agent` named, PowerShell bound the first of the CLI's long
-  options, such as `--output-format`, to the launcher's positional `-Agent`,
-  and the CLI exited: "a value is required for '--agent <agent>'".
+  listing true, 1, yes, on, y, false, 0, no, off, and n. It trims Unicode white
+  space only, so a byte-order mark or a zero-width space makes a value invalid.
+- Without `-Agent` named, PowerShell bound the first of the CLI's options that
+  starts with two dashes, such as `--output-format`, to the launcher's positional
+  `-Agent`, and the CLI exited: "a value is required for '--agent <agent>'".
 - In PowerShell 7.6, `[Environment]::SetEnvironmentVariable($name, $null,
   'User')` left an empty value in the registry; `[NullString]::Value` removed
   it in Windows PowerShell 5.1 and PowerShell 7 alike.
+- The CLI still signed in through the GitHub CLI's stored login and applied the
+  account's server-managed settings, under a policy that does not disable
+  bypass (`bypassDisabled=false`); an account whose policy disables it was not
+  measured.
 
 ## Decision outcome
 
 - `Install-CopilotAtelier` and `Setup-CopilotSettings.ps1` leave the variable as
   it is unless `-AllowAllCopilotCliTools` is passed. `Update-CopilotAtelier`
-  never passes it. The change of a default makes the release 7.0.0.
+  never passes it. The change of a default makes the release 7.0.0, with no
+  stable 6.2.0 before it, which would have set the variable on every machine
+  that updates to it (owner, 2026-12-29).
 - While the User-scope value is one the CLI reads as on, installation, update,
   and uninstallation leave it and warn: the warning names the variable, what it
   does, and the command that removes it (owner, 2026-12-29). No version recorded
@@ -57,20 +67,30 @@ a file edit, and a `web_fetch`:
 - `-AllowAllCopilotCliTools` turns it on at User scope and in the session. A
   value the CLI reads as on stays, exactly `true` too; any other is replaced by
   `1` and named. On Linux and macOS, where .NET keeps no User-scope variables,
-  only the session changes, and a warning says so.
-- `-SkipCopilotCliEnvironment` stays accepted for the scripts and 107 test calls
-  that pass it: it reads and writes nothing, and it is an error together with
-  `-AllowAllCopilotCliTools` before anything is written.
+  only the session changes, and a warning says so. Its `-WhatIf` preview names
+  the change and makes none.
+- A value counts as on when, after `String.Trim()`, it equals one of the CLI's
+  on spellings in an ordinal comparison that ignores letter case: a
+  culture-aware comparison would ignore the byte-order mark and the zero-width
+  space that make the CLI refuse to start.
+- `-SkipCopilotCliEnvironment` stays accepted for the scripts and the test
+  calls that pass it, 107 before this change: it reads and writes nothing, and
+  it is an error together with `-AllowAllCopilotCliTools` before anything is
+  written.
 - Every read and the one write of the User scope go through the private
-  `Invoke-CopilotAtelierEnvironmentVariable`, which the tests replace with an
-  in-memory environment, so no test touches the real one.
+  `Invoke-CopilotAtelierEnvironmentVariable`, and a static test keeps every
+  other source file off the environment API. The suites that run the commands
+  in their own process replace it with an in-memory environment and check that
+  the replacement answers before a case runs, so no test writes the real User
+  scope; one test that runs `Uninstall-CopilotAtelier` in a child process reads
+  it.
 - The switch is named `-AllowAllCopilotCliTools`, after what it grants (agent,
   2026-12-29).
 - The README's `Start-CopilotCliHome` always clears the variable, and its
   `-AllowAllTools` passes `--allow-all-tools` for that one run, so the switch
   still grants what it names on a machine without the variable. A CLI option
   that PowerShell binds to `-Agent` stops it with a message that says to name
-  `-Agent` (agent, 2026-12-29, for the owner's review).
+  `-Agent` (agent, 2026-12-29; accepted by the owner, 2026-12-29).
 
 ## Consequences
 
@@ -85,6 +105,9 @@ a file edit, and a `web_fetch`:
   terminal.
 - The trust of the working directory that exactly `true` adds comes from the
   CLI's help; no run measured it.
+- `-AllowAllTools` pre-approves every tool call of its run on every machine,
+  with `-Agent troubleshooter` too; the README says never to pass it to that
+  agent outside a disposable machine with restricted egress.
 - On Windows the write of the User scope is the one line no test runs.
 
 ## Confirmation
@@ -92,6 +115,7 @@ a file edit, and a `web_fetch`:
 The context *When choosing whether the Copilot CLI asks before a tool call* of
 `tests/Unit/Public/Install-CopilotAtelier.Tests.ps1`, the `COPILOT_ALLOW_ALL`
 blocks of the Update and Uninstall suites, the launcher context of
-`tests/ClientAdapters.Tests.ps1`, and case C7 of
-`tests/ClientAdapterRuntime.Tests.ps1`, which runs where the standalone CLI is
+`tests/ClientAdapters.Tests.ps1`, which fails closed unless its stand-in for
+`copilot` answers, and case C7 of `tests/ClientAdapterRuntime.Tests.ps1`, which
+runs on Windows where Node.js, PowerShell 7, and the standalone CLI are
 installed and skips elsewhere.

@@ -497,6 +497,7 @@ Describe 'Update-CopilotAtelier and COPILOT_ALLOW_ALL' -Tag 'Unit' {
             $script:approvalProfile.ContentPath
         }
         Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -MockWith $script:fakeEnvironmentMock
+        Assert-FakeEnvironment
     }
 
     AfterAll {

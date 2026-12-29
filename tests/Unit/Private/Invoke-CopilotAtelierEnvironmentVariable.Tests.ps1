@@ -51,3 +51,23 @@ Describe 'Invoke-CopilotAtelierEnvironmentVariable' -Tag 'Unit' {
         [System.Environment]::GetEnvironmentVariable($script:variableName, 'Process') | Should -BeNullOrEmpty -Because 'a User-scope write must not fall back to this process'
     }
 }
+
+Describe 'Environment access of the module' -Tag 'Unit' {
+    It 'Should reach the environment through Invoke-CopilotAtelierEnvironmentVariable only' {
+        # The tests replace that one function, so a call anywhere else would reach the real user environment.
+        $offending = foreach ($file in Get-ChildItem -LiteralPath (Join-Path $script:projectPath 'source') -Recurse -Filter '*.ps1' -File | Where-Object -Property Name -NE -Value 'Invoke-CopilotAtelierEnvironmentVariable.ps1')
+        {
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref] $null, [ref] $null)
+            $ast.FindAll({
+                    param ($node)
+                    ($node -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $node.Static -and
+                        $node.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+                        $node.Member.Value -in @('GetEnvironmentVariable', 'GetEnvironmentVariables', 'SetEnvironmentVariable')) -or
+                    (($node -is [System.Management.Automation.Language.TypeExpressionAst] -or $node -is [System.Management.Automation.Language.TypeConstraintAst]) -and $node.TypeName.FullName -match 'EnvironmentVariableTarget$') -or
+                    ($node -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $node.Value -match '(?i)\b(HKCU:|HKEY_CURRENT_USER)\\+Environment\b')
+                }, $true) | ForEach-Object -Process { '{0}:{1}: {2}' -f $file.Name, $_.Extent.StartLineNumber, $_.Extent.Text }
+        }
+
+        $offending | Should -BeNullOrEmpty
+    }
+}

@@ -6,6 +6,11 @@ BeforeAll {
     $script:projectPath = Convert-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')
     . (Join-Path $script:projectPath 'tests/Helpers/DeploymentProfile.ps1')
     Import-CopilotAtelierTestModule -ProjectPath $script:projectPath
+
+    # Uninstall-CopilotAtelier reads COPILOT_ALLOW_ALL; the fake keeps the cases in this process off the real user environment.
+    . (Join-Path $script:projectPath 'tests/Helpers/EnvironmentVariableFake.ps1')
+    Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName CopilotAtelier -MockWith $script:fakeEnvironmentMock
+    Assert-FakeEnvironment
 }
 
 Describe 'Deployment recovery' -Tag 'Unit' {

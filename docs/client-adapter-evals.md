@@ -359,14 +359,19 @@ command line:
 Installations before 7.0.0 set it to `1` at User scope without asking; since
 7.0.0 only `Install-CopilotAtelier -AllowAllCopilotCliTools` sets it (Decision
 record 0030). [`tests/ClientAdapterRuntime.Tests.ps1`](../tests/ClientAdapterRuntime.Tests.ps1)
-runs C7 with the standalone CLI in the home the real installer builds in
-`TestDrive`, against [`tests/Fixtures/ScriptedModel.mjs`](../tests/Fixtures/ScriptedModel.mjs),
-a scripted model on loopback, and without any `COPILOT_`, `GH_`, or `GITHUB_`
+runs C7 on Windows with Node.js, PowerShell 7, and the standalone CLI, but not
+VS Code, in the home the real installer builds in `TestDrive`, against
+[`tests/Fixtures/ScriptedModel.mjs`](../tests/Fixtures/ScriptedModel.mjs), a
+scripted model on loopback, and without any `COPILOT_`, `GH_`, or `GITHUB_`
 variable of the calling session. It takes `Start-CopilotCliHome` from the
 README with the PowerShell parser, so the published function is what runs. The
 `web_fetch` asks for a loopback address, so an approved one stops at the CLI's
-own address check, which refuses loopback, private, and link-local addresses,
-and no case reaches beyond the machine.
+own address check, which refuses loopback, private, and link-local addresses:
+no model request and no fetch leaves the machine. The CLI still signs in
+through the GitHub CLI's stored login and applies the account's server-managed
+settings, as in C5. The runs of 2026-12-29 did so under a policy that does not
+disable bypass (`bypassDisabled=false`); an account whose policy disables it was
+not measured.
 
 On 2026-12-29 on Copilot CLI 1.0.125 every case passed. Each refused call
 returned "Permission denied because no interactive user response was

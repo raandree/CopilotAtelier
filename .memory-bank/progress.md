@@ -14,14 +14,15 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 52171576100, green on three systems) on 2026-12-27 at 21:55 UTC, after #72
-(`33bbed6`, run 49729239271) published `6.2.0-preview0016`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `6.2.0-preview0018`, which CI published from #74 (`feb8e04`, run 52532251385, green on three systems once its macOS job, cancelled for want of a runner, ran again) on 2026-12-29 at 15:31 UTC, after #73
+(`25fc42e`, run 52171576100) published `6.2.0-preview0017`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
 - **2026-12-29**: Brief 21, the Copilot CLI's tool approval, on `ai/cli-tool-approval` (local; Decision 0030; breaking, so 7.0.0): installation, update, and Setup no longer set
   `COPILOT_ALLOW_ALL=1`; `-AllowAllCopilotCliTools` opts in; install, update, and uninstall warn while it is on and name the removal command (owner: leave and warn). The README launcher's
-  `-AllowAllTools` passes `--allow-all-tools`. Measured free on CLI 1.0.125 against a fake model; case C7 repeats it. Test-first through a mockable environment function; no test writes the User scope.
+  `-AllowAllTools` passes `--allow-all-tools` (owner accepted). Measured free on CLI 1.0.125 against a fake model; case C7 repeats it. Test-first through a mockable environment function; no test writes the User scope.
+  Review: Approve with changes, no Blocker or Major; 12 findings fixed, R21-13 (remove the value) declined under the owner's ruling. Owner: 7.0.0 directly, no stable 6.2.0 from `feb8e04`.
 - **2026-12-28**: Brief 09, the adapter rollout, merged by the owner as #74 (`feb8e04`) on 2026-12-29: `troubleshooter` and `software-architect` adapted for the Copilot CLI, chosen
   under delegation (the owner runs none in the CLI), after a groundwork commit: per-agent workflow tables (`software-engineer` byte-identical), a fail-closed
   `-RequiredWorkflow`, and an installer that skips the home when an adapted profile does not compose. C1 to C3 passed for both on CLI 1.0.125

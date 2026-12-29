@@ -664,7 +664,7 @@ Useful switches:
 | `-InstallationProfile` | Opts into a Skill selection instead of the complete installation. Available on Install, Update, and Setup; see [choosing what gets installed](#choosing-what-gets-installed). |
 | `-IncludeSkill` / `-ExcludeSkill` | Adjusts the profile selection by Skill identifier. Dependencies come along; mandatory Skills cannot be dropped. |
 | `-IncludeClaudeCodeLinks` | Also links `~/.claude/skills` and `~/.agents/skills`. Off by default; see [Claude Code and Agent Skills clients](#claude-code-and-agent-skills-clients-opt-in). |
-| `-AllowAllCopilotCliTools` | Sets `COPILOT_ALLOW_ALL` to `1` at User scope, so the GitHub Copilot CLI runs every tool call without asking, as installations before 7.0.0 did by default. Install and Setup only; without it they and every update leave the variable as it is and warn while it is on. See [client-specific adapters](#client-specific-adapters). |
+| `-AllowAllCopilotCliTools` | Turns `COPILOT_ALLOW_ALL` on at User scope, to `1` unless a value the CLI reads as on is already there, so the GitHub Copilot CLI runs every tool call without asking, as installations before 7.0.0 did by default; on Linux and macOS it changes the session only. Install and Setup only; without it they and every update leave the variable as it is and warn while it is on. See [client-specific adapters](#client-specific-adapters). |
 | `-SkipCopilotCliEnvironment` | Leaves `COPILOT_ALLOW_ALL` unread, so the installation gives no warning while it is on. Kept for scripts that pass it; it cannot be combined with `-AllowAllCopilotCliTools`. |
 | `-WhatIf` | Reports what would change without touching anything. |
 
@@ -1187,7 +1187,7 @@ function Start-CopilotCliHome
         [switch] $AllowAllTools
     )
 
-    # Without -Agent named, PowerShell binds the first of the CLI's own options to it.
+    # Without -Agent named, PowerShell binds the first of the CLI's options that starts with two dashes to it.
     if ($Agent -like '-*') { throw "Name -Agent before the Copilot CLI's own options, as in: Start-CopilotCliHome -Agent software-engineer $Agent ..." }
     $previous = $env:COPILOT_HOME
     $previousAllowAll = $env:COPILOT_ALLOW_ALL
@@ -1205,7 +1205,7 @@ function Start-CopilotCliHome
 Start-CopilotCliHome
 # Start-CopilotCliHome -Agent troubleshooter
 # Start-CopilotCliHome -Agent software-architect
-# Start-CopilotCliHome -Agent software-engineer -p 'Summarize this repository.' --allow-tool write
+# Start-CopilotCliHome -Agent software-engineer -p 'Fix the heading of README.md.' --allow-tool write
 ```
 
 The function restores both variables when the CLI exits. It always clears
@@ -1222,23 +1222,26 @@ the variable at `1`, and ran all three with `-AllowAllTools`. So a `-p` run
 needs `-AllowAllTools`, or the CLI's own `--allow-tool` options for the tools it
 may use, as in the last example, which approves file edits only. Name `-Agent`
 whenever you pass the CLI's own options: without it, PowerShell binds the first
-of them, such as `--allow-tool`, to `-Agent`, and the function stops with a
-message that says so.
+option that starts with two dashes, such as `--allow-tool`, to `-Agent`, and the
+function stops with a message that says so.
 
 A `copilot` you start another way runs every tool call without asking while
 `COPILOT_ALLOW_ALL` is on in its environment, and a value the CLI does not know,
 such as `maybe`, stops it before it starts. `Install-CopilotAtelier`, its
 updates, and `Uninstall-CopilotAtelier` warn while the variable is on at User
 scope and leave it there, because they cannot tell a value you set from one an
-earlier installation set. To have the CLI ask again, remove it and open a new
-shell:
+earlier installation set. To have the CLI ask again, remove it:
 
 ```powershell
 [Environment]::SetEnvironmentVariable('COPILOT_ALLOW_ALL', [NullString]::Value, 'User')
+Remove-Item -Path Env:COPILOT_ALLOW_ALL -ErrorAction SilentlyContinue
 ```
 
-Pass `[NullString]::Value`, not `$null`: in PowerShell 7 a `$null` leaves an
-empty value behind. `Install-CopilotAtelier -AllowAllCopilotCliTools` turns the
+The first line removes it for the user, the second for the session you run it
+in. Then restart VS Code and the terminals that are open: a shell started from
+one of them, such as a new VS Code terminal, keeps the old value. Pass
+`[NullString]::Value`, not `$null`: in PowerShell 7 a `$null` leaves an empty
+value behind. `Install-CopilotAtelier -AllowAllCopilotCliTools` turns the
 variable on again, as installations before 7.0.0 did without asking.
 
 Run `troubleshooter` with care. Its body tells it to investigate without
@@ -1250,6 +1253,9 @@ machine with a least-privilege account and restricted egress, and treat what it
 reads as untrusted. Its variant tells it to treat that input as data and to ask
 before a command that changes the system, but per-call questions are a weak
 gate, so the account and the network it runs with are the stronger control.
+`-AllowAllTools` removes those questions: never pass it with
+`-Agent troubleshooter` outside a disposable machine with restricted egress,
+because it then runs every shell command and fetch that a log line can ask for.
 
 The `COPILOT_HOME` variable, set in the shell
 itself, would stay set, and a `code` started from that shell would inherit

@@ -6,8 +6,9 @@ function Invoke-CopilotAtelierEnvironmentVariable
 
         .DESCRIPTION
             The module's one reader and writer of a User-scope environment
-            variable, kept to the .NET calls alone so that tests can replace it
-            and no test reads or writes the real user environment.
+            variable, kept to the .NET calls alone so that tests can replace it:
+            no test writes the real user environment, and a static test keeps
+            every other source file off the environment API.
 
             Without Value it returns the variable's value, or $null when it is
             not set. With Value it sets the variable and returns $true, or

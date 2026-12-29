@@ -645,18 +645,45 @@ Describe 'Client adapter documentation' -Tag 'Unit' {
 
         BeforeEach {
             $script:copilotCall = $null
-            $script:savedAllowAll = $env:COPILOT_ALLOW_ALL
-            $script:savedCopilotHome = $env:COPILOT_HOME
-            # As installations before 7.0.0 left it.
-            $env:COPILOT_ALLOW_ALL = '1'
+            $script:savedEnvironment = @{}
+            # A dead loopback provider and offline mode, so that even the real CLI, should it ever answer instead of the stand-in, makes no request.
+            $fence = [ordered] @{
+                COPILOT_ALLOW_ALL         = '1'
+                COPILOT_OFFLINE           = 'true'
+                COPILOT_PROVIDER_BASE_URL = 'http://127.0.0.1:9/v1'
+                COPILOT_PROVIDER_TYPE     = 'openai'
+                COPILOT_PROVIDER_API_KEY  = 'none'
+                COPILOT_MODEL             = 'gpt-4.1'
+            }
+            foreach ($name in @($fence.Keys) + 'COPILOT_HOME')
+            {
+                $script:savedEnvironment[$name] = [System.Environment]::GetEnvironmentVariable($name, 'Process')
+            }
+            foreach ($name in $fence.Keys)
+            {
+                Set-Item -Path "Env:$name" -Value $fence[$name]
+            }
+
+            (Get-Command -Name 'copilot').CommandType | Should -Be 'Function' -Because 'the stand-in must answer, never the installed Copilot CLI'
         }
 
         AfterEach {
-            $env:COPILOT_ALLOW_ALL = $script:savedAllowAll
-            $env:COPILOT_HOME = $script:savedCopilotHome
+            foreach ($name in $script:savedEnvironment.Keys)
+            {
+                if ($null -eq $script:savedEnvironment[$name])
+                {
+                    Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue
+                }
+                else
+                {
+                    Set-Item -Path "Env:$name" -Value $script:savedEnvironment[$name]
+                }
+            }
         }
 
         It 'Should start the CLI in the home without COPILOT_ALLOW_ALL or --allow-all-tools, and restore the variable' {
+            $copilotHomeBefore = $env:COPILOT_HOME
+
             Start-CopilotCliHome -Agent software-engineer -p 'probe'
 
             $script:copilotCall.Argument[0..1] | Should -Be @('--agent', 'software-engineer')
@@ -664,7 +691,7 @@ Describe 'Client adapter documentation' -Tag 'Unit' {
             $script:copilotCall.AllowAll | Should -BeNullOrEmpty -Because 'an earlier installation''s pre-approval must not reach the CLI'
             $script:copilotCall.CopilotHome | Should -Be (Join-Path -Path $HOME -ChildPath '.copilot-atelier-cli')
             $env:COPILOT_ALLOW_ALL | Should -BeExactly '1'
-            $env:COPILOT_HOME | Should -Be $script:savedCopilotHome
+            $env:COPILOT_HOME | Should -Be $copilotHomeBefore
         }
 
         It 'Should pre-approve one run with --allow-all-tools for -AllowAllTools, without COPILOT_ALLOW_ALL' {

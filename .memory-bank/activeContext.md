@@ -9,9 +9,9 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 21, the Copilot CLI's tool approval, is done on `ai/cli-tool-approval`** (local, not pushed; Decision 0030, breaking, so 7.0.0): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
-`-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn). The README launcher always clears it, its `-AllowAllTools`
-passes `--allow-all-tools`, and an option bound to `-Agent` stops it. Measured on CLI 1.0.125 (case C7): without the variable `copilot -p` is refused shell, edit, and fetch. Prox1 keeps `1` until the owner removes it.
+**Brief 21, the Copilot CLI's tool approval, is done on `ai/cli-tool-approval`** (local, not pushed; Decision 0030, breaking, so 7.0.0, no stable 6.2.0 first: owner): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
+`-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn). The README launcher always clears it, its `-AllowAllTools` passes `--allow-all-tools`
+(owner accepted), and an option bound to `-Agent` stops it. Measured on CLI 1.0.125 (case C7). Review: Approve with changes, 12 of 13 fixed. Next: the owner pushes and opens the pull request, its title keeping the `!`. Prox1 keeps `1`.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -44,8 +44,6 @@ elapsed line is pinned to its own chat's clock (Decision 0024), so one test in
 - **Brief 20, the Copilot CLI home (2026-12-16 to 2026-12-27).** Merged as #73 (`25fc42e`). Layout A (owner); three independent reviews, all fixed; the README
   launcher's `--add-dir` grant is opt-in (owner), because a granted `-p` run may plant an always-on Instruction nothing reports. Second paid sweep (grader v3,
   12.21 USD): all cases but B5 (4/5) passed, so the CLI client stays `StructurallyChecked`; the SessionStart sentence is aligned (`871fc2d`), unmeasured.
-- **Brief 07, the paid behavioral cases of the CLI variant (2026-12-15 to 2026-12-16).** 35 runs, 2.35 USD with the pilot; B1, B2, B6, B7 (5 against 0),
-  B8 passed, B3, B4, B5 failed; one receipt with C1 to C3; merged as #72 (`33bbed6`, `6.2.0-preview0016`).
 
 ## Environment hazard — scripted bulk writes corrupt file content
 

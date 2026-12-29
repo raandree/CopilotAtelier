@@ -1,14 +1,16 @@
 <#
     A stand-in for Invoke-CopilotAtelierEnvironmentVariable, the module's one
-    reader and writer of COPILOT_ALLOW_ALL, so that no test reads or writes the
-    real user environment. Dot-source it in a BeforeAll, register the mock with
+    reader and writer of COPILOT_ALLOW_ALL, so that a suite that runs the
+    commands in its own process neither reads nor writes the real user
+    environment. Dot-source it in a BeforeAll, register the mock with
 
         Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName CopilotAtelier -MockWith $script:fakeEnvironmentMock
 
-    and set what each scope holds with Reset-FakeEnvironment. -NoUserScope
-    stands for Linux and macOS, where .NET keeps no User-scope variables: a
-    read of that scope returns $null and a write returns $false, as the real
-    function does there.
+    then call Assert-FakeEnvironment, which stops the suite unless the module
+    reaches the fake, and set what each scope holds with Reset-FakeEnvironment.
+    -NoUserScope stands for Linux and macOS, where .NET keeps no User-scope
+    variables: a read of that scope returns $null and a write returns $false,
+    as the real function does there.
 #>
 
 function Reset-FakeEnvironment
@@ -49,6 +51,20 @@ $script:fakeEnvironmentMock = {
     $script:fakeEnvironment[$Scope] = $Value
 
     return $true
+}
+
+# Fails closed: a case that ran without the fake would read or write the real user environment.
+function Assert-FakeEnvironment
+{
+    $canary = 'fake-environment-canary-' + [guid]::NewGuid().ToString('N')
+    Reset-FakeEnvironment -User $canary
+    $answer = InModuleScope CopilotAtelier { Invoke-CopilotAtelierEnvironmentVariable -Name 'COPILOT_ALLOW_ALL' -Scope User }
+    Reset-FakeEnvironment
+
+    if ($answer -cne $canary)
+    {
+        throw 'The module does not reach the fake environment, so no case may run: it would read or write the real user environment.'
+    }
 }
 
 Reset-FakeEnvironment

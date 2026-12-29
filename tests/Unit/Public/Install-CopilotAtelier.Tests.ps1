@@ -17,6 +17,11 @@ BeforeAll {
     # Copy-CopilotAtelierAdaptedProfile stages every adapted profile a Copilot CLI home composes.
     . (Join-Path -Path $script:projectPath -ChildPath 'tests/Helpers/DeploymentProfile.ps1')
 
+    # Installation and Uninstall-CopilotAtelier read COPILOT_ALLOW_ALL; the fake keeps every case here off the real user environment.
+    . (Join-Path -Path $script:projectPath -ChildPath 'tests/Helpers/EnvironmentVariableFake.ps1')
+    Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -MockWith $script:fakeEnvironmentMock
+    Assert-FakeEnvironment
+
     $script:sandboxVariableName = @(
         'APPDATA'
         'HOME'
@@ -1324,14 +1329,11 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
 
     <#
         COPILOT_ALLOW_ALL pre-approves every tool call of every Copilot CLI that
-        starts with it. The fake environment stands in for the module's one
-        reader and writer of it, so no case reads or writes the real one.
+        starts with it. The fake environment of the file's BeforeAll stands in
+        for the module's one reader and writer of it.
     #>
     Context 'When choosing whether the Copilot CLI asks before a tool call' {
         BeforeAll {
-            . (Join-Path -Path $script:projectPath -ChildPath 'tests/Helpers/EnvironmentVariableFake.ps1')
-            Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -MockWith $script:fakeEnvironmentMock
-
             $script:approvalContentPath = Join-Path -Path $TestDrive -ChildPath 'approval-content'
             Initialize-CustomizationContent -Path $script:approvalContentPath
             $script:removeCommand = "[Environment]::SetEnvironmentVariable('COPILOT_ALLOW_ALL', [NullString]::Value, 'User')"
@@ -1433,14 +1435,38 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
             $result.Warning | Should -Not -Match 'COPILOT_ALLOW_ALL' -Because 'the switch asked for it'
         }
 
-        It 'Should write nothing with -AllowAllCopilotCliTools under -WhatIf' {
+        It 'Should name the change and write nothing with -AllowAllCopilotCliTools under -WhatIf' {
             Reset-FakeEnvironment -User '0' -Process $null
+            $transcript = Join-Path -Path $TestDrive -ChildPath ('whatif-{0}.txt' -f [guid]::NewGuid().ToString('N'))
 
-            $null = Invoke-ApprovalInstallation -Parameter @{ AllowAllCopilotCliTools = $true; WhatIf = $true }
+            Start-Transcript -LiteralPath $transcript | Out-Null
+            try
+            {
+                $null = Invoke-ApprovalInstallation -Parameter @{ AllowAllCopilotCliTools = $true; WhatIf = $true }
+            }
+            finally
+            {
+                Stop-Transcript | Out-Null
+            }
 
+            ((Get-Content -LiteralPath $transcript -Raw) -replace '\r?\n', '') | Should -BeLike '*What if:*COPILOT_ALLOW_ALL*'
             $script:fakeEnvironment.User | Should -BeExactly '0'
             $script:fakeEnvironment.Process | Should -BeNullOrEmpty
             Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -ParameterFilter { $PesterBoundParameters.ContainsKey('Value') } -Times 0 -Exactly -Scope It
+        }
+
+        It 'Should read 1 <Case> as the Copilot CLI does: <Reading>' -ForEach @(
+            @{ Case = 'after a byte-order mark'; CodePoint = 0xFEFF; Before = $true; Reading = 'invalid, not on'; On = $false }
+            @{ Case = 'before a zero-width space'; CodePoint = 0x200B; Before = $false; Reading = 'invalid, not on'; On = $false }
+            @{ Case = 'before a no-break space'; CodePoint = 0x00A0; Before = $false; Reading = 'on'; On = $true }
+        ) {
+            # Built here rather than in the row, which a skipped run writes into the test result XML.
+            $value = if ($Before) { [string] [char] $CodePoint + '1' } else { '1' + [string] [char] $CodePoint }
+            Reset-FakeEnvironment -User $value -Process $null
+
+            $result = Invoke-ApprovalInstallation
+
+            $result.Warning -match 'COPILOT_ALLOW_ALL' | Should -Be $On -Because 'Copilot CLI 1.0.125 trims Unicode white space only and refuses to start with any other unknown value'
         }
 
         It 'Should keep an existing true as it is with -AllowAllCopilotCliTools' {

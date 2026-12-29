@@ -35,9 +35,9 @@ function Install-CopilotAtelier
 
             The Copilot CLI's COPILOT_ALLOW_ALL is left as it is unless
             AllowAllCopilotCliTools is passed. While it is on at User scope,
-            every Copilot CLI started from a new shell runs every tool call
-            without asking, and the installation warns, says what it does, and
-            names the command that removes it. Versions before 7.0.0 set it to 1
+            every Copilot CLI started with it runs every tool call without
+            asking, and the installation warns, says what it does, and names the
+            command that removes it. Versions before 7.0.0 set it to 1
             at User scope without asking and recorded nothing, so the
             installation cannot tell such a value from one the user set, and
             never removes it.
@@ -89,9 +89,10 @@ function Install-CopilotAtelier
 
         .PARAMETER AllowAllCopilotCliTools
             Turns COPILOT_ALLOW_ALL on at User scope and in this session, so that
-            every Copilot CLI started from a new shell runs every tool call, such
-            as a shell command, a file edit, or a web fetch, without asking,
-            whichever agent it runs. Off by default. A copilot -p run has nobody
+            every Copilot CLI started with it runs every tool call, such as a
+            shell command, a file edit, or a web fetch, without asking,
+            whichever agent it runs; VS Code and the terminals that are open get
+            it when they restart. Off by default. A copilot -p run has nobody
             to ask, so without this switch, or the CLI's own --allow-tool or
             --allow-all-tools options, it is refused every such call. A value
             the CLI already reads as on, such as exactly true, which also trusts
@@ -372,6 +373,12 @@ function Install-CopilotAtelier
     $deployedVersion = [string] (Get-CopilotAtelierModuleVersion)
     if (-not $PSCmdlet.ShouldProcess($path.TargetPath, 'Apply Deployment plan and configure the client'))
     {
+        # Only under -WhatIf, so that a declined -Confirm is not asked a second time; this names the change without making it.
+        if ($WhatIfPreference -and $AllowAllCopilotCliTools)
+        {
+            $null = $PSCmdlet.ShouldProcess('COPILOT_ALLOW_ALL', 'Turn on, so that every Copilot CLI started with it runs every tool call without asking')
+        }
+
         return [pscustomobject]@{
             Version = $deployedVersion
             TargetPath = $path.TargetPath
@@ -581,10 +588,10 @@ function Install-CopilotAtelier
 
             if ($toolApproval.IsOn)
             {
-                Write-Warning -Message "COPILOT_ALLOW_ALL is '$($toolApproval.Value)' at User scope, $($toolApproval.Effect). Installation no longer sets it and leaves it as it is. If you did not set it on purpose, remove it with $($toolApproval.RemoveCommand) and open a new shell."
+                Write-Warning -Message "COPILOT_ALLOW_ALL is '$($toolApproval.Value)' at User scope, $($toolApproval.Effect). Installation no longer sets it and leaves it as it is. If you did not set it on purpose, remove it with $($toolApproval.RemoveCommand), $($toolApproval.Reopen)."
             }
         }
-        elseif ($PSCmdlet.ShouldProcess('COPILOT_ALLOW_ALL', 'Turn on, so that every Copilot CLI started from a new shell runs every tool call without asking'))
+        elseif ($PSCmdlet.ShouldProcess('COPILOT_ALLOW_ALL', 'Turn on, so that every Copilot CLI started with it runs every tool call without asking'))
         {
             $toolApproval = Get-CopilotAtelierCliToolApproval
             $enabledValue = '1'
@@ -600,7 +607,7 @@ function Install-CopilotAtelier
             {
                 $replaced = if ([System.String]::IsNullOrEmpty($toolApproval.Value)) { '' } else { ", replacing '$($toolApproval.Value)'" }
 
-                Write-Information -MessageData "Turned on COPILOT_ALLOW_ALL=1 at User scope$replaced, so every Copilot CLI started from a new shell runs every tool call without asking, whichever agent it runs; this PowerShell session has it too. To turn it off, remove it with $($toolApproval.RemoveCommand) and open a new shell."
+                Write-Information -MessageData "Turned on COPILOT_ALLOW_ALL=1 at User scope$replaced, so every Copilot CLI started with it runs every tool call without asking, whichever agent it runs. This PowerShell session has it now; VS Code and the terminals that are open get it when they restart. To turn it off, remove it with $($toolApproval.RemoveCommand)."
             }
             else
             {

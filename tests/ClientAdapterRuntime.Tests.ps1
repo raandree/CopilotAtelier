@@ -87,6 +87,14 @@ BeforeDiscovery {
 
     $runtimeAvailable = $script:isWindowsPlatform -and $script:nodeAvailable -and [bool]$script:sdkPackageRoot
 
+    # C7 starts the standalone CLI itself, so it needs neither VS Code nor the SDK it bundles.
+    $script:approvalRuns = @(
+        @{
+            RuntimePath = [string] $script:cliPath
+            Available   = $script:isWindowsPlatform -and $script:nodeAvailable -and [bool]$script:cliPath -and [bool](Get-Command -Name 'pwsh' -CommandType Application -ErrorAction SilentlyContinue)
+        }
+    )
+
     # C5 and C6 run the standalone CLI in the Copilot CLI home that Install-CopilotAtelier creates.
     $script:cliHomeRuns = @(
         @{
@@ -810,9 +818,11 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
     for the model on loopback and asks for a shell command, a file edit, and a
     web_fetch of a loopback address. A call the CLI refuses returns Permission
     denied; an approved web_fetch reaches the CLI's own address check, which
-    refuses loopback, so no case reaches beyond this machine.
+    refuses loopback, so no model request and no fetch leaves this machine. The
+    CLI still signs in through the GitHub CLI's stored login and applies the
+    account's managed settings, as in C5.
 #>
-Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integration' -ForEach $script:cliHomeRuns {
+Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integration' -ForEach $script:approvalRuns {
     Context 'copilot -p, directly and through Start-CopilotCliHome' -Skip:(-not $Available) {
         BeforeAll {
             $projectPath = Convert-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..')
@@ -888,12 +898,21 @@ Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integra
 
                 try
                 {
+                    # The fixture creates the port file before it writes the port, so wait for its content.
                     $deadline = [DateTime]::UtcNow.AddSeconds(20)
-                    while (-not (Test-Path -LiteralPath $portFile) -and [DateTime]::UtcNow -lt $deadline)
+                    $port = ''
+                    while (-not $port -and [DateTime]::UtcNow -lt $deadline)
                     {
                         Start-Sleep -Milliseconds 200
+                        if (Test-Path -LiteralPath $portFile)
+                        {
+                            $port = ([string] (Get-Content -LiteralPath $portFile -Raw)).Trim()
+                        }
                     }
-                    $port = (Get-Content -LiteralPath $portFile -Raw).Trim()
+                    if (-not $port)
+                    {
+                        throw 'The scripted model did not start, so the Copilot CLI is not started either.'
+                    }
 
                     $cliArgument = @('-p', 'Write the marker file, edit the heading, and fetch the probe page.', '--output-format', 'json', '--no-auto-update', '--disable-builtin-mcps', '--log-dir', (Join-Path -Path $caseRoot -ChildPath 'logs'))
                     if ($null -eq $Launcher)

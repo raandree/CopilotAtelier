@@ -43,8 +43,9 @@
 
     .PARAMETER AllowAllCopilotCliTools
         Turns COPILOT_ALLOW_ALL on at User scope, so that every Copilot CLI
-        started from a new shell runs every tool call without asking, whichever
-        agent it runs. Off by default; without it the installation leaves the
+        started with it runs every tool call without asking, whichever agent it
+        runs. A value already on is kept, and on Linux and macOS only the
+        session changes. Off by default; without it the installation leaves the
         variable as it is and warns while it is on. Passed through to
         Install-CopilotAtelier.
 
@@ -77,6 +78,13 @@
         ./Setup-CopilotSettings.ps1 -InstallationProfile engineering
 
         Deploys only the engineering Skill selection from this clone.
+
+    .EXAMPLE
+        ./Setup-CopilotSettings.ps1 -AllowAllCopilotCliTools
+
+        Also turns COPILOT_ALLOW_ALL on at User scope, which pre-approves every
+        tool call of every Copilot CLI started with it, for unattended copilot
+        -p runs.
 
     .LINK
         https://github.com/raandree/CopilotAtelier

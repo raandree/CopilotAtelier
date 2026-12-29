@@ -7,6 +7,7 @@ BeforeAll {
     # Uninstall reads COPILOT_ALLOW_ALL; the fake keeps every case here off the real user environment.
     . (Join-Path $script:projectPath 'tests/Helpers/EnvironmentVariableFake.ps1')
     Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName CopilotAtelier -MockWith $script:fakeEnvironmentMock
+    Assert-FakeEnvironment
 
     $script:emptyGitConfig = Join-Path $TestDrive 'empty.gitconfig'
     Set-Content -LiteralPath $script:emptyGitConfig -Value '' -Encoding ascii

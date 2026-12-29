@@ -99,7 +99,7 @@ function Uninstall-CopilotAtelier
     $toolApproval = Get-CopilotAtelierCliToolApproval
     if ($toolApproval.IsOn)
     {
-        Write-Warning -Message "COPILOT_ALLOW_ALL is still '$($toolApproval.Value)' at User scope, $($toolApproval.Effect). Uninstall-CopilotAtelier leaves environment variables as they are; to remove it, run $($toolApproval.RemoveCommand) and open a new shell."
+        Write-Warning -Message "COPILOT_ALLOW_ALL is still '$($toolApproval.Value)' at User scope, $($toolApproval.Effect). Uninstall-CopilotAtelier leaves environment variables as they are; to remove it, run $($toolApproval.RemoveCommand), $($toolApproval.Reopen)."
     }
 
     $record = Get-CopilotAtelierDeploymentRecord -TargetPath $path.TargetPath

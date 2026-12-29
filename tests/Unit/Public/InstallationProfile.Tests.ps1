@@ -3,6 +3,11 @@ BeforeAll {
     . (Join-Path $script:projectPath 'tests/Helpers/DeploymentProfile.ps1')
     Import-CopilotAtelierTestModule -ProjectPath $script:projectPath
 
+    # Uninstall-CopilotAtelier reads COPILOT_ALLOW_ALL; the fake keeps every case here off the real user environment.
+    . (Join-Path $script:projectPath 'tests/Helpers/EnvironmentVariableFake.ps1')
+    Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName CopilotAtelier -MockWith $script:fakeEnvironmentMock
+    Assert-FakeEnvironment
+
     $script:sandboxVariableName = @(
         'APPDATA'
         'HOME'
