@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-28
+last-verified: 2026-12-29
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,10 +9,9 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 09, the adapter rollout, is committed on `ai/adapter-rollout`, not pushed** (`084f4f7` groundwork, `3bbb174` `troubleshooter`, `7ebdd0e` `software-architect`, `c94ffe7`
-and `31351e0` review fixes, on `a587e84`): both chosen under delegation, each with its own workflow table and a CLI receipt of C1 to C3 (`RuntimeVerified`, no behavioral case);
-`software-engineer`'s variant byte-identical. Review: Request changes (R09-01 security, R09-02 overclaims), fixed, follow-up Approve; the README launcher no longer pre-approves tools,
-but the installer still sets `COPILOT_ALLOW_ALL=1` (a residual for the owner). Block-scalar descriptions still do not compose. Next: the owner accepts the residuals, pushes, merges.
+**Next: brief 21, the Copilot CLI's tool approval** (`ai/cli-tool-approval`, from `main` at `feb8e04`): `Install-CopilotAtelier` pre-approves every Copilot CLI tool by setting
+`COPILOT_ALLOW_ALL=1` at User scope; make that opt-in. Measured on 2026-12-29: `Update-CopilotAtelier` sets it again even after an installation with `-SkipCopilotCliEnvironment`;
+all 107 installer calls in the tests pass that switch, so no test covers the block; a changed default makes the next version 7.0.0.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -39,13 +38,14 @@ elapsed line is pinned to its own chat's clock (Decision 0024), so one test in
 
 ## Previous focuses
 
+- **Brief 09, the adapter rollout (2026-12-27 to 2026-12-29).** Merged as #74 (`feb8e04`): `troubleshooter` and `software-architect`, chosen under delegation, each with a Copilot
+  CLI receipt of C1 to C3 and no behavioral case; `software-engineer`'s variant byte-identical. The review's two Majors are fixed; the README launcher no longer pre-approves tools,
+  untested at runtime (R09-01). Four agents with a block-scalar `description` still do not compose.
 - **Brief 20, the Copilot CLI home (2026-12-16 to 2026-12-27).** Merged as #73 (`25fc42e`). Layout A (owner); three independent reviews, all fixed; the README
   launcher's `--add-dir` grant is opt-in (owner), because a granted `-p` run may plant an always-on Instruction nothing reports. Second paid sweep (grader v3,
   12.21 USD): all cases but B5 (4/5) passed, so the CLI client stays `StructurallyChecked`; the SessionStart sentence is aligned (`871fc2d`), unmeasured.
 - **Brief 07, the paid behavioral cases of the CLI variant (2026-12-15 to 2026-12-16).** 35 runs, 2.35 USD with the pilot; B1, B2, B6, B7 (5 against 0),
   B8 passed, B3, B4, B5 failed; one receipt with C1 to C3; merged as #72 (`33bbed6`, `6.2.0-preview0016`).
-- **Brief 08, the paid evals of two Skills (2026-12-13 to 2026-12-15).** 16.99 USD; review Fail led to grader version 2; merged as #70 (`5a529f4`) and
-  #71 (`1a675c9`). Its next paid run needs a standard account: its harness refuses an elevated session (brief 07 ran elevated on the owner's ruling).
 
 ## Environment hazard — scripted bulk writes corrupt file content
 

@@ -19,7 +19,7 @@ pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 
 
 ## Recent milestones
 
-- **2026-12-28**: Brief 09, the adapter rollout, on `ai/adapter-rollout` (not pushed): `troubleshooter` and `software-architect` adapted for the Copilot CLI, chosen
+- **2026-12-28**: Brief 09, the adapter rollout, merged by the owner as #74 (`feb8e04`) on 2026-12-29: `troubleshooter` and `software-architect` adapted for the Copilot CLI, chosen
   under delegation (the owner runs none in the CLI), after a groundwork commit: per-agent workflow tables (`software-engineer` byte-identical), a fail-closed
   `-RequiredWorkflow`, and an installer that skips the home when an adapted profile does not compose. C1 to C3 passed for both on CLI 1.0.125
   (`RuntimeVerified` for loading and the tool surface); no behavioral case ran, no paid run. Review: Request changes (R09-01, the troubleshooter with
@@ -79,7 +79,7 @@ pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- After brief 09 (details in the handoff `backlog.md`): the installer still sets `COPILOT_ALLOW_ALL=1` at User scope by default (R09-01); behavioral cases for
+- After brief 09 (details in the handoff `backlog.md`): the installer still sets `COPILOT_ALLOW_ALL=1` at User scope by default (R09-01, brief 21); behavioral cases for
   `troubleshooter` and `software-architect`, and B5 again, are paid; C4 needs an interactive terminal; the VS Code receipt is due again on runtime 1.0.125-1. Every
   full gate leaves 18 `reddit-read-*` and `dump-cookies-*` folders in `%TEMP%`: two tests under `tests/AuthenticatedWebExtraction` never remove theirs.
 - Rule on the nine-step plan of the research dossier of 2026-11-11 (`investigation-customization-obsolescence-risk.md`); its step 1, the hook backstop, holds
