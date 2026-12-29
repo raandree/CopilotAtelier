@@ -88,9 +88,10 @@ a file edit, and a `web_fetch`:
   2026-12-29).
 - The README's `Start-CopilotCliHome` always clears the variable, and its
   `-AllowAllTools` passes `--allow-all-tools` for that one run, so the switch
-  still grants what it names on a machine without the variable. A CLI option
-  that PowerShell binds to `-Agent` stops it with a message that says to name
-  `-Agent` (agent, 2026-12-29; accepted by the owner, 2026-12-29).
+  still grants what it names on a machine without the variable (agent,
+  2026-12-29; accepted by the owner, 2026-12-29). A CLI option that PowerShell
+  binds to `-Agent` stops it with a message that says to name `-Agent` (agent,
+  2026-12-29, for the owner's review).
 
 ## Consequences
 
