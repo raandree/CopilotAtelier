@@ -36,8 +36,18 @@
         before anything is written. Passed through to Install-CopilotAtelier.
 
     .PARAMETER SkipCopilotCliEnvironment
-        Skips the user-scoped COPILOT_ALLOW_ALL configuration. Intended for
-        sandboxed tests that must not mutate the host user profile.
+        Leaves COPILOT_ALLOW_ALL unread and unchanged, so the installation gives
+        no warning while it is on. Installation changes it only with
+        AllowAllCopilotCliTools; this switch stays for the scripts and sandboxed
+        tests that pass it. Cannot be combined with AllowAllCopilotCliTools.
+
+    .PARAMETER AllowAllCopilotCliTools
+        Turns COPILOT_ALLOW_ALL on at User scope, so that every Copilot CLI
+        started with it runs every tool call without asking, whichever agent it
+        runs. A value already on is kept, and on Linux and macOS only the
+        session changes. Off by default; without it the installation leaves the
+        variable as it is and warns while it is on. Passed through to
+        Install-CopilotAtelier.
 
     .PARAMETER IncludeClaudeCodeLinks
         Additionally links ~/.claude/skills and ~/.agents/skills to the Skills
@@ -69,6 +79,13 @@
 
         Deploys only the engineering Skill selection from this clone.
 
+    .EXAMPLE
+        ./Setup-CopilotSettings.ps1 -AllowAllCopilotCliTools
+
+        Also turns COPILOT_ALLOW_ALL on at User scope, which pre-approves every
+        tool call of every Copilot CLI started with it, for unattended copilot
+        -p runs.
+
     .LINK
         https://github.com/raandree/CopilotAtelier
 #>
@@ -97,6 +114,9 @@ param
 
     [Parameter()]
     [switch]$SkipCopilotCliEnvironment,
+
+    [Parameter()]
+    [switch]$AllowAllCopilotCliTools,
 
     [Parameter()]
     [switch]$IncludeClaudeCodeLinks,

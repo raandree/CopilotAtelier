@@ -4,6 +4,11 @@ BeforeAll {
     . (Join-Path $script:projectPath 'tests/Helpers/ContributorProfileFixture.ps1')
     Import-CopilotAtelierTestModule -ProjectPath $script:projectPath
 
+    # Uninstall reads COPILOT_ALLOW_ALL; the fake keeps every case here off the real user environment.
+    . (Join-Path $script:projectPath 'tests/Helpers/EnvironmentVariableFake.ps1')
+    Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName CopilotAtelier -MockWith $script:fakeEnvironmentMock
+    Assert-FakeEnvironment
+
     $script:emptyGitConfig = Join-Path $TestDrive 'empty.gitconfig'
     Set-Content -LiteralPath $script:emptyGitConfig -Value '' -Encoding ascii
     $script:gitIsolation = @{ GIT_CONFIG_GLOBAL = $script:emptyGitConfig; GIT_CONFIG_NOSYSTEM = '1' }
@@ -561,5 +566,31 @@ Describe 'Uninstall-CopilotAtelier with a contributor profile' -Tag 'Unit' {
         }
 
         @(Get-ChildItem -LiteralPath $script:contributorFolder -File | ForEach-Object -Process { '{0}:{1}' -f $_.Name, (Get-FileHash -LiteralPath $_.FullName).Hash }) | Should -Be $before
+    }
+}
+
+Describe 'Uninstall-CopilotAtelier and COPILOT_ALLOW_ALL' -Tag 'Unit' {
+    BeforeEach {
+        $script:profile = New-CopilotAtelierTestProfile -Root (Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))) -ProjectPath $script:projectPath
+        $null = Install-CopilotAtelier -ContentPath $script:profile.ContentPath -SkipCopilotCliEnvironment
+    }
+
+    AfterEach {
+        Restore-CopilotAtelierTestProfile -Original $script:profile.Original
+        Reset-FakeEnvironment
+    }
+
+    It 'Should name a COPILOT_ALLOW_ALL that is on and how to remove it, and leave it on' {
+        Reset-FakeEnvironment -User 'yes' -Process $null
+
+        $result = Uninstall-CopilotAtelier -Confirm:$false -WarningVariable warning -WarningAction SilentlyContinue
+
+        $result.RemovedFiles.Count | Should -BeGreaterThan 0
+        $script:fakeEnvironment.User | Should -BeExactly 'yes'
+        Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName CopilotAtelier -ParameterFilter { $PesterBoundParameters.ContainsKey('Value') } -Times 0 -Exactly -Scope It
+        $text = @($warning | ForEach-Object -Process { $_.Message }) -join "`n"
+        $text | Should -Match "COPILOT_ALLOW_ALL is still 'yes' at User scope"
+        $text | Should -Match 'runs every tool call without asking'
+        $text | Should -Match ([regex]::Escape("[Environment]::SetEnvironmentVariable('COPILOT_ALLOW_ALL', [NullString]::Value, 'User')"))
     }
 }

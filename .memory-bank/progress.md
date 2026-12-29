@@ -14,12 +14,16 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 52171576100, green on three systems) on 2026-12-27 at 21:55 UTC, after #72
-(`33bbed6`, run 49729239271) published `6.2.0-preview0016`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `6.2.0-preview0018`, which CI published from #74 (`feb8e04`, run 52532251385, green on three systems once its macOS job, cancelled for want of a runner, ran again) on 2026-12-29 at 15:31 UTC, after #73
+(`25fc42e`, run 52171576100) published `6.2.0-preview0017`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
-- **2026-12-28**: Brief 09, the adapter rollout, on `ai/adapter-rollout` (not pushed): `troubleshooter` and `software-architect` adapted for the Copilot CLI, chosen
+- **2026-12-29**: Brief 21, the Copilot CLI's tool approval, open as #75 (Decision 0030; breaking, so 7.0.0): installation, update, and Setup no longer set
+  `COPILOT_ALLOW_ALL=1`; `-AllowAllCopilotCliTools` opts in; install, update, and uninstall warn while it is on and name the removal command (owner: leave and warn). The README launcher's
+  `-AllowAllTools` passes `--allow-all-tools` (owner accepted). Measured free on CLI 1.0.125 against a fake model; case C7 repeats it. Test-first through a mockable environment function; no test writes the User scope.
+  Review: Approve with changes, no Blocker or Major; 12 findings fixed, R21-13 (a deliberate opt-in is warned about on every update) declined under the owner's ruling. Full gate on `be25ec6` 6,662 passed, 0 failed. Owner: 7.0.0 directly, no stable 6.2.0 from `feb8e04`.
+- **2026-12-28**: Brief 09, the adapter rollout, merged by the owner as #74 (`feb8e04`) on 2026-12-29: `troubleshooter` and `software-architect` adapted for the Copilot CLI, chosen
   under delegation (the owner runs none in the CLI), after a groundwork commit: per-agent workflow tables (`software-engineer` byte-identical), a fail-closed
   `-RequiredWorkflow`, and an installer that skips the home when an adapted profile does not compose. C1 to C3 passed for both on CLI 1.0.125
   (`RuntimeVerified` for loading and the tool surface); no behavioral case ran, no paid run. Review: Request changes (R09-01, the troubleshooter with
@@ -40,10 +44,6 @@ pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 
   concerns addressed after an independent review (Fail; R08-01 to R08-15) with grader version 2 (user outcomes 15/15 against 10/15 and
   30/30 against 27/30), the harness versioned in `tools/skill-evals`, and the six PS 5.1 failures (KB5143580) fixed test-only; merged
   as #70 (`5a529f4`) and #71 (`1a675c9`), each green on three systems.
-- **2026-12-12**: Brief 06, the plan-review re-check (`software-engineer`), merged as #67 (`5f9f62d`): `npm audit` found 3 high, 2 low; the
-  lockfile fixed the high ones and Mermaid 12.4.1 (owner's yes; Node floor 22.12) the low KaTeX one, so none remains. A diagram's `%%{init}%%` or frontmatter
-  could turn on HTML labels, which the page then stripped: Mermaid's `secure` list now holds `htmlLabels`. New CI job `Plan Review Package` (owner's yes).
-  `npm test` 256 of 256 (Node 22.12, 25.6, 26.15), Edge 46 of 46; gate 6,154 passed, 0 failed, 91.61 %. The SDK 2.0 port merged as #68 (`45f3f85`).
 
 ## Stable capabilities
 
@@ -79,7 +79,9 @@ pre-release is `6.2.0-preview0017`, which CI published from #73 (`25fc42e`, run 
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- After brief 09 (details in the handoff `backlog.md`): the installer still sets `COPILOT_ALLOW_ALL=1` at User scope by default (R09-01); behavioral cases for
+- After brief 21: other machines installed before 7.0.0 keep `COPILOT_ALLOW_ALL` until their user removes it (the owner did on Prox1); how an interactive session asks before a file edit or a `web_fetch`
+  is unmeasured (shell commands are measured); the launcher still binds a CLI option to `-Agent` unless `-Agent` is named, and only stops with a message.
+- After brief 09 (details in the handoff `backlog.md`): behavioral cases for
   `troubleshooter` and `software-architect`, and B5 again, are paid; C4 needs an interactive terminal; the VS Code receipt is due again on runtime 1.0.125-1. Every
   full gate leaves 18 `reddit-read-*` and `dump-cookies-*` folders in `%TEMP%`: two tests under `tests/AuthenticatedWebExtraction` never remove theirs.
 - Rule on the nine-step plan of the research dossier of 2026-11-11 (`investigation-customization-obsolescence-risk.md`); its step 1, the hook backstop, holds

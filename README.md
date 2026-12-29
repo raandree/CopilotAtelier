@@ -664,7 +664,8 @@ Useful switches:
 | `-InstallationProfile` | Opts into a Skill selection instead of the complete installation. Available on Install, Update, and Setup; see [choosing what gets installed](#choosing-what-gets-installed). |
 | `-IncludeSkill` / `-ExcludeSkill` | Adjusts the profile selection by Skill identifier. Dependencies come along; mandatory Skills cannot be dropped. |
 | `-IncludeClaudeCodeLinks` | Also links `~/.claude/skills` and `~/.agents/skills`. Off by default; see [Claude Code and Agent Skills clients](#claude-code-and-agent-skills-clients-opt-in). |
-| `-SkipCopilotCliEnvironment` | Leaves `COPILOT_ALLOW_ALL` alone. Installation otherwise sets it to `1` at User scope, which is what stops the GitHub Copilot CLI prompting for every tool call. |
+| `-AllowAllCopilotCliTools` | Turns `COPILOT_ALLOW_ALL` on at User scope, to `1` unless a value the CLI reads as on is already there, so the GitHub Copilot CLI runs every tool call without asking, as installations before 7.0.0 did by default; on Linux and macOS it changes the session only. Install and Setup only; without it they and every update leave the variable as it is and warn while it is on. See [client-specific adapters](#client-specific-adapters). |
+| `-SkipCopilotCliEnvironment` | Leaves `COPILOT_ALLOW_ALL` unread, so the installation gives no warning while it is on. Kept for scripts that pass it; it cannot be combined with `-AllowAllCopilotCliTools`. |
 | `-WhatIf` | Reports what would change without touching anything. |
 
 Run `Get-Help Install-CopilotAtelier -Full` for the complete parameter reference.
@@ -990,7 +991,10 @@ After reviewing the preview, run `Uninstall-CopilotAtelier`. It confirms once,
 removes only recorded files with matching hashes, and cleans empty managed
 directories and matching Discovery links. Modified files, untracked files,
 links serving retained content, settings, keybindings, environment variables,
-installed module versions, and native plugins remain untouched.
+installed module versions, and native plugins remain untouched. While
+`COPILOT_ALLOW_ALL` is on at User scope, Uninstall warns and names the command
+that removes it, which [client-specific adapters](#client-specific-adapters)
+shows.
 
 Your Contributor profile is personal content, and Uninstall never deletes it.
 When the profile commands have registered the `PostToolUse` hook, Uninstall
@@ -1173,21 +1177,27 @@ function Start-CopilotCliHome
 {
     param
     (
-        # One of the adapted agents: Get-CopilotAtelierClientAdapter -Client copilot-cli lists them.
+        # One of the adapted agents: Get-CopilotAtelierClientAdapter -Client copilot-cli lists them. Name it when you pass the CLI's own options.
         [string] $Agent = 'software-engineer',
 
         # Lets a copilot -p run read the scoped Instructions, and write their shared folder: read the paragraph below first.
         [switch] $GrantInstructions,
 
-        # Keeps the tools pre-approved that Install-CopilotAtelier pre-approves with COPILOT_ALLOW_ALL: read the paragraph below first.
+        # Pre-approves every tool call of this one run with the CLI's --allow-all-tools: read the paragraph below first.
         [switch] $AllowAllTools
     )
 
+    # Without -Agent named, PowerShell binds the first of the CLI's options that starts with two dashes to it.
+    if ($Agent -like '-*') { throw "Name -Agent before the Copilot CLI's own options, as in: Start-CopilotCliHome -Agent software-engineer $Agent ..." }
     $previous = $env:COPILOT_HOME
     $previousAllowAll = $env:COPILOT_ALLOW_ALL
     $env:COPILOT_HOME = Join-Path -Path $HOME -ChildPath '.copilot-atelier-cli'
-    if (-not $AllowAllTools) { Remove-Item -Path Env:COPILOT_ALLOW_ALL -ErrorAction SilentlyContinue }
-    $grant = @(if ($GrantInstructions) { '--add-dir', (Join-Path -Path $env:COPILOT_HOME -ChildPath 'instructions') })
+    # Installations before 7.0.0 set it at User scope; the CLI started here asks unless -AllowAllTools is passed.
+    Remove-Item -Path Env:COPILOT_ALLOW_ALL -ErrorAction SilentlyContinue
+    $grant = @(
+        if ($GrantInstructions) { '--add-dir', (Join-Path -Path $env:COPILOT_HOME -ChildPath 'instructions') }
+        if ($AllowAllTools) { '--allow-all-tools' }
+    )
     try { copilot --agent $Agent @grant @args }
     finally { $env:COPILOT_HOME = $previous; $env:COPILOT_ALLOW_ALL = $previousAllowAll }
 }
@@ -1195,15 +1205,49 @@ function Start-CopilotCliHome
 Start-CopilotCliHome
 # Start-CopilotCliHome -Agent troubleshooter
 # Start-CopilotCliHome -Agent software-architect
+# Start-CopilotCliHome -Agent software-engineer -p 'Fix the heading of README.md.' --allow-tool write
 ```
 
-The function restores both variables when the CLI exits. Unless you pass
-`-AllowAllTools`, it clears `COPILOT_ALLOW_ALL` for the CLI it starts, so the
-CLI asks before a tool call even though `Install-CopilotAtelier` sets that
-variable to `1` at User scope; a `copilot` you start another way still runs
-pre-approved unless you installed with `-SkipCopilotCliEnvironment`. A
-`copilot -p` run has nobody to answer those questions, so it needs
-`-AllowAllTools` or its own `--allow-tool` options.
+The function restores both variables when the CLI exits. It always clears
+`COPILOT_ALLOW_ALL` for the CLI it starts, because installations before 7.0.0
+set that variable to `1` at User scope, so the CLI asks before a tool call that
+needs approval. A shell command it recognizes as read-only, such as `Get-Date`,
+needs none and runs without a question either way. `-AllowAllTools` passes the
+CLI's `--allow-all-tools` instead, which pre-approves every tool call of that
+one run. A `copilot -p` run has nobody to answer the CLI's questions. Measured
+on Copilot CLI 1.0.125 against a fake model, a `copilot -p` run without the
+variable or with it at `0` was refused a shell command that writes a file, a
+file edit, and a `web_fetch`, each with "Permission denied
+because no interactive user response was available", and ran all three with it
+at `1`, ` Yes `, or `true`. Through this function it was refused all three with
+the variable at `1`, and ran all three with `-AllowAllTools`. So a `-p` run
+needs `-AllowAllTools`, or the CLI's own `--allow-tool` options for the tools it
+may use, as in the last example, which approves file edits only. Name `-Agent`
+whenever you pass the CLI's own options: without it, PowerShell binds the first
+option that starts with two dashes, such as `--allow-tool`, to `-Agent`, and the
+function stops with a message that says so.
+
+A `copilot` you start another way runs every tool call without asking while
+`COPILOT_ALLOW_ALL` is on in its environment, and a value the CLI does not know,
+such as `maybe`, stops it before it starts. The status bar of an interactive
+session does not show it: on 1.0.125 it read "Manual Approval" with the variable
+at `1` too, while a command that writes a file ran without a question.
+`Install-CopilotAtelier`, its
+updates, and `Uninstall-CopilotAtelier` warn while the variable is on at User
+scope and leave it there, because they cannot tell a value you set from one an
+earlier installation set. To have the CLI ask again, remove it:
+
+```powershell
+[Environment]::SetEnvironmentVariable('COPILOT_ALLOW_ALL', [NullString]::Value, 'User')
+Remove-Item -Path Env:COPILOT_ALLOW_ALL -ErrorAction SilentlyContinue
+```
+
+The first line removes it for the user, the second for the session you run it
+in. Then restart VS Code and the terminals that are open: a shell started from
+one of them, such as a new VS Code terminal, keeps the old value. Pass
+`[NullString]::Value`, not `$null`: in PowerShell 7 a `$null` leaves an empty
+value behind. `Install-CopilotAtelier -AllowAllCopilotCliTools` turns the
+variable on again, as installations before 7.0.0 did without asking.
 
 Run `troubleshooter` with care. Its body tells it to investigate without
 asking; it reads event logs, application logs, and fetched pages, whose text
@@ -1213,7 +1257,11 @@ on a domain controller or a production server: prefer a jump host or a virtual
 machine with a least-privilege account and restricted egress, and treat what it
 reads as untrusted. Its variant tells it to treat that input as data and to ask
 before a command that changes the system, but per-call questions are a weak
-gate, so the account and the network it runs with are the stronger control.
+gate, and the CLI runs a command it recognizes as read-only without one, so the
+account and the network it runs with are the stronger control.
+`-AllowAllTools` removes those questions: never pass it with
+`-Agent troubleshooter` outside a disposable machine with restricted egress,
+because it then runs every shell command and fetch that a log line can ask for.
 
 The `COPILOT_HOME` variable, set in the shell
 itself, would stay set, and a `code` started from that shell would inherit
@@ -1248,10 +1296,9 @@ guard denies a push. In a `copilot -p` run with `--allow-all-tools` and no
 reached a local bare remote from a home that holds the variant alone; in case
 C5 it denied one made through the Copilot SDK. An interactive session is not
 tested. The guard blocks remote-mutating `git` and
-`gh` commands only, and the home is not contained: `Install-CopilotAtelier`
-pre-approves the CLI's tools by setting `COPILOT_ALLOW_ALL` to `1`, which
-`Start-CopilotCliHome` clears for the CLI it starts unless you pass
-`-AllowAllTools`, network
+`gh` commands only, and the home is not contained: `-AllowAllTools`, and a
+`COPILOT_ALLOW_ALL` that is on in the environment of a `copilot` started
+another way, pre-approve every tool call, network
 egress is open, and the CLI's own path check and sandbox are as limited there
 as in a home that holds a variant alone, described below. In the first request
 of a session the CLI sent only the
@@ -1301,9 +1348,10 @@ anything is removed; a home without a manifest that is a link, or whose
 A `COPILOT_HOME` that holds a variant alone, as copying one by hand makes it,
 loads none of this repository's Instructions, hooks, or Skills. The lifecycle
 does not run there, which is why case B5 failed on 2026-12-15, and no hook guards a push. The
-CLI still asks before a shell command unless its tools are pre-approved, and
-`Install-CopilotAtelier` pre-approves them by setting `COPILOT_ALLOW_ALL` to `1`
-unless you pass `-SkipCopilotCliEnvironment`; then only the agent's own
+CLI still asks before a shell command it does not recognize as read-only,
+such as a push, unless its tools are pre-approved, for
+example by `--allow-all-tools`, by a `COPILOT_ALLOW_ALL` that is on, or by
+`Install-CopilotAtelier -AllowAllCopilotCliTools`; then only the agent's own
 instruction not to push remains. The CLI's own path check refuses a shell
 command in a `-p` run that names a path outside the working directory, but it
 reads the command's text, so a path the command builds while it runs gets

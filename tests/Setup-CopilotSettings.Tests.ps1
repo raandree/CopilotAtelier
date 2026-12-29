@@ -8,6 +8,27 @@ BeforeAll {
 }
 
 Describe 'Setup-CopilotSettings' -Tag 'Integration' {
+    # Static on purpose: a run with the switch would write the real user environment.
+    It 'declares -AllowAllCopilotCliTools and forwards its bound parameters to Install-CopilotAtelier' {
+        $parameter = (Get-Command -Name $script:setupScript).Parameters
+
+        $parameter.Keys | Should -Contain 'AllowAllCopilotCliTools'
+        $parameter['AllowAllCopilotCliTools'].SwitchParameter | Should -BeTrue
+        $parameter.Keys | Should -Contain 'SkipCopilotCliEnvironment' -Because 'scripts that pass it keep working'
+
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($script:setupScript, [ref] $null, [ref] $null)
+        $forwarding = @($ast.FindAll({
+                    param ($node)
+                    $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$installParameter' -and $node.Right.Extent.Text -match '\$PSBoundParameters'
+                }, $true))
+        $installCall = @($ast.FindAll({
+                    param ($node)
+                    $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Install-CopilotAtelier' -and $node.Extent.Text -match '@installParameter'
+                }, $true))
+        $forwarding | Should -HaveCount 1 -Because 'every bound parameter, the new switch included, reaches the installer'
+        $installCall | Should -HaveCount 1
+    }
+
     It 'removes legacy CopilotAtelier locations and preserves unrelated locations' {
         $homePath = Join-Path $TestDrive 'cleanup-home'
         $configPath = Join-Path $TestDrive 'cleanup-config'

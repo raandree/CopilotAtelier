@@ -26,7 +26,10 @@ function Update-CopilotAtelier
             asked for, and stops before deploying when it does not.
 
             The command updates the module and the deployed customizations only,
-            never repository files such as CHANGELOG.md or .memory-bank.
+            never repository files such as CHANGELOG.md or .memory-bank. It
+            never turns the Copilot CLI's COPILOT_ALLOW_ALL on: the redeployment
+            leaves it as it is and warns while it is on at User scope; run
+            Install-CopilotAtelier -AllowAllCopilotCliTools to turn it on.
 
             The command requires the module to be installed from a repository.
             When the commands were dot-sourced from a repository clone, update

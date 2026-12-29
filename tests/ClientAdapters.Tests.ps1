@@ -622,15 +622,93 @@ Describe 'Client adapter documentation' -Tag 'Unit' {
         $script:adapterSection | Should -Match ([regex]::Escape('`' + $Name + '`'))
     }
 
-    It 'Should start the Copilot CLI home without pre-approved tools unless asked to' {
-        <#
-            Install-CopilotAtelier pre-approves every Copilot CLI tool at User
-            scope. The launcher clears that for the CLI it starts, so an agent
-            that reads untrusted logs asks before its tools act.
-        #>
-        $script:adapterSection | Should -Match '\[switch\] \$AllowAllTools'
-        $script:adapterSection | Should -Match ([regex]::Escape('if (-not $AllowAllTools) { Remove-Item -Path Env:COPILOT_ALLOW_ALL'))
-        $script:adapterSection | Should -Match ([regex]::Escape('$env:COPILOT_ALLOW_ALL = $previousAllowAll'))
+    Context 'The README''s Start-CopilotCliHome, run against a stand-in for copilot' {
+        BeforeAll {
+            # The function a user copies, read by the PowerShell parser; the block's other lines never run.
+            $block = @([regex]::Matches($script:adapterSection, '(?ms)^```powershell\r?\n(.*?)^```') | ForEach-Object -Process { $_.Groups[1].Value } | Where-Object -FilterScript { $_ -match 'function Start-CopilotCliHome' })
+            $definition = @([System.Management.Automation.Language.Parser]::ParseInput($block[0], [ref] $null, [ref] $null).FindAll({
+                        param ($node)
+                        $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Start-CopilotCliHome'
+                    }, $true))
+            . ([scriptblock]::Create($definition[0].Extent.Text))
+
+            # Records what the CLI would have been started with, and the environment it would have seen.
+            function copilot
+            {
+                $script:copilotCall = [pscustomobject] @{
+                    Argument    = @($args)
+                    AllowAll    = $env:COPILOT_ALLOW_ALL
+                    CopilotHome = $env:COPILOT_HOME
+                }
+            }
+        }
+
+        BeforeEach {
+            $script:copilotCall = $null
+            $script:savedEnvironment = @{}
+            # A dead loopback provider and offline mode, so that even the real CLI, should it ever answer instead of the stand-in, makes no request.
+            $fence = [ordered] @{
+                COPILOT_ALLOW_ALL         = '1'
+                COPILOT_OFFLINE           = 'true'
+                COPILOT_PROVIDER_BASE_URL = 'http://127.0.0.1:9/v1'
+                COPILOT_PROVIDER_TYPE     = 'openai'
+                COPILOT_PROVIDER_API_KEY  = 'none'
+                COPILOT_MODEL             = 'gpt-4.1'
+            }
+            foreach ($name in @($fence.Keys) + 'COPILOT_HOME')
+            {
+                $script:savedEnvironment[$name] = [System.Environment]::GetEnvironmentVariable($name, 'Process')
+            }
+            foreach ($name in $fence.Keys)
+            {
+                Set-Item -Path "Env:$name" -Value $fence[$name]
+            }
+
+            (Get-Command -Name 'copilot').CommandType | Should -Be 'Function' -Because 'the stand-in must answer, never the installed Copilot CLI'
+        }
+
+        AfterEach {
+            foreach ($name in $script:savedEnvironment.Keys)
+            {
+                if ($null -eq $script:savedEnvironment[$name])
+                {
+                    Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue
+                }
+                else
+                {
+                    Set-Item -Path "Env:$name" -Value $script:savedEnvironment[$name]
+                }
+            }
+        }
+
+        It 'Should start the CLI in the home without COPILOT_ALLOW_ALL or --allow-all-tools, and restore the variable' {
+            $copilotHomeBefore = $env:COPILOT_HOME
+
+            Start-CopilotCliHome -Agent software-engineer -p 'probe'
+
+            $script:copilotCall.Argument[0..1] | Should -Be @('--agent', 'software-engineer')
+            $script:copilotCall.Argument | Should -Not -Contain '--allow-all-tools'
+            $script:copilotCall.AllowAll | Should -BeNullOrEmpty -Because 'an earlier installation''s pre-approval must not reach the CLI'
+            $script:copilotCall.CopilotHome | Should -Be (Join-Path -Path $HOME -ChildPath '.copilot-atelier-cli')
+            $env:COPILOT_ALLOW_ALL | Should -BeExactly '1'
+            $env:COPILOT_HOME | Should -Be $copilotHomeBefore
+        }
+
+        It 'Should pre-approve one run with --allow-all-tools for -AllowAllTools, without COPILOT_ALLOW_ALL' {
+            $env:COPILOT_ALLOW_ALL = $null
+
+            Start-CopilotCliHome -AllowAllTools -p 'probe'
+
+            $script:copilotCall.Argument | Should -Contain '--allow-all-tools'
+            $script:copilotCall.AllowAll | Should -BeNullOrEmpty
+            $env:COPILOT_ALLOW_ALL | Should -BeNullOrEmpty
+        }
+
+        It 'Should stop before the CLI starts when one of its options would bind to -Agent' {
+            { Start-CopilotCliHome -p 'probe' --output-format json } | Should -Throw -ExpectedMessage '*Name -Agent*--output-format*'
+
+            $script:copilotCall | Should -BeNullOrEmpty
+        }
     }
 
     It 'Should warn against running troubleshooter with privileges on untrusted input' {
