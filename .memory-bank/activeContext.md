@@ -9,9 +9,9 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 21, the Copilot CLI's tool approval, is open as #75 from `ai/cli-tool-approval`** (Decision 0030, breaking, so 7.0.0, no stable 6.2.0 first: owner): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
-`-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn). The README launcher always clears it, its `-AllowAllTools` passes `--allow-all-tools`
-(owner accepted), and an option bound to `-Agent` stops it. Measured on CLI 1.0.125 (case C7, and interactive sessions): read-only shell commands never ask. Next: the owner merges, the squash title keeping the `!`. The owner removed the variable on Prox1 on 2026-12-29.
+**Brief 21, the Copilot CLI's tool approval, is merged as #75 (`ed74ff2`) and published as `7.0.0-preview0001`** (2026-12-29, green on three systems; Decision 0030): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
+`-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn). The owner keeps 7.0.0 in pre-release because more work comes first (2026-12-30), so the stable 6.1.0 still
+sets the variable on every ordinary installation and update. Next: brief 22, the least-privilege agents (handoff folder, design first). Prox1 runs `7.0.0-preview0001`, deployed from it on 2026-12-30; the variable is gone.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
