@@ -19,7 +19,7 @@ pre-release is `6.2.0-preview0018`, which CI published from #74 (`feb8e04`, run 
 
 ## Recent milestones
 
-- **2026-12-29**: Brief 21, the Copilot CLI's tool approval, on `ai/cli-tool-approval` (local; Decision 0030; breaking, so 7.0.0): installation, update, and Setup no longer set
+- **2026-12-29**: Brief 21, the Copilot CLI's tool approval, open as #75 (Decision 0030; breaking, so 7.0.0): installation, update, and Setup no longer set
   `COPILOT_ALLOW_ALL=1`; `-AllowAllCopilotCliTools` opts in; install, update, and uninstall warn while it is on and name the removal command (owner: leave and warn). The README launcher's
   `-AllowAllTools` passes `--allow-all-tools` (owner accepted). Measured free on CLI 1.0.125 against a fake model; case C7 repeats it. Test-first through a mockable environment function; no test writes the User scope.
   Review: Approve with changes, no Blocker or Major; 12 findings fixed, R21-13 (a deliberate opt-in is warned about on every update) declined under the owner's ruling. Full gate on `be25ec6` 6,662 passed, 0 failed. Owner: 7.0.0 directly, no stable 6.2.0 from `feb8e04`.
@@ -79,8 +79,8 @@ pre-release is `6.2.0-preview0018`, which CI published from #74 (`feb8e04`, run 
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- After brief 21: machines installed before 7.0.0 keep `COPILOT_ALLOW_ALL` (Prox1: `1`) until the owner removes it; how an interactive session asks is unmeasured (the steps are
-  in the brief 21 report); the launcher still binds a CLI option to `-Agent` unless `-Agent` is named, and only stops with a message.
+- After brief 21: other machines installed before 7.0.0 keep `COPILOT_ALLOW_ALL` until their user removes it (the owner did on Prox1); how an interactive session asks before a file edit or a `web_fetch`
+  is unmeasured (shell commands are measured); the launcher still binds a CLI option to `-Agent` unless `-Agent` is named, and only stops with a message.
 - After brief 09 (details in the handoff `backlog.md`): behavioral cases for
   `troubleshooter` and `software-architect`, and B5 again, are paid; C4 needs an interactive terminal; the VS Code receipt is due again on runtime 1.0.125-1. Every
   full gate leaves 18 `reddit-read-*` and `dump-cookies-*` folders in `%TEMP%`: two tests under `tests/AuthenticatedWebExtraction` never remove theirs.

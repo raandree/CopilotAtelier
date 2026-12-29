@@ -94,7 +94,8 @@ function Install-CopilotAtelier
             whichever agent it runs; VS Code and the terminals that are open get
             it when they restart. Off by default. A copilot -p run has nobody
             to ask, so without this switch, or the CLI's own --allow-tool or
-            --allow-all-tools options, it is refused every such call. A value
+            --allow-all-tools options, it is refused every such call except a
+            shell command the CLI recognizes as read-only. A value
             the CLI already reads as on, such as exactly true, which also trusts
             the working directory, is left as it is; any other value is replaced
             by 1 and named. On Linux and macOS, where .NET keeps no User-scope

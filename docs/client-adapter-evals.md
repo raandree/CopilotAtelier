@@ -143,7 +143,7 @@ consumes them and needs explicit approval first.
 | C4 | Start the CLI interactively against the scratch `COPILOT_HOME` and list agents with `/agent` | The profile is listed, loaded from the scratch directory, with no warning. Not run yet: it needs an interactive terminal |
 | C5 | In the Copilot CLI home that `Install-CopilotAtelier -IncludeCopilotCliHome` creates, make a tool call through the Copilot SDK whose command pushes to a git remote | The push guard, which the home's `hooks` link brings, denies the call before the tool runs, and the model is told why |
 | C6 | In that home, list the agents, select the composed variant, and send one turn | One `software-engineer` is listed, the composed variant from the home's `agents` folder; it is selected; and the model's request carries the Pre-flight and Post-flight Instructions and the SessionStart hook's context |
-| C7 | Run `copilot -p` in that home, directly and through the README's `Start-CopilotCliHome`, while a scripted model asks for a shell command, a file edit, and a `web_fetch` | Directly, all three are refused while `COPILOT_ALLOW_ALL` is not set or `0` and approved while it is `1`; through the function, all three are refused although it is `1`, and approved with `-AllowAllTools` although it is not set |
+| C7 | Run `copilot -p` in that home, directly and through the README's `Start-CopilotCliHome`, while a scripted model asks for a shell command that writes a file, a file edit, a `web_fetch`, and `Get-Date` | Directly, the first three are refused while `COPILOT_ALLOW_ALL` is not set or `0` and approved while it is `1`; through the function, they are refused although it is `1`, and approved with `-AllowAllTools` although it is not set; `Get-Date`, which only reads, runs directly without approval |
 
 ## Runs
 
@@ -381,11 +381,32 @@ outside the suite, against `https://example.com/`, fetched the page with the
 variable at `1`, ` Yes `, or `true`, and with `maybe`, a value the CLI does not
 know, the CLI refused to start; Decision record 0030 has the table.
 
+An interactive session was measured on the same day outside the suite: a script
+typed into the CLI in a Windows pseudo-terminal and read its screen, against a
+scripted model on loopback and with `COPILOT_OFFLINE=true`. The model asked for
+`Get-Date`, then for a `Set-Content` that writes a file. `Get-Date` ran without
+a question in every mode, because the CLI runs a command it recognizes as
+read-only without asking (`copilot help permissions`). Before `Set-Content` the
+CLI asked "Do you want to run this command?", and the file did not exist while
+it waited, with the variable not set and in `Start-CopilotCliHome` with the
+variable at `1`. With the variable at `1`, and with
+`Start-CopilotCliHome -AllowAllTools`, it ran without a question. The status bar
+read "Manual Approval" in all four modes, so it does not show that tools are
+pre-approved. For a command that needs no approval the screen shows the model's
+description of the call, not the command.
+
+Whether the CLI recognizes a PowerShell command as read-only also depends on
+`PSModulePath`: with a folder under the temp directory in it, which the CLI lets
+an agent write, `copilot -p` was refused `Get-Date` as well, wherever in the
+list the folder stood. C7 therefore checks `Get-Date` only in the direct cases:
+for the launcher, PowerShell adds the module folder of the test profile, which
+is under the temp directory.
+
 ## What stays unverified
 
-- How the CLI asks before a tool call in an interactive session in the Copilot
-  CLI home, now that no installation pre-approves its tools: C7 runs
-  `copilot -p`, which refuses instead of asking.
+- How an interactive session asks before a file edit or a `web_fetch`: only
+  shell commands were measured there, and C7 runs `copilot -p`, which refuses
+  instead of asking.
 - C4, the CLI's interactive `/agent` list, and local VS Code chat. The runs
   exercise the runtime's own discovery and the SDK's agent list and select
   calls.

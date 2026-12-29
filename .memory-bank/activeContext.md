@@ -9,9 +9,9 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 21, the Copilot CLI's tool approval, is done on `ai/cli-tool-approval`** (local, not pushed; Decision 0030, breaking, so 7.0.0, no stable 6.2.0 first: owner): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
+**Brief 21, the Copilot CLI's tool approval, is open as #75 from `ai/cli-tool-approval`** (Decision 0030, breaking, so 7.0.0, no stable 6.2.0 first: owner): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
 `-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn). The README launcher always clears it, its `-AllowAllTools` passes `--allow-all-tools`
-(owner accepted), and an option bound to `-Agent` stops it. Measured on CLI 1.0.125 (case C7). Review: Approve with changes, 12 of 13 fixed. Next: the owner pushes and opens the pull request, its title keeping the `!`. Prox1 keeps `1`.
+(owner accepted), and an option bound to `-Agent` stops it. Measured on CLI 1.0.125 (case C7, and interactive sessions): read-only shell commands never ask. Next: the owner merges, the squash title keeping the `!`. The owner removed the variable on Prox1 on 2026-12-29.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can

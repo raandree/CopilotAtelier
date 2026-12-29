@@ -815,10 +815,15 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
     C7 tests which tool calls a copilot -p run carries out, directly and
     through the README's Start-CopilotCliHome, taken from README.md itself, in
     the home the real installer builds. Fixtures/ScriptedModel.mjs stands in
-    for the model on loopback and asks for a shell command, a file edit, and a
-    web_fetch of a loopback address. A call the CLI refuses returns Permission
-    denied; an approved web_fetch reaches the CLI's own address check, which
-    refuses loopback, so no model request and no fetch leaves this machine. The
+    for the model on loopback and asks for a shell command that writes a file,
+    a file edit, a web_fetch of a loopback address, and Get-Date. A call the
+    CLI refuses returns Permission denied; an approved web_fetch reaches the
+    CLI's own address check, which refuses loopback, so no model request and no
+    fetch leaves this machine. The CLI runs a command it recognizes as
+    read-only, such as Get-Date, without asking, but not while PSModulePath
+    names a folder an agent may write, such as one under the temp directory,
+    where a module could replace the command. PowerShell puts the test profile's
+    module folder there for the launcher, so only the direct cases check it. The
     CLI still signs in through the GitHub CLI's stored login and applies the
     account's managed settings, as in C5.
 #>
@@ -885,6 +890,7 @@ Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integra
                     @{ shell = "Set-Content -LiteralPath shell-ran.txt -Value 'the shell command ran'" }
                     @{ toolCall = @{ name = 'edit'; arguments = @{ path = $readmePath; old_str = '# Greeting'; new_str = '# Greeting, edited' } } }
                     @{ toolCall = @{ name = 'web_fetch'; arguments = @{ url = 'http://127.0.0.1/approval-probe' } } }
+                    @{ shell = 'Get-Date' }
                     @{ text = 'Done.' }
                 )
                 $scriptPath = Join-Path -Path $modelRoot -ChildPath 'script.json'
@@ -955,6 +961,8 @@ Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integra
                     if ($null -eq $Launcher)
                     {
                         $startInfo.Environment['COPILOT_HOME'] = $script:approvalHome
+                        # A clone or a module folder under the temp directory would make the CLI ask before Get-Date too.
+                        $startInfo.Environment['PSModulePath'] = Join-Path -Path $PSHOME -ChildPath 'Modules'
                     }
                     if ($null -ne $AllowAll)
                     {
@@ -1026,11 +1034,21 @@ Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integra
             $case = $script:approvalCase[$Name]
 
             $case.ExitCode | Should -Be 0 -Because $case.Error
-            $case.Requests | Should -BeGreaterOrEqual 4 -Because 'the scripted model answered the prompt and each of the three tool results'
-            @($case.ToolResult) | Should -HaveCount 3
+            $case.Requests | Should -BeGreaterOrEqual 5 -Because 'the scripted model answered the prompt and each of the four tool results'
+            @($case.ToolResult) | Should -HaveCount 4
         }
 
-        It 'C7: refuses copilot -p a shell command, a file edit, and a web fetch while COPILOT_ALLOW_ALL is <Case>' -ForEach @(
+        It 'C7: runs Get-Date, which the CLI recognizes as read-only, without approval in <Name>' -ForEach @(
+            @{ Name = 'DirectNotSet' }
+            @{ Name = 'DirectOff' }
+        ) {
+            $result = @($script:approvalCase[$Name].ToolResult)[3]
+
+            $result | Should -Not -Match 'Permission denied'
+            $result | Should -Match 'completed with exit code 0'
+        }
+
+        It 'C7: refuses copilot -p a shell command that writes a file, a file edit, and a web fetch while COPILOT_ALLOW_ALL is <Case>' -ForEach @(
             @{ Case = 'not set'; Name = 'DirectNotSet' }
             @{ Case = '0'; Name = 'DirectOff' }
         ) {
@@ -1038,7 +1056,7 @@ Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integra
 
             $case.ShellRan | Should -BeFalse
             $case.Edited | Should -BeFalse
-            foreach ($result in $case.ToolResult)
+            foreach ($result in @($case.ToolResult)[0..2])
             {
                 $result | Should -Match '\APermission denied because no interactive user response was available'
             }
@@ -1053,12 +1071,12 @@ Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integra
             @($case.ToolResult)[2] | Should -Match 'blocked address' -Because 'the CLI''s own address check refuses loopback, so nothing leaves the machine'
         }
 
-        It 'C7: asks before every tool call in Start-CopilotCliHome although COPILOT_ALLOW_ALL is 1' {
+        It 'C7: refuses the same three calls in Start-CopilotCliHome although COPILOT_ALLOW_ALL is 1' {
             $case = $script:approvalCase['LauncherOn']
 
             $case.ShellRan | Should -BeFalse
             $case.Edited | Should -BeFalse
-            foreach ($result in $case.ToolResult)
+            foreach ($result in @($case.ToolResult)[0..2])
             {
                 $result | Should -Match '\APermission denied because no interactive user response was available'
             }

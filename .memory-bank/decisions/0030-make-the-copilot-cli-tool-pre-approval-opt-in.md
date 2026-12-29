@@ -21,8 +21,8 @@ named the default as one of the reasons the troubleshooter could act on
 untrusted log text without a question.
 
 Measured on 2026-12-29 on Copilot CLI 1.0.125, Prox1, against a loopback fake
-model, so no request reached a paid model. The model asked for a shell command,
-a file edit, and a `web_fetch`:
+model, so no request reached a paid model. The model asked for a shell command
+that writes a file, a file edit, and a `web_fetch`:
 
 | Run | `COPILOT_ALLOW_ALL` | Shell | Edit | `web_fetch` |
 |---|---|---|---|---|
@@ -39,6 +39,14 @@ a file edit, and a `web_fetch`:
 - Each refusal read "Permission denied because no interactive user response
   was available". The fetch went to `https://example.com/`: the CLI refuses
   loopback, private, and link-local addresses whatever the approval.
+- `Get-Date` ran in every mode, `copilot -p` without the variable included: the
+  CLI runs a shell command it recognizes as read-only without asking. With a
+  folder under the temp directory in `PSModulePath`, where a module could
+  replace the command, `copilot -p` was refused it too.
+- An interactive session, driven through a pseudo-terminal, asked before a
+  `Set-Content` with the variable absent and in the changed launcher with it at
+  `1`, and did not ask with it at `1` or with `-AllowAllTools`. Its status bar
+  read "Manual Approval" in all four modes.
 - `maybe` stopped the CLI with "invalid value 'maybe' for COPILOT_ALLOW_ALL",
   listing true, 1, yes, on, y, false, 0, no, off, and n. It trims Unicode white
   space only, so a byte-order mark or a zero-width space makes a value invalid.
@@ -99,11 +107,15 @@ a file edit, and a `web_fetch`:
   passes the CLI's `--allow-tool` or `--allow-all-tools`, runs through the
   launcher with `-AllowAllTools`, or the user opted in with
   `-AllowAllCopilotCliTools`.
-- Machines installed before 7.0.0, Prox1 included, stay pre-approved until the
-  user runs the removal command; every installation, update, and
-  uninstallation warns until then, also where the user set it on purpose.
-- How an interactive session asks was not measured: it needs a person at the
-  terminal.
+- Machines installed before 7.0.0 stay pre-approved until the user runs the
+  removal command, as the owner did on Prox1 on 2026-12-29; every installation,
+  update, and uninstallation warns until then, also where the user set it on
+  purpose.
+- A shell command the CLI recognizes as read-only needs no approval, so clearing
+  the variable gates changes and fetches, not such reads.
+- The screens of the measured sessions showed no sign of a pre-approval, so the
+  module's warning, or the variable itself, is what tells the user. How an
+  interactive session asks before a file edit or a `web_fetch` was not measured.
 - The trust of the working directory that exactly `true` adds comes from the
   CLI's help; no run measured it.
 - `-AllowAllTools` pre-approves every tool call of its run on every machine,

@@ -1210,12 +1210,14 @@ Start-CopilotCliHome
 
 The function restores both variables when the CLI exits. It always clears
 `COPILOT_ALLOW_ALL` for the CLI it starts, because installations before 7.0.0
-set that variable to `1` at User scope, so the CLI asks before a tool call.
-`-AllowAllTools` passes the CLI's `--allow-all-tools` instead, which
-pre-approves every tool call of that one run. A `copilot -p` run has nobody to
-answer the CLI's questions. Measured on Copilot CLI 1.0.125 against a fake
-model, a `copilot -p` run without the variable or with it at `0` was refused a
-shell command, a file edit, and a `web_fetch`, each with "Permission denied
+set that variable to `1` at User scope, so the CLI asks before a tool call that
+needs approval. A shell command it recognizes as read-only, such as `Get-Date`,
+needs none and runs without a question either way. `-AllowAllTools` passes the
+CLI's `--allow-all-tools` instead, which pre-approves every tool call of that
+one run. A `copilot -p` run has nobody to answer the CLI's questions. Measured
+on Copilot CLI 1.0.125 against a fake model, a `copilot -p` run without the
+variable or with it at `0` was refused a shell command that writes a file, a
+file edit, and a `web_fetch`, each with "Permission denied
 because no interactive user response was available", and ran all three with it
 at `1`, ` Yes `, or `true`. Through this function it was refused all three with
 the variable at `1`, and ran all three with `-AllowAllTools`. So a `-p` run
@@ -1227,7 +1229,10 @@ function stops with a message that says so.
 
 A `copilot` you start another way runs every tool call without asking while
 `COPILOT_ALLOW_ALL` is on in its environment, and a value the CLI does not know,
-such as `maybe`, stops it before it starts. `Install-CopilotAtelier`, its
+such as `maybe`, stops it before it starts. The status bar of an interactive
+session does not show it: on 1.0.125 it read "Manual Approval" with the variable
+at `1` too, while a command that writes a file ran without a question.
+`Install-CopilotAtelier`, its
 updates, and `Uninstall-CopilotAtelier` warn while the variable is on at User
 scope and leave it there, because they cannot tell a value you set from one an
 earlier installation set. To have the CLI ask again, remove it:
@@ -1252,7 +1257,8 @@ on a domain controller or a production server: prefer a jump host or a virtual
 machine with a least-privilege account and restricted egress, and treat what it
 reads as untrusted. Its variant tells it to treat that input as data and to ask
 before a command that changes the system, but per-call questions are a weak
-gate, so the account and the network it runs with are the stronger control.
+gate, and the CLI runs a command it recognizes as read-only without one, so the
+account and the network it runs with are the stronger control.
 `-AllowAllTools` removes those questions: never pass it with
 `-Agent troubleshooter` outside a disposable machine with restricted egress,
 because it then runs every shell command and fetch that a log line can ask for.
@@ -1342,7 +1348,8 @@ anything is removed; a home without a manifest that is a link, or whose
 A `COPILOT_HOME` that holds a variant alone, as copying one by hand makes it,
 loads none of this repository's Instructions, hooks, or Skills. The lifecycle
 does not run there, which is why case B5 failed on 2026-12-15, and no hook guards a push. The
-CLI still asks before a shell command unless its tools are pre-approved, for
+CLI still asks before a shell command it does not recognize as read-only,
+such as a push, unless its tools are pre-approved, for
 example by `--allow-all-tools`, by a `COPILOT_ALLOW_ALL` that is on, or by
 `Install-CopilotAtelier -AllowAllCopilotCliTools`; then only the agent's own
 instruction not to push remains. The CLI's own path check refuses a shell
