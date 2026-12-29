@@ -8,6 +8,15 @@ BeforeAll {
 }
 
 Describe 'Setup-CopilotSettings' -Tag 'Integration' {
+    # Static on purpose: a run with the switch would write the real user environment.
+    It 'accepts -AllowAllCopilotCliTools, which it forwards with its other bound parameters' {
+        $parameter = (Get-Command -Name $script:setupScript).Parameters
+
+        $parameter.Keys | Should -Contain 'AllowAllCopilotCliTools'
+        $parameter['AllowAllCopilotCliTools'].SwitchParameter | Should -BeTrue
+        $parameter.Keys | Should -Contain 'SkipCopilotCliEnvironment' -Because 'scripts that pass it keep working'
+    }
+
     It 'removes legacy CopilotAtelier locations and preserves unrelated locations' {
         $homePath = Join-Path $TestDrive 'cleanup-home'
         $configPath = Join-Path $TestDrive 'cleanup-config'

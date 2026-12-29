@@ -14,7 +14,9 @@ function Uninstall-CopilotAtelier
 
             VS Code settings, keybindings, environment variables, module versions,
             and native plugin installations are not removed. Their prior state
-            is not owned by the Deployment record.
+            is not owned by the Deployment record. While COPILOT_ALLOW_ALL is on
+            at User scope, which versions before 7.0.0 set without asking, a
+            warning says what it does and names the command that removes it.
 
             A competing local operation on the same Canonical target is refused.
             Recover an interrupted apply with the updated Install-CopilotAtelier
@@ -92,6 +94,14 @@ function Uninstall-CopilotAtelier
         $pathParameters.TargetPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($TargetPath)
     }
     $path = Get-CopilotAtelierPath @pathParameters
+
+    # Environment variables stay, so the one an earlier installation set without asking is named while it is on.
+    $toolApproval = Get-CopilotAtelierCliToolApproval
+    if ($toolApproval.IsOn)
+    {
+        Write-Warning -Message "COPILOT_ALLOW_ALL is still '$($toolApproval.Value)' at User scope, $($toolApproval.Effect). Uninstall-CopilotAtelier leaves environment variables as they are; to remove it, run $($toolApproval.RemoveCommand) and open a new shell."
+    }
+
     $record = Get-CopilotAtelierDeploymentRecord -TargetPath $path.TargetPath
     $removed = [System.Collections.Generic.List[string]]::new()
     $preserved = [System.Collections.Generic.List[string]]::new()

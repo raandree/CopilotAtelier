@@ -9,9 +9,9 @@ source: current task evidence
 
 ## Current focus
 
-**Next: brief 21, the Copilot CLI's tool approval** (`ai/cli-tool-approval`, from `main` at `feb8e04`): `Install-CopilotAtelier` pre-approves every Copilot CLI tool by setting
-`COPILOT_ALLOW_ALL=1` at User scope; make that opt-in. Measured on 2026-12-29: `Update-CopilotAtelier` sets it again even after an installation with `-SkipCopilotCliEnvironment`;
-all 107 installer calls in the tests pass that switch, so no test covers the block; a changed default makes the next version 7.0.0.
+**Brief 21, the Copilot CLI's tool approval, is done on `ai/cli-tool-approval`** (local, not pushed; Decision 0030, breaking, so 7.0.0): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
+`-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn). The README launcher always clears it, its `-AllowAllTools`
+passes `--allow-all-tools`, and an option bound to `-Agent` stops it. Measured on CLI 1.0.125 (case C7): without the variable `copilot -p` is refused shell, edit, and fetch. Prox1 keeps `1` until the owner removes it.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can

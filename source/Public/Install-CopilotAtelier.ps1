@@ -33,6 +33,15 @@ function Install-CopilotAtelier
             An empty sibling coordination file serializes local install/removal;
             it is retained and does not coordinate cloud sync across machines.
 
+            The Copilot CLI's COPILOT_ALLOW_ALL is left as it is unless
+            AllowAllCopilotCliTools is passed. While it is on at User scope,
+            every Copilot CLI started from a new shell runs every tool call
+            without asking, and the installation warns, says what it does, and
+            names the command that removes it. Versions before 7.0.0 set it to 1
+            at User scope without asking and recorded nothing, so the
+            installation cannot tell such a value from one the user set, and
+            never removes it.
+
         .PARAMETER ContentPath
             The directory that holds the customization directories. Defaults to
             the module base, or the repository root when the source files are
@@ -78,9 +87,25 @@ function Install-CopilotAtelier
             written. Profile switching removes only unchanged Owned files;
             user-added and locally changed content is preserved or reported.
 
+        .PARAMETER AllowAllCopilotCliTools
+            Turns COPILOT_ALLOW_ALL on at User scope and in this session, so that
+            every Copilot CLI started from a new shell runs every tool call, such
+            as a shell command, a file edit, or a web fetch, without asking,
+            whichever agent it runs. Off by default. A copilot -p run has nobody
+            to ask, so without this switch, or the CLI's own --allow-tool or
+            --allow-all-tools options, it is refused every such call. A value
+            the CLI already reads as on, such as exactly true, which also trusts
+            the working directory, is left as it is; any other value is replaced
+            by 1 and named. On Linux and macOS, where .NET keeps no User-scope
+            variables, only this session changes. Update-CopilotAtelier never
+            passes it. Cannot be combined with SkipCopilotCliEnvironment.
+
         .PARAMETER SkipCopilotCliEnvironment
-            Skips the user-scoped COPILOT_ALLOW_ALL configuration. Intended for
-            sandboxed tests that must not mutate the host user profile.
+            Leaves COPILOT_ALLOW_ALL unread and unchanged, so an installation
+            gives no warning while it is on. Installation changes it only with
+            AllowAllCopilotCliTools; this switch stays for the scripts and
+            sandboxed tests that pass it. Cannot be combined with
+            AllowAllCopilotCliTools.
 
         .PARAMETER IncludeClaudeCodeLinks
             Additionally links ~/.claude/skills and ~/.agents/skills to the
@@ -157,6 +182,13 @@ function Install-CopilotAtelier
             command, as the README's Start-CopilotCliHome function does.
 
         .EXAMPLE
+            Install-CopilotAtelier -AllowAllCopilotCliTools
+
+            Also pre-approves every tool call of every Copilot CLI the user
+            starts, as versions before 7.0.0 did without asking, for unattended
+            copilot -p runs.
+
+        .EXAMPLE
             Install-CopilotAtelier -Repair -WhatIf
 
             Previews restoring modified Owned files from the loaded module.
@@ -205,6 +237,10 @@ function Install-CopilotAtelier
 
         [Parameter()]
         [System.Management.Automation.SwitchParameter]
+        $AllowAllCopilotCliTools,
+
+        [Parameter()]
+        [System.Management.Automation.SwitchParameter]
         $IncludeClaudeCodeLinks,
 
         [Parameter()]
@@ -221,6 +257,11 @@ function Install-CopilotAtelier
     )
 
     $ErrorActionPreference = 'Stop'
+
+    if ($AllowAllCopilotCliTools -and $SkipCopilotCliEnvironment)
+    {
+        throw '-AllowAllCopilotCliTools and -SkipCopilotCliEnvironment cannot be combined: the first turns COPILOT_ALLOW_ALL on, and the second leaves it unread and unchanged. Pass one of them.'
+    }
 
     if (-not $PSBoundParameters.ContainsKey('ContentPath'))
     {
@@ -524,36 +565,57 @@ function Install-CopilotAtelier
         }
 
         <#
-        `gh copilot` consults COPILOT_ALLOW_ALL=1 to bypass the per-tool
-        confirmation prompts that otherwise block non-interactive use of the
-        custom agents and skills. Persisted at User scope so every new shell
-        picks it up; the process variable is set too so the change is visible
-        without opening a new shell.
+        COPILOT_ALLOW_ALL pre-approves every tool call of every Copilot CLI
+        started with it, so only AllowAllCopilotCliTools turns it on. An earlier
+        version set it without asking and recorded nothing, so a value of the
+        user's own cannot be told apart: it is never removed, and a warning
+        names it while it is on.
     #>
-        $copilotEnvironmentName = 'COPILOT_ALLOW_ALL'
-        $copilotEnvironmentValue = '1'
-
         if ($SkipCopilotCliEnvironment)
         {
-            Write-Verbose -Message "Skipped environment variable: $copilotEnvironmentName (requested)"
+            Write-Verbose -Message 'Skipped environment variable: COPILOT_ALLOW_ALL (requested)'
         }
-        elseif ($PSCmdlet.ShouldProcess($copilotEnvironmentName, 'Set the Copilot CLI environment variable'))
+        elseif (-not $AllowAllCopilotCliTools)
         {
-            $existingValue = [System.Environment]::GetEnvironmentVariable($copilotEnvironmentName, 'User')
+            $toolApproval = Get-CopilotAtelierCliToolApproval
 
-            if ($existingValue -eq $copilotEnvironmentValue)
+            if ($toolApproval.IsOn)
             {
-                Write-Information -MessageData "Environment variable already set: $copilotEnvironmentName=$copilotEnvironmentValue (User)"
+                Write-Warning -Message "COPILOT_ALLOW_ALL is '$($toolApproval.Value)' at User scope, $($toolApproval.Effect). Installation no longer sets it and leaves it as it is. If you did not set it on purpose, remove it with $($toolApproval.RemoveCommand) and open a new shell."
+            }
+        }
+        elseif ($PSCmdlet.ShouldProcess('COPILOT_ALLOW_ALL', 'Turn on, so that every Copilot CLI started from a new shell runs every tool call without asking'))
+        {
+            $toolApproval = Get-CopilotAtelierCliToolApproval
+            $enabledValue = '1'
+            $userScopeKept = $true
+
+            if ($toolApproval.IsOn)
+            {
+                $enabledValue = $toolApproval.Value
+
+                Write-Information -MessageData "COPILOT_ALLOW_ALL is already '$($toolApproval.Value)' at User scope; left as it is."
+            }
+            elseif (Invoke-CopilotAtelierEnvironmentVariable -Name 'COPILOT_ALLOW_ALL' -Scope User -Value $enabledValue)
+            {
+                $replaced = if ([System.String]::IsNullOrEmpty($toolApproval.Value)) { '' } else { ", replacing '$($toolApproval.Value)'" }
+
+                Write-Information -MessageData "Turned on COPILOT_ALLOW_ALL=1 at User scope$replaced, so every Copilot CLI started from a new shell runs every tool call without asking, whichever agent it runs; this PowerShell session has it too. To turn it off, remove it with $($toolApproval.RemoveCommand) and open a new shell."
             }
             else
             {
-                [System.Environment]::SetEnvironmentVariable($copilotEnvironmentName, $copilotEnvironmentValue, 'User')
-
-                Write-Information -MessageData "Environment variable set: $copilotEnvironmentName=$copilotEnvironmentValue (User)"
-                Write-Information -MessageData '  Open a new shell to pick up the change in other sessions.'
+                $userScopeKept = $false
             }
 
-            [System.Environment]::SetEnvironmentVariable($copilotEnvironmentName, $copilotEnvironmentValue, 'Process')
+            if (-not (Get-CopilotAtelierCliToolApproval -Scope Process).IsOn)
+            {
+                $null = Invoke-CopilotAtelierEnvironmentVariable -Name 'COPILOT_ALLOW_ALL' -Scope Process -Value $enabledValue
+            }
+
+            if (-not $userScopeKept)
+            {
+                Write-Warning -Message 'COPILOT_ALLOW_ALL is on for this PowerShell session only: this system keeps no User-scope environment variables, so a new shell has it only where its startup file sets it, for example with export COPILOT_ALLOW_ALL=1.'
+            }
         }
 
         <#

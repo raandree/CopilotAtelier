@@ -1321,4 +1321,184 @@ Describe 'Install-CopilotAtelier' -Tag 'Unit' {
                 Should -BeTrue
         }
     }
+
+    <#
+        COPILOT_ALLOW_ALL pre-approves every tool call of every Copilot CLI that
+        starts with it. The fake environment stands in for the module's one
+        reader and writer of it, so no case reads or writes the real one.
+    #>
+    Context 'When choosing whether the Copilot CLI asks before a tool call' {
+        BeforeAll {
+            . (Join-Path -Path $script:projectPath -ChildPath 'tests/Helpers/EnvironmentVariableFake.ps1')
+            Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -MockWith $script:fakeEnvironmentMock
+
+            $script:approvalContentPath = Join-Path -Path $TestDrive -ChildPath 'approval-content'
+            Initialize-CustomizationContent -Path $script:approvalContentPath
+            $script:removeCommand = "[Environment]::SetEnvironmentVariable('COPILOT_ALLOW_ALL', [NullString]::Value, 'User')"
+
+            # Installs into a profile of its own and returns what the installation said.
+            function Invoke-ApprovalInstallation
+            {
+                param
+                (
+                    [System.Collections.Hashtable] $Parameter = @{},
+                    [System.String] $HomePath = (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N')))
+                )
+
+                $original = Enter-Sandbox -HomePath $HomePath -ConfigPath (Join-Path -Path $HomePath -ChildPath '.config')
+                try
+                {
+                    $null = Install-CopilotAtelier -ContentPath $script:approvalContentPath @Parameter -WarningVariable warning -WarningAction SilentlyContinue -InformationVariable information -InformationAction SilentlyContinue
+                }
+                finally
+                {
+                    Exit-Sandbox -Original $original
+                }
+
+                [pscustomobject] @{
+                    Deployed    = Test-Path -LiteralPath (Join-Path -Path $HomePath -ChildPath 'CopilotAtelier/.copilotatelier.json') -PathType Leaf
+                    Warning     = @($warning | ForEach-Object -Process { $_.Message }) -join "`n"
+                    Information = @($information | ForEach-Object -Process { [string] $_.MessageData }) -join "`n"
+                }
+            }
+        }
+
+        It 'Should change nothing by default when COPILOT_ALLOW_ALL is <Case>' -ForEach @(
+            @{ Case = 'not set'; Value = $null }
+            @{ Case = 'on'; Value = '1' }
+            @{ Case = 'explicitly off'; Value = '0' }
+        ) {
+            Reset-FakeEnvironment -User $Value -Process $Value
+
+            $result = Invoke-ApprovalInstallation
+
+            $result.Deployed | Should -BeTrue
+            $script:fakeEnvironment.User | Should -Be $Value
+            $script:fakeEnvironment.Process | Should -Be $Value
+            Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -ParameterFilter { $PesterBoundParameters.ContainsKey('Value') } -Times 0 -Exactly -Scope It
+        }
+
+        It 'Should leave COPILOT_ALLOW_ALL <Shown> on, and warn what it does and how to remove it' -ForEach @(
+            @{ Shown = 'true'; Value = 'true'; TrustsDirectory = $true }
+            @{ Shown = '1'; Value = '1'; TrustsDirectory = $false }
+            @{ Shown = 'yes'; Value = 'yes'; TrustsDirectory = $false }
+            @{ Shown = 'on'; Value = 'on'; TrustsDirectory = $false }
+            @{ Shown = 'y'; Value = 'y'; TrustsDirectory = $false }
+            @{ Shown = 'TRUE'; Value = 'TRUE'; TrustsDirectory = $false }
+            @{ Shown = 'Yes'; Value = 'Yes'; TrustsDirectory = $false }
+            @{ Shown = 'ON between spaces'; Value = ' ON '; TrustsDirectory = $false }
+            @{ Shown = 'true between spaces'; Value = ' true '; TrustsDirectory = $false }
+        ) {
+            Reset-FakeEnvironment -User $Value -Process $null
+
+            $result = Invoke-ApprovalInstallation
+
+            $script:fakeEnvironment.User | Should -BeExactly $Value
+            Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -ParameterFilter { $PesterBoundParameters.ContainsKey('Value') } -Times 0 -Exactly -Scope It
+            $result.Warning | Should -Match ("COPILOT_ALLOW_ALL is '{0}' at User scope" -f [regex]::Escape($Value))
+            $result.Warning | Should -Match 'runs every tool call without asking'
+            $result.Warning | Should -Match ([regex]::Escape($script:removeCommand))
+            $result.Warning -match 'trusts the working directory' | Should -Be $TrustsDirectory -Because 'only exactly true also trusts the working directory'
+        }
+
+        It 'Should not warn when COPILOT_ALLOW_ALL is <Shown>, which the Copilot CLI reads as off' -ForEach @(
+            @{ Shown = 'false'; Value = 'false' }
+            @{ Shown = '0'; Value = '0' }
+            @{ Shown = 'no'; Value = 'no' }
+            @{ Shown = 'off'; Value = 'off' }
+            @{ Shown = 'n'; Value = 'n' }
+            @{ Shown = 'OFF between spaces'; Value = ' OFF ' }
+            @{ Shown = 'empty'; Value = '' }
+        ) {
+            Reset-FakeEnvironment -User $Value -Process $null
+
+            $result = Invoke-ApprovalInstallation
+
+            $script:fakeEnvironment.User | Should -BeExactly $Value
+            $result.Warning | Should -Not -Match 'COPILOT_ALLOW_ALL'
+            Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -ParameterFilter { $PesterBoundParameters.ContainsKey('Value') } -Times 0 -Exactly -Scope It
+        }
+
+        It 'Should turn COPILOT_ALLOW_ALL on for the user and this session with -AllowAllCopilotCliTools, and say so' {
+            Reset-FakeEnvironment -User $null -Process $null
+
+            $result = Invoke-ApprovalInstallation -Parameter @{ AllowAllCopilotCliTools = $true }
+
+            $result.Deployed | Should -BeTrue
+            $script:fakeEnvironment.User | Should -BeExactly '1'
+            $script:fakeEnvironment.Process | Should -BeExactly '1'
+            $result.Information | Should -Match 'Turned on COPILOT_ALLOW_ALL=1 at User scope'
+            $result.Information | Should -Match 'runs every tool call without asking'
+            $result.Information | Should -Match ([regex]::Escape($script:removeCommand))
+            $result.Warning | Should -Not -Match 'COPILOT_ALLOW_ALL' -Because 'the switch asked for it'
+        }
+
+        It 'Should write nothing with -AllowAllCopilotCliTools under -WhatIf' {
+            Reset-FakeEnvironment -User '0' -Process $null
+
+            $null = Invoke-ApprovalInstallation -Parameter @{ AllowAllCopilotCliTools = $true; WhatIf = $true }
+
+            $script:fakeEnvironment.User | Should -BeExactly '0'
+            $script:fakeEnvironment.Process | Should -BeNullOrEmpty
+            Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -ParameterFilter { $PesterBoundParameters.ContainsKey('Value') } -Times 0 -Exactly -Scope It
+        }
+
+        It 'Should keep an existing true as it is with -AllowAllCopilotCliTools' {
+            Reset-FakeEnvironment -User 'true' -Process $null
+
+            $result = Invoke-ApprovalInstallation -Parameter @{ AllowAllCopilotCliTools = $true }
+
+            $script:fakeEnvironment.User | Should -BeExactly 'true'
+            $script:fakeEnvironment.Process | Should -BeExactly 'true' -Because 'this session matches a new shell'
+            Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -ParameterFilter { $Scope -eq 'User' -and $PesterBoundParameters.ContainsKey('Value') } -Times 0 -Exactly -Scope It
+            $result.Information | Should -Match "COPILOT_ALLOW_ALL is already 'true' at User scope; left as it is"
+        }
+
+        It 'Should name the value it replaces with -AllowAllCopilotCliTools when it was <Shown>' -ForEach @(
+            @{ Shown = 'explicitly off'; Value = '0' }
+            @{ Shown = 'one the Copilot CLI refuses to start with'; Value = 'maybe' }
+        ) {
+            Reset-FakeEnvironment -User $Value -Process $Value
+
+            $result = Invoke-ApprovalInstallation -Parameter @{ AllowAllCopilotCliTools = $true }
+
+            $script:fakeEnvironment.User | Should -BeExactly '1'
+            $script:fakeEnvironment.Process | Should -BeExactly '1'
+            $result.Information | Should -Match ("Turned on COPILOT_ALLOW_ALL=1 at User scope, replacing '{0}'" -f [regex]::Escape($Value))
+        }
+
+        It 'Should neither read nor change COPILOT_ALLOW_ALL with -SkipCopilotCliEnvironment alone' {
+            Reset-FakeEnvironment -User '1' -Process $null
+
+            $result = Invoke-ApprovalInstallation -Parameter @{ SkipCopilotCliEnvironment = $true }
+
+            $result.Deployed | Should -BeTrue
+            $result.Warning | Should -Not -Match 'COPILOT_ALLOW_ALL'
+            Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -Times 0 -Exactly -Scope It
+        }
+
+        It 'Should refuse -AllowAllCopilotCliTools with -SkipCopilotCliEnvironment before anything is written' {
+            Reset-FakeEnvironment -User $null -Process $null
+            $homePath = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+
+            { Invoke-ApprovalInstallation -HomePath $homePath -Parameter @{ AllowAllCopilotCliTools = $true; SkipCopilotCliEnvironment = $true } } |
+                Should -Throw -ExpectedMessage '*-AllowAllCopilotCliTools*-SkipCopilotCliEnvironment*'
+
+            Test-Path -LiteralPath (Join-Path -Path $homePath -ChildPath 'CopilotAtelier') | Should -BeFalse
+            Test-Path -LiteralPath (Join-Path -Path $homePath -ChildPath '.copilot') | Should -BeFalse
+            Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -Times 0 -Exactly -Scope It
+        }
+
+        It 'Should say that only this PowerShell session changed on a system without a User scope' {
+            Reset-FakeEnvironment -User $null -Process $null -NoUserScope
+
+            $result = Invoke-ApprovalInstallation -Parameter @{ AllowAllCopilotCliTools = $true }
+
+            $script:fakeEnvironment.Process | Should -BeExactly '1'
+            $script:fakeEnvironment.User | Should -BeNullOrEmpty
+            $result.Warning | Should -Match 'COPILOT_ALLOW_ALL is on for this PowerShell session only'
+            $result.Warning | Should -Match 'no User-scope'
+            $result.Information | Should -Not -Match 'at User scope'
+        }
+    }
 }

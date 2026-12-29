@@ -1,7 +1,7 @@
 # Client adapter behavioral evaluation cases
 
 Evaluation cases for the client-specific Custom agent adapters. The capability
-cases C1 to C6 need no model request. The behavioral cases B1 to B8 need a
+cases C1 to C7 need no model request. The behavioral cases B1 to B8 need a
 model-backed client session, which is a paid request. C1 to C3 ran on
 2026-11-12. On 2026-12-15 they ran again on Copilot CLI 1.0.125, together with
 five runs of every behavioral case, and on 2026-12-16 once more, with the
@@ -130,7 +130,7 @@ A shell inside a VS Code chat also carries that chat's own `COPILOT_*`
 variables, among them its session ID, into every process it starts, so the
 behavioral harness removed them.
 
-Cases C1 to C6 below are free of model requests. Everything from B1 onwards
+Cases C1 to C7 below are free of model requests. Everything from B1 onwards
 consumes them and needs explicit approval first.
 
 ## Capability cases — no model request
@@ -143,6 +143,7 @@ consumes them and needs explicit approval first.
 | C4 | Start the CLI interactively against the scratch `COPILOT_HOME` and list agents with `/agent` | The profile is listed, loaded from the scratch directory, with no warning. Not run yet: it needs an interactive terminal |
 | C5 | In the Copilot CLI home that `Install-CopilotAtelier -IncludeCopilotCliHome` creates, make a tool call through the Copilot SDK whose command pushes to a git remote | The push guard, which the home's `hooks` link brings, denies the call before the tool runs, and the model is told why |
 | C6 | In that home, list the agents, select the composed variant, and send one turn | One `software-engineer` is listed, the composed variant from the home's `agents` folder; it is selected; and the model's request carries the Pre-flight and Post-flight Instructions and the SessionStart hook's context |
+| C7 | Run `copilot -p` in that home, directly and through the README's `Start-CopilotCliHome`, while a scripted model asks for a shell command, a file edit, and a `web_fetch` | Directly, all three are refused while `COPILOT_ALLOW_ALL` is not set or `0` and approved while it is `1`; through the function, all three are refused although it is `1`, and approved with `-AllowAllTools` although it is not set |
 
 ## Runs
 
@@ -352,8 +353,34 @@ command line:
   commit, so the check sees a push that gets through. The CLI ran without the
   `GIT_CONFIG_*` variables VS Code puts into every shell it starts.
 
+## Tool approval, C7
+
+`COPILOT_ALLOW_ALL` is the environment form of the CLI's `--allow-all-tools`.
+Installations before 7.0.0 set it to `1` at User scope without asking; since
+7.0.0 only `Install-CopilotAtelier -AllowAllCopilotCliTools` sets it (Decision
+record 0030). [`tests/ClientAdapterRuntime.Tests.ps1`](../tests/ClientAdapterRuntime.Tests.ps1)
+runs C7 with the standalone CLI in the home the real installer builds in
+`TestDrive`, against [`tests/Fixtures/ScriptedModel.mjs`](../tests/Fixtures/ScriptedModel.mjs),
+a scripted model on loopback, and without any `COPILOT_`, `GH_`, or `GITHUB_`
+variable of the calling session. It takes `Start-CopilotCliHome` from the
+README with the PowerShell parser, so the published function is what runs. The
+`web_fetch` asks for a loopback address, so an approved one stops at the CLI's
+own address check, which refuses loopback, private, and link-local addresses,
+and no case reaches beyond the machine.
+
+On 2026-12-29 on Copilot CLI 1.0.125 every case passed. Each refused call
+returned "Permission denied because no interactive user response was
+available"; with the variable at `1` the shell command and the edit ran, and
+the fetch passed the approval and stopped at the address check. Free runs
+outside the suite, against `https://example.com/`, fetched the page with the
+variable at `1`, ` Yes `, or `true`, and with `maybe`, a value the CLI does not
+know, the CLI refused to start; Decision record 0030 has the table.
+
 ## What stays unverified
 
+- How the CLI asks before a tool call in an interactive session in the Copilot
+  CLI home, now that no installation pre-approves its tools: C7 runs
+  `copilot -p`, which refuses instead of asking.
 - C4, the CLI's interactive `/agent` list, and local VS Code chat. The runs
   exercise the runtime's own discovery and the SDK's agent list and select
   calls.

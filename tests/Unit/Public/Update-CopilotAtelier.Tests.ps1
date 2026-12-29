@@ -470,3 +470,52 @@ Describe 'Update-CopilotAtelier' -Tag 'Unit' {
         }
     }
 }
+
+<#
+    The redeployment runs the real installer here, on a small content tree,
+    so the case shows what an update does to COPILOT_ALLOW_ALL; the fake
+    environment stands in for the user's, which no case reads or writes.
+#>
+Describe 'Update-CopilotAtelier and COPILOT_ALLOW_ALL' -Tag 'Unit' {
+    BeforeAll {
+        . (Join-Path -Path $script:projectPath -ChildPath 'tests/Helpers/EnvironmentVariableFake.ps1')
+        $script:approvalProfile = New-CopilotAtelierTestProfile -Root (Join-Path $TestDrive 'approval-profile') -ProjectPath $script:projectPath
+
+        Mock -CommandName Find-Module -ModuleName $script:moduleName -MockWith {
+            [PSCustomObject] @{
+                Name    = 'CopilotAtelier'
+                Version = (Get-Module -Name 'CopilotAtelier').Version.ToString()
+            }
+        }
+        Mock -CommandName Get-CopilotAtelierModuleVersion -ModuleName $script:moduleName -MockWith {
+            (Get-Module -Name 'CopilotAtelier').Version.ToString()
+        }
+        Mock -CommandName Import-Module -ModuleName $script:moduleName -MockWith {
+            Get-Module -Name 'CopilotAtelier'
+        }
+        Mock -CommandName Get-CopilotAtelierContentPath -ModuleName $script:moduleName -MockWith {
+            $script:approvalProfile.ContentPath
+        }
+        Mock -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -MockWith $script:fakeEnvironmentMock
+    }
+
+    AfterAll {
+        Restore-CopilotAtelierTestProfile -Original $script:approvalProfile.Original
+    }
+
+    It 'Should redeploy and leave COPILOT_ALLOW_ALL as it is when it is <Case>' -ForEach @(
+        @{ Case = 'not set'; Value = $null; Warns = $false }
+        @{ Case = 'explicitly off'; Value = '0'; Warns = $false }
+        @{ Case = 'on'; Value = '1'; Warns = $true }
+    ) {
+        Reset-FakeEnvironment -User $Value -Process $Value
+
+        $result = Update-CopilotAtelier -Force -WarningVariable warning -WarningAction SilentlyContinue
+
+        $result.Deployment.TargetPath | Should -Be $script:approvalProfile.TargetPath -Because 'the update deploys through the real installer'
+        $script:fakeEnvironment.User | Should -Be $Value
+        $script:fakeEnvironment.Process | Should -Be $Value
+        Should -Invoke -CommandName Invoke-CopilotAtelierEnvironmentVariable -ModuleName $script:moduleName -ParameterFilter { $PesterBoundParameters.ContainsKey('Value') } -Times 0 -Exactly -Scope It
+        (@($warning | ForEach-Object -Process { $_.Message }) -join "`n") -match 'COPILOT_ALLOW_ALL' | Should -Be $Warns
+    }
+}

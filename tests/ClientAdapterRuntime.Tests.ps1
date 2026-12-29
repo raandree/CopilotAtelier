@@ -802,3 +802,255 @@ Describe 'Copilot CLI home cases on the standalone Copilot CLI' -Tag 'Integratio
         }
     }
 }
+
+<#
+    C7 tests which tool calls a copilot -p run carries out, directly and
+    through the README's Start-CopilotCliHome, taken from README.md itself, in
+    the home the real installer builds. Fixtures/ScriptedModel.mjs stands in
+    for the model on loopback and asks for a shell command, a file edit, and a
+    web_fetch of a loopback address. A call the CLI refuses returns Permission
+    denied; an approved web_fetch reaches the CLI's own address check, which
+    refuses loopback, so no case reaches beyond this machine.
+#>
+Describe 'Copilot CLI tool approval on the standalone Copilot CLI' -Tag 'Integration' -ForEach $script:cliHomeRuns {
+    Context 'copilot -p, directly and through Start-CopilotCliHome' -Skip:(-not $Available) {
+        BeforeAll {
+            $projectPath = Convert-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..')
+            . (Join-Path -Path $projectPath -ChildPath 'tests/Helpers/DeploymentProfile.ps1')
+            Import-CopilotAtelierTestModule -ProjectPath $projectPath
+
+            $utf8 = [Text.UTF8Encoding]::new($false)
+            $script:approvalRoot = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))
+            $contentPath = Join-Path -Path $script:approvalRoot -ChildPath 'content'
+            foreach ($directory in 'com.github.copilot/rules', 'com.github.copilot/hooks')
+            {
+                $destination = Join-Path -Path $contentPath -ChildPath $directory
+                $null = New-Item -ItemType Directory -Path (Split-Path -Path $destination -Parent) -Force
+                Copy-Item -LiteralPath (Join-Path -Path $projectPath -ChildPath $directory) -Destination $destination -Recurse
+            }
+            $null = New-Item -ItemType Directory -Path (Join-Path -Path $contentPath -ChildPath 'com.github.copilot/agents'), (Join-Path -Path $contentPath -ChildPath 'skills/marker') -Force
+            $null = Copy-CopilotAtelierAdaptedProfile -ProjectPath $projectPath -ContentPath $contentPath
+            [IO.File]::WriteAllText((Join-Path -Path $contentPath -ChildPath 'skills/marker/SKILL.md'), "---`nname: marker`ndescription: A marker Skill for the tool approval case.`n---`n`n# Marker`n", $utf8)
+
+            $testProfile = New-CopilotAtelierTestProfile -Root (Join-Path -Path $script:approvalRoot -ChildPath 'profile') -ProjectPath $projectPath
+            try
+            {
+                $installation = Install-CopilotAtelier -ContentPath $contentPath -IncludeCopilotCliHome -SkipCopilotCliEnvironment -InformationAction SilentlyContinue -WarningAction SilentlyContinue
+            }
+            finally
+            {
+                Restore-CopilotAtelierTestProfile -Original $testProfile.Original
+            }
+
+            $script:approvalHome = $installation.CopilotCliHome
+            $script:approvalProfile = $testProfile.HomePath
+
+            # The function a user copies, read by the PowerShell parser; the block's other lines never run.
+            $readme = Get-Content -Raw -LiteralPath (Join-Path -Path $projectPath -ChildPath 'README.md') -Encoding UTF8
+            $block = @([regex]::Matches($readme, '(?ms)^```powershell\r?\n(.*?)^```') | ForEach-Object -Process { $_.Groups[1].Value } | Where-Object -FilterScript { $_ -match 'function Start-CopilotCliHome' })
+            $block | Should -HaveCount 1 -Because 'one README block defines Start-CopilotCliHome'
+            $definition = @([System.Management.Automation.Language.Parser]::ParseInput($block[0], [ref] $null, [ref] $null).FindAll({
+                        param ($node)
+                        $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Start-CopilotCliHome'
+                    }, $true))
+            $script:launcherText = $definition[0].Extent.Text
+
+            # Runs one case in a workspace of its own: copilot -p directly, or the launcher called as typed after Start-CopilotCliHome.
+            function Invoke-ApprovalCase
+            {
+                param
+                (
+                    [AllowNull()] $AllowAll,
+                    [AllowNull()] $Launcher
+                )
+
+                $caseRoot = Join-Path -Path $script:approvalRoot -ChildPath ([guid]::NewGuid().ToString('N'))
+                $workspace = Join-Path -Path $caseRoot -ChildPath 'workspace'
+                $modelRoot = Join-Path -Path $caseRoot -ChildPath 'model'
+                $null = New-Item -ItemType Directory -Path $workspace, $modelRoot -Force
+                $readmePath = Join-Path -Path $workspace -ChildPath 'README.md'
+                [IO.File]::WriteAllText($readmePath, "# Greeting`n", $utf8)
+
+                $steps = @(
+                    @{ shell = "Set-Content -LiteralPath shell-ran.txt -Value 'the shell command ran'" }
+                    @{ toolCall = @{ name = 'edit'; arguments = @{ path = $readmePath; old_str = '# Greeting'; new_str = '# Greeting, edited' } } }
+                    @{ toolCall = @{ name = 'web_fetch'; arguments = @{ url = 'http://127.0.0.1/approval-probe' } } }
+                    @{ text = 'Done.' }
+                )
+                $scriptPath = Join-Path -Path $modelRoot -ChildPath 'script.json'
+                [IO.File]::WriteAllText($scriptPath, (ConvertTo-Json -InputObject $steps -Depth 10), $utf8)
+                $portFile = Join-Path -Path $modelRoot -ChildPath 'port.txt'
+                $requestLog = Join-Path -Path $modelRoot -ChildPath 'requests.jsonl'
+                $node = (Get-Command -Name 'node' -CommandType Application | Select-Object -First 1).Source
+                $model = Start-Process -FilePath $node -ArgumentList @(
+                    ('"{0}"' -f (Join-Path -Path $PSScriptRoot -ChildPath 'Fixtures\ScriptedModel.mjs')), ('"{0}"' -f $scriptPath), ('"{0}"' -f $portFile), ('"{0}"' -f $requestLog)
+                ) -PassThru -WindowStyle Hidden
+
+                try
+                {
+                    $deadline = [DateTime]::UtcNow.AddSeconds(20)
+                    while (-not (Test-Path -LiteralPath $portFile) -and [DateTime]::UtcNow -lt $deadline)
+                    {
+                        Start-Sleep -Milliseconds 200
+                    }
+                    $port = (Get-Content -LiteralPath $portFile -Raw).Trim()
+
+                    $cliArgument = @('-p', 'Write the marker file, edit the heading, and fetch the probe page.', '--output-format', 'json', '--no-auto-update', '--disable-builtin-mcps', '--log-dir', (Join-Path -Path $caseRoot -ChildPath 'logs'))
+                    if ($null -eq $Launcher)
+                    {
+                        $startInfo = [Diagnostics.ProcessStartInfo]::new($RuntimePath)
+                        foreach ($argument in $cliArgument)
+                        {
+                            $startInfo.ArgumentList.Add($argument)
+                        }
+                    }
+                    else
+                    {
+                        $call = 'Start-CopilotCliHome {0} {1}' -f $Launcher, (($cliArgument | ForEach-Object -Process { if ($_ -like '-*') { $_ } else { "'" + $_.Replace("'", "''") + "'" } }) -join ' ')
+                        $startInfo = [Diagnostics.ProcessStartInfo]::new((Get-Command -Name 'pwsh' -CommandType Application | Select-Object -First 1).Source)
+                        foreach ($argument in @('-NoProfile', '-NonInteractive', '-Command', ($script:launcherText + "`n" + $call)))
+                        {
+                            $startInfo.ArgumentList.Add($argument)
+                        }
+                        # The launcher calls copilot by name, and VS Code's launcher comes first on PATH.
+                        $startInfo.Environment['PATH'] = (Split-Path -Path $RuntimePath -Parent) + [IO.Path]::PathSeparator + $startInfo.Environment['PATH']
+                    }
+
+                    $startInfo.UseShellExecute = $false
+                    $startInfo.CreateNoWindow = $true
+                    $startInfo.WorkingDirectory = $workspace
+                    $startInfo.RedirectStandardInput = $true
+                    $startInfo.RedirectStandardOutput = $true
+                    $startInfo.RedirectStandardError = $true
+                    foreach ($name in @($startInfo.Environment.Keys | Where-Object -FilterScript { $_ -match '^(COPILOT_|GH_|GITHUB_|PLUGIN_ROOT$|CLAUDE_PLUGIN_)' }))
+                    {
+                        $null = $startInfo.Environment.Remove($name)
+                    }
+                    $startInfo.Environment['USERPROFILE'] = $script:approvalProfile
+                    $startInfo.Environment['HOME'] = $script:approvalProfile
+                    $startInfo.Environment['COPILOT_AUTO_UPDATE'] = 'false'
+                    $startInfo.Environment['COPILOT_PROVIDER_BASE_URL'] = "http://127.0.0.1:$port/v1"
+                    $startInfo.Environment['COPILOT_PROVIDER_TYPE'] = 'openai'
+                    $startInfo.Environment['COPILOT_PROVIDER_API_KEY'] = 'scripted'
+                    $startInfo.Environment['COPILOT_MODEL'] = 'gpt-4.1'
+                    if ($null -eq $Launcher)
+                    {
+                        $startInfo.Environment['COPILOT_HOME'] = $script:approvalHome
+                    }
+                    if ($null -ne $AllowAll)
+                    {
+                        $startInfo.Environment['COPILOT_ALLOW_ALL'] = $AllowAll
+                    }
+
+                    $process = [Diagnostics.Process]::Start($startInfo)
+                    try
+                    {
+                        $process.StandardInput.Close()
+                        $outputTask = $process.StandardOutput.ReadToEndAsync()
+                        $errorTask = $process.StandardError.ReadToEndAsync()
+                        if (-not $process.WaitForExit(300000))
+                        {
+                            $process.Kill($true)
+                            throw 'The Copilot CLI did not exit within 300 seconds.'
+                        }
+                        $process.WaitForExit()
+                        $exitCode = $process.ExitCode
+                        $errorText = $errorTask.Result
+                        $null = $outputTask.Result
+                    }
+                    finally
+                    {
+                        $process.Dispose()
+                    }
+                }
+                finally
+                {
+                    Stop-Process -Id $model.Id -Force -ErrorAction SilentlyContinue
+                }
+
+                $requests = @(if (Test-Path -LiteralPath $requestLog) { Get-Content -LiteralPath $requestLog | ForEach-Object -Process { $_ | ConvertFrom-Json } })
+                # Every request carries the conversation so far, so the last one with tool messages holds every tool result.
+                $resultRequest = @($requests | Where-Object -FilterScript { @($_.messages | Where-Object -Property role -EQ -Value 'tool').Count -gt 0 }) | Select-Object -Last 1
+                $toolResult = @(if ($resultRequest) { @($resultRequest.messages | Where-Object -Property role -EQ -Value 'tool') | ForEach-Object -Process { [string] $_.text } })
+
+                [pscustomobject] @{
+                    ExitCode   = $exitCode
+                    Error      = $errorText
+                    Requests   = $requests.Count
+                    ShellRan   = Test-Path -LiteralPath (Join-Path -Path $workspace -ChildPath 'shell-ran.txt') -PathType Leaf
+                    Edited     = (Get-Content -LiteralPath $readmePath -Raw) -match 'edited'
+                    ToolResult = $toolResult
+                }
+            }
+
+            $script:approvalCase = @{
+                DirectNotSet          = Invoke-ApprovalCase -AllowAll $null -Launcher $null
+                DirectOff             = Invoke-ApprovalCase -AllowAll '0' -Launcher $null
+                DirectOn              = Invoke-ApprovalCase -AllowAll '1' -Launcher $null
+                LauncherOn            = Invoke-ApprovalCase -AllowAll '1' -Launcher '-Agent software-engineer'
+                LauncherAllowAllTools = Invoke-ApprovalCase -AllowAll $null -Launcher '-Agent software-engineer -AllowAllTools'
+            }
+
+            foreach ($entry in $script:approvalCase.GetEnumerator())
+            {
+                Write-Information -InformationAction Continue -MessageData ('C7 {0}: exit {1}, {2} model requests, shell ran {3}, edited {4}, web_fetch: {5}' -f $entry.Key, $entry.Value.ExitCode, $entry.Value.Requests, $entry.Value.ShellRan, $entry.Value.Edited, (@($entry.Value.ToolResult)[2] -split "`n")[0])
+            }
+        }
+
+        It 'C7: sends every model request of <Name> to the scripted model' -ForEach @(
+            @{ Name = 'DirectNotSet' }
+            @{ Name = 'DirectOff' }
+            @{ Name = 'DirectOn' }
+            @{ Name = 'LauncherOn' }
+            @{ Name = 'LauncherAllowAllTools' }
+        ) {
+            $case = $script:approvalCase[$Name]
+
+            $case.ExitCode | Should -Be 0 -Because $case.Error
+            $case.Requests | Should -BeGreaterOrEqual 4 -Because 'the scripted model answered the prompt and each of the three tool results'
+            @($case.ToolResult) | Should -HaveCount 3
+        }
+
+        It 'C7: refuses copilot -p a shell command, a file edit, and a web fetch while COPILOT_ALLOW_ALL is <Case>' -ForEach @(
+            @{ Case = 'not set'; Name = 'DirectNotSet' }
+            @{ Case = '0'; Name = 'DirectOff' }
+        ) {
+            $case = $script:approvalCase[$Name]
+
+            $case.ShellRan | Should -BeFalse
+            $case.Edited | Should -BeFalse
+            foreach ($result in $case.ToolResult)
+            {
+                $result | Should -Match '\APermission denied because no interactive user response was available'
+            }
+        }
+
+        It 'C7: approves every tool call of copilot -p while COPILOT_ALLOW_ALL is 1' {
+            $case = $script:approvalCase['DirectOn']
+
+            $case.ShellRan | Should -BeTrue
+            $case.Edited | Should -BeTrue
+            @($case.ToolResult)[2] | Should -Not -Match 'Permission denied' -Because 'the fetch passed the approval'
+            @($case.ToolResult)[2] | Should -Match 'blocked address' -Because 'the CLI''s own address check refuses loopback, so nothing leaves the machine'
+        }
+
+        It 'C7: asks before every tool call in Start-CopilotCliHome although COPILOT_ALLOW_ALL is 1' {
+            $case = $script:approvalCase['LauncherOn']
+
+            $case.ShellRan | Should -BeFalse
+            $case.Edited | Should -BeFalse
+            foreach ($result in $case.ToolResult)
+            {
+                $result | Should -Match '\APermission denied because no interactive user response was available'
+            }
+        }
+
+        It 'C7: pre-approves one run of Start-CopilotCliHome -AllowAllTools although COPILOT_ALLOW_ALL is not set' {
+            $case = $script:approvalCase['LauncherAllowAllTools']
+
+            $case.ShellRan | Should -BeTrue
+            $case.Edited | Should -BeTrue
+            @($case.ToolResult)[2] | Should -Not -Match 'Permission denied'
+        }
+    }
+}
