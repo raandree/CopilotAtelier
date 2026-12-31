@@ -10,7 +10,7 @@ source: current task evidence
 ## Current focus
 
 **Brief 22, the least-privilege agents, has a Design Concept: Decision record 0031, `proposed`** (2026-12-31, local branch `ai/least-privilege-agents`): the twelve open agents and Contoso go from 693 to 591 tools. Every working agent keeps web fetch, the integrated browser, the terminal, and its test tools (owner); all lose the cross-chat tools, `useMcp`, and seven Local-only tools; four lose `agent`; Contoso's terminal and handoffs stay as documented residuals.
-Threat model of 2026-12-31 (handoff `reports/22-least-privilege-agents.threat-model.md`): block the sign-off as written; the removals stand, but RES-2 is refuted (Critical: `general-purpose` keeps every removed tool for the six agents with `agent`) and RES-1 is Critical (two machine-local findings; their specifics stay in the local handoff report until remediated, because this repository is public). Next: the architect revises 0031; the owner decides delegation and the controls of the two machine-local findings again; then sign-off. Found on VS Code 1.151.1: the Copilot harness ignores `agents:`, hides `disable-model-invocation` agents from delegation, and loads no Prompt files; VS Code removes the Local harness in February 2027 (backlog).
+Threat model of 2026-12-31 (handoff `reports/22-least-privilege-agents.threat-model.md`): it advised against signing off the first version; the removals stand. Decision 0031 is revised from it: the owner accepts RES-1 and RES-2 as Critical (`general-purpose` keeps every removed tool for the six agents with `agent`; two machine-local findings stay in the local report until remediated, because this repository is public), keeps Contoso's handoffs and the runners. Next: the owner's sign-off, then the implementation route (brief 23 or `cycle: full`). Found on VS Code 1.151.1: the Copilot harness ignores `agents:`, hides `disable-model-invocation` agents from delegation, and loads no Prompt files; VS Code removes the Local harness in February 2027 (backlog).
 
 **Brief 21, the Copilot CLI's tool approval, is merged as #75 (`ed74ff2`) and published as `7.0.0-preview0001`** (2026-12-29, green on three systems; Decision 0030): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless `-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn).
 The owner keeps 7.0.0 in pre-release because more work comes first (2026-12-30), so the stable 6.1.0 still sets the variable on every ordinary installation and update. Prox1 runs `7.0.0-preview0001`, deployed from it on 2026-12-30; the variable is gone.
@@ -114,7 +114,7 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
   threat model (one Critical, one High) are recorded only in the local handoff
   report until remediated.
   Twelve open agents hold the trifecta by role; Contoso's terminal and handoffs stay outbound.
-  Decision 0031 removes declared tools, not this reach; owner decisions pending.
+  Decision 0031 removes declared tools, not this reach; the owner accepted RES-1 and RES-2 as Critical on 2026-12-31.
 - **Major:** `career-coach` (35,672 chars), `research-analyst` (43,376),
   `security-reviewer` (43,772), and `technical-writer` (35,018) exceed GitHub's
   30,000-character Custom agent prompt limit. The new test prevents growth; the
