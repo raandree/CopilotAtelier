@@ -18,6 +18,16 @@ Twelve of the seventeen Custom agents carry nearly the same copied tool list of 
 
 Success is measured by the quantified requirements below. Failure means an agent the owner uses loses a workflow in the Copilot harness or the Copilot CLI, or a test still passes when an agent regains a removed tool.
 
+## Decision outcome
+
+Chosen: option B of *Design options and recommendation*, each agent's tool list today minus the removals.
+
+- The 13 agents in scope hold exactly the tools of *Per-agent surfaces*, 591 instead of 693.
+- Every agent loses the deny list: the three tools that read other chats, `useMcp`, and seven tools that only work in the Local harness. `career-coach`, `training-writer`, `software-architect`, and `software-engineer-contoso` also lose `agent`.
+- Every working agent keeps web fetch, the integrated browser, the terminal, and its test tools, and no agent gains a tool.
+- The tests check each agent against its surface, and a trifecta test names every agent that holds a channel, with its reason.
+- The owner accepts RES-1 and RES-2 as Critical; *Security* names what would close them.
+
 ## Scope
 
 In scope (owner, 2026-12-30): the twelve open agents (`career-coach`, `devops-training-writer`, `legal-researcher`, `qc-inspector`, `research-analyst`, `security-reviewer`, `software-architect`, `software-engineer`, `tax-researcher`, `technical-writer`, `training-writer`, `troubleshooter`) and `software-engineer-contoso`. Also in scope: their tests, the agents README, the three Copilot CLI variants these changes alter, and the records of this change.
@@ -406,6 +416,12 @@ The interview ran from 2026-12-30 08:22 UTC to 2026-12-31 13:42 UTC. Each ruling
 | 2026-12-31 | `disable-model-invocation` (TM-10) | agent | Kept; correcting the delegating bodies stays a backlog item |
 | 2026-12-31 | Sign-off | owner | `SIGNED OFF`, accepting RES-1 and RES-2 as Critical |
 | 2026-12-31 | Implementation route | owner | Brief 23 for the Software Engineer, in a new chat |
+
+## Confirmation
+
+- **The design:** the owner signed this record off in chat on 2026-12-31, after the Security Reviewer's threat model (*Sign-off*).
+- **The implementation:** brief 23 confirms it against Acceptance criteria 1 to 20, each changed expectation red first.
+- **Afterwards:** the tests keep it confirmed. `SharedLifecycle.Tests.ps1` pins each agent's tool count and hash; the surface, deny-list, and trifecta tests fail when an agent's tool list leaves its surface; and each of the three Copilot CLI receipts binds its composed variant by SHA-256.
 
 ## Sign-off
 
