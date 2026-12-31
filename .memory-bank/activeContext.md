@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-29
+last-verified: 2026-12-31
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,9 +9,11 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 21, the Copilot CLI's tool approval, is merged as #75 (`ed74ff2`) and published as `7.0.0-preview0001`** (2026-12-29, green on three systems; Decision 0030): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
-`-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn). The owner keeps 7.0.0 in pre-release because more work comes first (2026-12-30), so the stable 6.1.0 still
-sets the variable on every ordinary installation and update. Next: brief 22, the least-privilege agents (handoff folder, design first). Prox1 runs `7.0.0-preview0001`, deployed from it on 2026-12-30; the variable is gone.
+**Brief 22, the least-privilege agents, has a Design Concept: Decision record 0031, `proposed`** (2026-12-31, local branch `ai/least-privilege-agents`): the twelve open agents and Contoso go from 693 to 591 tools. Every working agent keeps web fetch, the integrated browser, the terminal, and its test tools (owner); all lose the cross-chat tools, `useMcp`, and seven Local-only tools; four lose `agent`; Contoso's terminal and handoffs stay as documented residuals.
+Next: the Security Reviewer's threat model (owner's choice), then the owner's sign-off and the implementation route (brief 23 or `cycle: full`). Found on VS Code 1.151.1: the Copilot harness ignores `agents:`, offers built-in `general-purpose` to every agent holding `agent`, hides `disable-model-invocation` agents from delegation, and loads no Prompt files; VS Code removes the Local harness in February 2027 (backlog).
+
+**Brief 21, the Copilot CLI's tool approval, is merged as #75 (`ed74ff2`) and published as `7.0.0-preview0001`** (2026-12-29, green on three systems; Decision 0030): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless `-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn).
+The owner keeps 7.0.0 in pre-release because more work comes first (2026-12-30), so the stable 6.1.0 still sets the variable on every ordinary installation and update. Prox1 runs `7.0.0-preview0001`, deployed from it on 2026-12-30; the variable is gone.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can

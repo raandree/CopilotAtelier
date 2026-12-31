@@ -43,6 +43,7 @@ Durable relationships and the Decision record index; read a linked record only w
 | 28 | [Persist Familiarity levels in a private Contributor profile](decisions/0028-persist-familiarity-levels-in-a-private-contributor-profile.md) | Accepted | 2026-10-06 |
 | 29 | [Declare Claude Opus 5.5 and Sonnet 5.5 for Custom agents](decisions/0029-declare-claude-opus-5-5-and-sonnet-5-5.md) | Accepted | 2026-11-09 |
 | 30 | [Make the Copilot CLI's tool pre-approval opt-in](decisions/0030-make-the-copilot-cli-tool-pre-approval-opt-in.md) | Accepted | 2026-12-29 |
+| 31 | [Give the Custom agents least-privilege tool surfaces](decisions/0031-give-the-custom-agents-least-privilege-tool-surfaces.md) | Proposed | 2026-12-31 |
 
 ## Live relationships
 
@@ -92,7 +93,6 @@ Durable relationships and the Decision record index; read a linked record only w
 - A Skill cannot grant tools or override a Custom agent. Conflicting disciplines
     need capability-bounded personas. Auto-sending handoff cycles can run
     unattended; reject them with a graph test.
-- Send multiline patches through exact native standard input: the terminal's
-    string pipeline truncated a valid patch to one line; direct input retained all three in the parser probe.
+- Send multiline patches through exact native standard input: the terminal's string pipeline truncated a valid patch to one line; direct input retained all three in the parser probe.
 - Role-record migration is copy-only. Routing has deterministic and label-free evals; the deterministic one reads the route set from its own parser, ratchets route coverage against a baseline that only shrinks, counts a `role` case without `roleFiles`, and gates its 50 % floor on the cases that route beyond `general` (0014). `PreCompact` anchors recovery. Avoid cross-type links.
 - A verifier of an access token reads the process token and refuses a thread that impersonates (the probes answer for the thread, children inherit the process token). `TokenElevation` takes a buffer of exactly four bytes, and `TokenGroups` holds the integrity label and the logon SID. Make native parsers public and give them crafted buffers; force the growth path with a small first buffer and a counter, because a local administrator's groups fit in 512 bytes and a domain account's do not; make real tokens with `CreateRestrictedToken` and read them by handle. "No host has one" is scoped to the test hosts: an administrator can create an account. In a Pester 5 file every block shares `$script:` and names are case-insensitive, so never name a variable like a constant of the script under test, and restore a constant a block sets (0025, R-04).
