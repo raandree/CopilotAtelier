@@ -19,8 +19,8 @@ pre-release is `7.0.0-preview0001`, which CI published from #75 (`ed74ff2`, run 
 
 ## Recent milestones
 
-- **2026-12-31**: Brief 22, the least-privilege agents: Decision 0031 accepted after an owner interview, a threat model by the Security Reviewer, and a revision (local branch
-  `ai/least-privilege-agents`, not pushed). The 13 agents in scope go from 693 to 591 tools; the owner accepted RES-1 and RES-2 as Critical (two machine-local findings stay in the local report). Brief 23 implements it.
+- **2026-12-31**: Brief 22, the least-privilege agents: Decision 0031 accepted after an owner interview, a threat model by the Security Reviewer, and a revision (PR #76
+  from `ai/least-privilege-agents`, open; its first CI run failed the Decision-record check on Windows, fixed in `ab8a85f`). The 13 agents in scope go from 693 to 591 tools; the owner accepted RES-1 and RES-2 as Critical (two machine-local findings stay in the local report). Brief 23 implements it.
 - **2026-12-29**: Brief 21, the Copilot CLI's tool approval, merged by the owner as #75 (`ed74ff2`; Decision 0030; breaking, so 7.0.0): installation, update, and Setup no longer set
   `COPILOT_ALLOW_ALL=1`; `-AllowAllCopilotCliTools` opts in; install, update, and uninstall warn while it is on and name the removal command (owner: leave and warn). The README launcher's
   `-AllowAllTools` passes `--allow-all-tools` (owner accepted). Measured free on CLI 1.0.125 against a fake model; case C7 repeats it. Test-first through a mockable environment function; no test writes the User scope.
