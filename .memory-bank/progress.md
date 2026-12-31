@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-29
+last-verified: 2026-12-31
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -19,6 +19,8 @@ pre-release is `7.0.0-preview0001`, which CI published from #75 (`ed74ff2`, run 
 
 ## Recent milestones
 
+- **2026-12-31**: Brief 22, the least-privilege agents: Decision 0031 accepted after an owner interview, a threat model by the Security Reviewer, and a revision (local branch
+  `ai/least-privilege-agents`, not pushed). The 13 agents in scope go from 693 to 591 tools; the owner accepted RES-1 and RES-2 as Critical (two machine-local findings stay in the local report). Brief 23 implements it.
 - **2026-12-29**: Brief 21, the Copilot CLI's tool approval, merged by the owner as #75 (`ed74ff2`; Decision 0030; breaking, so 7.0.0): installation, update, and Setup no longer set
   `COPILOT_ALLOW_ALL=1`; `-AllowAllCopilotCliTools` opts in; install, update, and uninstall warn while it is on and name the removal command (owner: leave and warn). The README launcher's
   `-AllowAllTools` passes `--allow-all-tools` (owner accepted). Measured free on CLI 1.0.125 against a fake model; case C7 repeats it. Test-first through a mockable environment function; no test writes the User scope.
@@ -40,10 +42,6 @@ pre-release is `7.0.0-preview0001`, which CI published from #75 (`ed74ff2`, run 
   rulings on model, plan, account, and home), merged as #72 (`33bbed6`) on 2026-12-16. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
   pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5
   (wording), B4 0/5 (`gpt-6.1-sol`, the account's server-managed model, edits through `apply_patch`), B5 0/5 (no lifecycle without the Instructions). New `Behavior` receipt kind.
-- **2026-12-13 to 2026-12-15**: Brief 08, the paid evals of `reviewed-learning-inbox` and `changed-file-validation` (16.99 USD), its
-  concerns addressed after an independent review (Fail; R08-01 to R08-15) with grader version 2 (user outcomes 15/15 against 10/15 and
-  30/30 against 27/30), the harness versioned in `tools/skill-evals`, and the six PS 5.1 failures (KB5143580) fixed test-only; merged
-  as #70 (`5a529f4`) and #71 (`1a675c9`), each green on three systems.
 
 ## Stable capabilities
 

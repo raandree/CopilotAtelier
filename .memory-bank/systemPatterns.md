@@ -43,7 +43,7 @@ Durable relationships and the Decision record index; read a linked record only w
 | 28 | [Persist Familiarity levels in a private Contributor profile](decisions/0028-persist-familiarity-levels-in-a-private-contributor-profile.md) | Accepted | 2026-10-06 |
 | 29 | [Declare Claude Opus 5.5 and Sonnet 5.5 for Custom agents](decisions/0029-declare-claude-opus-5-5-and-sonnet-5-5.md) | Accepted | 2026-11-09 |
 | 30 | [Make the Copilot CLI's tool pre-approval opt-in](decisions/0030-make-the-copilot-cli-tool-pre-approval-opt-in.md) | Accepted | 2026-12-29 |
-| 31 | [Give the Custom agents least-privilege tool surfaces](decisions/0031-give-the-custom-agents-least-privilege-tool-surfaces.md) | Proposed | 2026-12-31 |
+| 31 | [Give the Custom agents least-privilege tool surfaces](decisions/0031-give-the-custom-agents-least-privilege-tool-surfaces.md) | Accepted | 2026-12-31 |
 
 ## Live relationships
 

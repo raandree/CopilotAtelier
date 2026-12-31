@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-31
 last-verified: 2026-12-31
 owner: software-architect
@@ -8,7 +8,7 @@ source: brief 22 (22-least-privilege-agents.prompt.md); owner rulings of 2026-12
 
 # Design Concept: least-privilege tool surfaces for the Custom agents
 
-> Status: DRAFT, awaiting the owner's sign-off. Revised on 2026-12-31 after the Security Reviewer's threat model (local handoff report `reports/22-least-privilege-agents.threat-model.md`), which advised against signing off the first version and kept every planned removal. The owner has decided the report's five questions (*Rulings*).
+> Status: ACCEPTED. The owner signed it off on 2026-12-31 after a revision from the Security Reviewer's threat model (local handoff report `reports/22-least-privilege-agents.threat-model.md`). The threat model had advised against signing off the first version and kept every planned removal. The owner decided its five questions (*Rulings*), and brief 23 implements this record.
 > Interview conducted: 2026-12-30 08:22 UTC to 2026-12-31 13:42 UTC, at the depth of a named subset: purpose, clients, keeps, security, failure modes, edge cases, rollback, and non-goals.
 > Override log: none. The owner changed one premise mid-interview: every working agent researches in an interactive browser, runs code and Pester, and builds the repository it works in. That premise replaced the role-narrow option, and three earlier choices were asked again under it.
 
@@ -41,7 +41,7 @@ In scope (owner, 2026-12-30): the twelve open agents (`career-coach`, `devops-tr
 |---|---|
 | Owner (`raandree`) | Uses 11 of the 13 agents in VS Code's Copilot harness, and `software-engineer`, `troubleshooter`, and `software-architect` in the Copilot CLI too; does not use the Local harness; does not use `qc-inspector` or Contoso, but asked to decide every removal for them too |
 | Module and plugin consumers | Get the new lists on the next preview, including Local-harness users until VS Code removes Local in February 2027 |
-| Software Engineer Custom agent | Implements this record (brief 23 or `cycle: full`, the owner's choice at sign-off) |
+| Software Engineer Custom agent | Implements this record in brief 23, in a new chat (owner, 2026-12-31) |
 | Security Reviewer Custom agent | Threat-modeled this record on 2026-12-31 (local report), and reviews the finished diff (`review: on`) |
 | CI | Runs the changed suites on three systems |
 
@@ -404,8 +404,12 @@ The interview ran from 2026-12-30 08:22 UTC to 2026-12-31 13:42 UTC. Each ruling
 | 2026-12-31 | The trifecta test (TM-05) | agent | Two lists, declared channels and terminal only, each entry with its reason; the test states that it is not containment |
 | 2026-12-31 | Deployed-file integrity (TM-07) | agent | A statement and a README note in this change; reporting a modified agent file as an error goes to the backlog |
 | 2026-12-31 | `disable-model-invocation` (TM-10) | agent | Kept; correcting the delegating bodies stays a backlog item |
+| 2026-12-31 | Sign-off | owner | `SIGNED OFF`, accepting RES-1 and RES-2 as Critical |
+| 2026-12-31 | Implementation route | owner | Brief 23 for the Software Engineer, in a new chat |
 
 ## Sign-off
+
+Signed off by the owner in chat on 2026-12-31 (`SIGNED OFF`), with RES-1 and RES-2 accepted as Critical.
 
 - [ ] The owner has read this record end to end.
 - [ ] The owner accepts every section or has flagged changes.
