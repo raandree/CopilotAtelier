@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-10-11
+last-verified: 2026-12-31
 owner: security-reviewer
 source: security assessments of this repository
 ---
@@ -10,6 +10,37 @@ source: security assessments of this repository
 Episodic record of completed security assessments. One entry per assessment:
 date, scope, verdict, and the findings that outlived the review. Retain two
 years; archive older entries to a dated Memory Bank topic.
+
+## 2026-12-31 threat model: least-privilege tool surfaces (Decision 0031, `c61ec65`)
+
+Scope: Decision record 0031 (`proposed`) on `ai/least-privilege-agents`, before
+sign-off and before code: the planned tool surfaces of 13 agents, residuals
+RES-1 to RES-6, and open question TBD-2. Full report: the handoff folder's
+`reports/22-least-privilege-agents.threat-model.md`.
+
+Verdict: **Block the sign-off as written.** The planned removals themselves stand.
+
+- **TM-01 (Critical):** every agent that holds `agent` reaches VS Code's
+  built-in `general-purpose`, whose tools include the GitHub MCP write tools
+  (`push_files`, `delete_repository`, `merge_pull_request`), GitKraken
+  `git_push`, Playwright and Azure MCP, `get_session_context`, `send_message`,
+  automations, and computer use. `agents:` bounds none of it, so RES-2 ("Low")
+  is refuted.
+- **TM-02 and TM-03 (one Critical, one High):** machine-local findings. Their
+  specifics stay in the local handoff report until they are remediated,
+  because this repository is public.
+- **TM-04 to TM-07 (Medium):**
+  - `request_agent_handoff` accepts any target.
+  - The planned trifecta test counts a terminal only as outbound.
+  - Contoso still claims no outbound channel.
+  - Deployed agent files are writable and only warned on.
+- **TBD-2 (Low):** the guard reads `createAndRunTask`'s inline task, but not
+  `runTask`, `runNotebookCell`, `runTests`, file writes, or MCP calls. That is
+  the same class as a script run by its path from the terminal.
+
+Pattern: a tool list bounds a custom agent's own calls, not its delegates' or
+its handoff targets'. Measure a delegate's toolset from the delegating agent
+before rating a delegation residual.
 
 ## 2026-10-11 independent review: session clock hand-over (`860d0b5`)
 
