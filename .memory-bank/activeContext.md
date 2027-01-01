@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-29
+last-verified: 2026-12-31
 owner: software-engineer
 source: current task evidence
 ---
@@ -9,9 +9,11 @@ source: current task evidence
 
 ## Current focus
 
-**Brief 21, the Copilot CLI's tool approval, is open as #75 from `ai/cli-tool-approval`** (Decision 0030, breaking, so 7.0.0, no stable 6.2.0 first: owner): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless
-`-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn). The README launcher always clears it, its `-AllowAllTools` passes `--allow-all-tools`
-(owner accepted), and an option bound to `-Agent` stops it. Measured on CLI 1.0.125 (case C7, and interactive sessions): read-only shell commands never ask. Next: the owner merges, the squash title keeping the `!`. The owner removed the variable on Prox1 on 2026-12-29.
+**Brief 22, the least-privilege agents, is designed: Decision record 0031, `accepted`** (signed off by the owner on 2026-12-31; PR #76 from `ai/least-privilege-agents`, open): the twelve open agents and Contoso go from 693 to 591 tools. Every working agent keeps web fetch, the integrated browser, the terminal, and its test tools (owner); all lose the cross-chat tools, `useMcp`, and seven Local-only tools; four lose `agent`; Contoso's terminal and handoffs stay as documented residuals.
+Threat model of 2026-12-31 (handoff `reports/22-least-privilege-agents.threat-model.md`): the removals stand. The owner accepts RES-1 and RES-2 as Critical (`general-purpose` keeps every removed tool for the six agents with `agent`; two machine-local findings stay in the local report until remediated, because this repository is public), and keeps Contoso's handoffs and the runners. Next: brief 23 implements 0031 in a new chat. Found on VS Code 1.151.1: the Copilot harness ignores `agents:`, hides `disable-model-invocation` agents from delegation, and loads no Prompt files; VS Code removes the Local harness in February 2027 (backlog).
+
+**Brief 21, the Copilot CLI's tool approval, is merged as #75 (`ed74ff2`) and published as `7.0.0-preview0001`** (2026-12-29, green on three systems; Decision 0030): installation, update, and Setup leave `COPILOT_ALLOW_ALL` alone unless `-AllowAllCopilotCliTools`; while it is on at User scope they and Uninstall warn and name the removal command (owner: leave and warn).
+The owner keeps 7.0.0 in pre-release because more work comes first (2026-12-30), so the stable 6.1.0 still sets the variable on every ordinary installation and update. Prox1 runs `7.0.0-preview0001`, deployed from it on 2026-12-30; the variable is gone.
 
 **P5, the containment verifier and the ledger appender, is merged** (#40, `6.1.0-preview0012`;
 record #41). `Test-RunContainment.ps1` measures, for the one identity it runs as, what the run can
@@ -104,15 +106,15 @@ Route-selection and twelve trigger-query sets remain unmeasured. ShellPilot's
   could share one helper each; deferred by the owner.
 - **Medium (2026-11-12):** VS Code Local chats are not probed for the hook input of Skill and file tools: their tool names, payload,
   and `matcher` handling are unverified (Copilot Chat 0.74.0 shows no matcher handling near its hook code).
-- **High:** `software-engineer-contoso` claims no egress while retaining an
-  unrestricted terminal and mandating a generic `security-reviewer` delegate
-  with web, GitHub, MCP, and terminal tools. In agent-host sessions the host
-  drops `agents:`, so its delegation can reach any agent, and open agents can
-  read its session through `get_session_context` (decision 0026). Eleven older
-  agents likewise combine workspace and private-data access, untrusted web
-  content, arbitrary execution, and broad MCP access. Prose is not enforced
-  containment, especially on native Windows without terminal sandboxing;
-  replace copied omnibus tool lists with role-specific least-privilege surfaces.
+- **Critical (2026-12-31, threat model of Decision 0031):** every agent that
+  holds `agent` reaches VS Code's built-in `general-purpose`, whose tools
+  include the GitHub MCP write tools, GitKraken `git_push`, Playwright and Azure
+  MCP, `get_session_context`, `send_message`, and computer use; `agents:` bounds
+  nothing in the Copilot harness. Two machine-local findings of the same
+  threat model (one Critical, one High) are recorded only in the local handoff
+  report until remediated.
+  Twelve open agents hold the trifecta by role; Contoso's terminal and handoffs stay outbound.
+  Decision 0031 removes declared tools, not this reach; the owner accepted RES-1 and RES-2 as Critical on 2026-12-31.
 - **Major:** `career-coach` (35,672 chars), `research-analyst` (43,376),
   `security-reviewer` (43,772), and `technical-writer` (35,018) exceed GitHub's
   30,000-character Custom agent prompt limit. The new test prevents growth; the

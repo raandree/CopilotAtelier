@@ -1,6 +1,6 @@
 ---
 status: current
-last-verified: 2026-12-29
+last-verified: 2026-12-31
 owner: software-engineer
 source: CHANGELOG.md and git history
 ---
@@ -14,12 +14,14 @@ at 19:56 UTC to GitHub and the PowerShell Gallery from `a3167d8` (#54), the
 commit CI had published as `6.1.0-preview0026`. The changelog rollover #55
 (`f358226`) followed at 23:43 UTC; its CI run (43122012334, GitVersion
 `6.1.1-preview.1`) published nothing (Deploy skipped, confirmed 2026-11-12). The newest
-pre-release is `6.2.0-preview0018`, which CI published from #74 (`feb8e04`, run 52532251385, green on three systems once its macOS job, cancelled for want of a runner, ran again) on 2026-12-29 at 15:31 UTC, after #73
-(`25fc42e`, run 52171576100) published `6.2.0-preview0017`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
+pre-release is `7.0.0-preview0001`, which CI published from #75 (`ed74ff2`, run 52622238962, green on three systems) on 2026-12-29 at 22:59 UTC, after #74
+(`feb8e04`, run 52532251385) published `6.2.0-preview0018`. Incremental work is tracked under `[Unreleased]` in `CHANGELOG.md`.
 
 ## Recent milestones
 
-- **2026-12-29**: Brief 21, the Copilot CLI's tool approval, open as #75 (Decision 0030; breaking, so 7.0.0): installation, update, and Setup no longer set
+- **2026-12-31**: Brief 22, the least-privilege agents: Decision 0031 accepted after an owner interview, a threat model by the Security Reviewer, and a revision (PR #76
+  from `ai/least-privilege-agents`, open; its first CI run failed the Decision-record check on Windows, fixed in `ab8a85f`). The 13 agents in scope go from 693 to 591 tools; the owner accepted RES-1 and RES-2 as Critical (two machine-local findings stay in the local report). Brief 23 implements it.
+- **2026-12-29**: Brief 21, the Copilot CLI's tool approval, merged by the owner as #75 (`ed74ff2`; Decision 0030; breaking, so 7.0.0): installation, update, and Setup no longer set
   `COPILOT_ALLOW_ALL=1`; `-AllowAllCopilotCliTools` opts in; install, update, and uninstall warn while it is on and name the removal command (owner: leave and warn). The README launcher's
   `-AllowAllTools` passes `--allow-all-tools` (owner accepted). Measured free on CLI 1.0.125 against a fake model; case C7 repeats it. Test-first through a mockable environment function; no test writes the User scope.
   Review: Approve with changes, no Blocker or Major; 12 findings fixed, R21-13 (a deliberate opt-in is warned about on every update) declined under the owner's ruling. Full gate on `be25ec6` 6,662 passed, 0 failed. Owner: 7.0.0 directly, no stable 6.2.0 from `feb8e04`.
@@ -40,10 +42,6 @@ pre-release is `6.2.0-preview0018`, which CI published from #74 (`feb8e04`, run 
   rulings on model, plan, account, and home), merged as #72 (`33bbed6`) on 2026-12-16. 35 runs on CLI 1.0.125, 2.21 USD plus a 0.14 USD
   pilot; rubric and grader frozen first, checked 18 of 18 on scripted transcripts. B1, B2, B6, B7 (5 against 0), and B8 passed 5 of 5; B3 4/5
   (wording), B4 0/5 (`gpt-6.1-sol`, the account's server-managed model, edits through `apply_patch`), B5 0/5 (no lifecycle without the Instructions). New `Behavior` receipt kind.
-- **2026-12-13 to 2026-12-15**: Brief 08, the paid evals of `reviewed-learning-inbox` and `changed-file-validation` (16.99 USD), its
-  concerns addressed after an independent review (Fail; R08-01 to R08-15) with grader version 2 (user outcomes 15/15 against 10/15 and
-  30/30 against 27/30), the harness versioned in `tools/skill-evals`, and the six PS 5.1 failures (KB5143580) fixed test-only; merged
-  as #70 (`5a529f4`) and #71 (`1a675c9`), each green on three systems.
 
 ## Stable capabilities
 
@@ -79,7 +77,7 @@ pre-release is `6.2.0-preview0018`, which CI published from #74 (`feb8e04`, run 
   Decision 0028 gates, dependencies, and duplicate/superseded references; the open prompts
   are in Desktop `CopilotAtelier-handoffs` (start with `00-README.md`).
 - Close #49 when you like; its reply is posted, and CI run 43122012334 (the #55 merge) published nothing.
-- After brief 21: other machines installed before 7.0.0 keep `COPILOT_ALLOW_ALL` until their user removes it (the owner did on Prox1); how an interactive session asks before a file edit or a `web_fetch`
+- After brief 21: other machines installed before 7.0.0 keep `COPILOT_ALLOW_ALL` until their user removes it, and until a stable 7.0.0 an update fetches 6.1.0, which sets it again (Prox1 runs `7.0.0-preview0001`); how an interactive session asks before a file edit or a `web_fetch`
   is unmeasured (shell commands are measured); the launcher still binds a CLI option to `-Agent` unless `-Agent` is named, and only stops with a message.
 - After brief 09 (details in the handoff `backlog.md`): behavioral cases for
   `troubleshooter` and `software-architect`, and B5 again, are paid; C4 needs an interactive terminal; the VS Code receipt is due again on runtime 1.0.125-1. Every
